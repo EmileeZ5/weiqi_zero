@@ -1,9 +1,6 @@
 """Go board: stones, groups, liberties and captures.
 
 Points are (row, col) tuples, with (0, 0) in the top left corner.
-
-The helpers at the top are done for you. Everything under "YOUR WORK STARTS HERE"
-is yours to implement. Run `pytest` to check your progress.
 """
 
 from __future__ import annotations
@@ -22,7 +19,7 @@ class Board:
         self.grid = np.zeros((size, size), dtype=np.int8)
 
     # ------------------------------------------------------------------
-    # Helpers (already done)
+    # Helpers 
     # ------------------------------------------------------------------
 
     @classmethod
@@ -60,7 +57,13 @@ class Board:
         """Return the points directly above, below, left and right of `point`
         that are on the board. Corners have 2, edges have 3, the middle has 4.
         """
-        raise NotImplementedError
+        r, c = point
+        candidates = [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]
+        result = []
+        for p in candidates:
+            if self.on_board(p):
+                result.append(p)
+        return result
 
     def get_group(self, point: Point) -> set[Point]:
         """Return every point in the group containing `point`.
@@ -71,7 +74,19 @@ class Board:
         Hint: flood fill. Keep a stack (or queue) of points to visit and a set
         of points already seen; keep adding same colour neighbors.
         """
-        raise NotImplementedError
+        color = self[point]
+        if color == EMPTY:
+            raise ValueError(f"no stone at {point}")
+
+        stack = [point]
+        seen = {point}
+        while stack:
+            current = stack.pop()
+            for n in self.neighbors(current):
+                if n not in seen and self[n] == color:
+                    seen.add(n)
+                    stack.append(n)
+        return seen
 
     def liberties(self, group: set[Point]) -> set[Point]:
         """Return the empty points next to any stone in `group`.
@@ -79,7 +94,12 @@ class Board:
         A liberty shared by two stones in the group counts once, which is
         why this returns a set.
         """
-        raise NotImplementedError
+        libs = set()
+        for stone in group:
+            for n in self.neighbors(stone):
+                if self[n] == EMPTY:
+                    libs.add(n)
+        return libs
 
     def play(self, point: Point, color: int) -> int:
         """Place a `color` stone at `point`, remove every opponent group left
@@ -92,4 +112,23 @@ class Board:
         but captures something is legal. (The suicide and ko rules come in
         week 2.)
         """
-        raise NotImplementedError
+        if not self.on_board(point):
+            raise ValueError(f"{point} is off the board")
+        if self[point] != EMPTY:
+            raise ValueError(f"{point} is already occupied")
+
+        self.grid[point] = color
+        opponent = -color
+
+        captured = 0
+        checked = set()
+        for n in self.neighbors(point):
+            if self[n] != opponent or n in checked:
+                continue
+            group = self.get_group(n)
+            checked |= group
+            if not self.liberties(group):
+                for stone in group:
+                    self.grid[stone] = EMPTY
+                captured += len(group)
+        return captured
