@@ -1,9 +1,6 @@
 """Go board: stones, groups, liberties and captures.
 
 Points are (row, col) tuples, with (0, 0) in the top left corner.
-
-The helpers at the top are done for you. Everything under "YOUR WORK STARTS HERE"
-is yours to implement. Run `pytest` to check your progress.
 """
 
 from __future__ import annotations
@@ -22,7 +19,7 @@ class Board:
         self.grid = np.zeros((size, size), dtype=np.int8)
 
     # ------------------------------------------------------------------
-    # Helpers (already done)
+    # Helpers 
     # ------------------------------------------------------------------
 
     @classmethod
@@ -60,7 +57,13 @@ class Board:
         """Return the points directly above, below, left and right of `point`
         that are on the board. Corners have 2, edges have 3, the middle has 4.
         """
-        raise NotImplementedError
+        r, c = point
+        candidates = [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]
+        result = []
+        for p in candidates:
+            if self.on_board(p):
+                result.append(p)
+        return result
 
     def get_group(self, point: Point) -> set[Point]:
         """Return every point in the group containing `point`.
