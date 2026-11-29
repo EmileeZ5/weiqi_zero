@@ -74,7 +74,19 @@ class Board:
         Hint: flood fill. Keep a stack (or queue) of points to visit and a set
         of points already seen; keep adding same colour neighbors.
         """
-        raise NotImplementedError
+        color = self[point]
+        if color == EMPTY:
+            raise ValueError(f"no stone at {point}")
+
+        stack = [point]
+        seen = {point}
+        while stack:
+            current = stack.pop()
+            for n in self.neighbors(current):
+                if n not in seen and self[n] == color:
+                    seen.add(n)
+                    stack.append(n)
+        return seen
 
     def liberties(self, group: set[Point]) -> set[Point]:
         """Return the empty points next to any stone in `group`.
@@ -82,7 +94,12 @@ class Board:
         A liberty shared by two stones in the group counts once, which is
         why this returns a set.
         """
-        raise NotImplementedError
+        libs = set()
+        for stone in group:
+            for n in self.neighbors(stone):
+                if self[n] == EMPTY:
+                    libs.add(n)
+        return libs
 
     def play(self, point: Point, color: int) -> int:
         """Place a `color` stone at `point`, remove every opponent group left
@@ -95,4 +112,23 @@ class Board:
         but captures something is legal. (The suicide and ko rules come in
         week 2.)
         """
-        raise NotImplementedError
+        if not self.on_board(point):
+            raise ValueError(f"{point} is off the board")
+        if self[point] != EMPTY:
+            raise ValueError(f"{point} is already occupied")
+
+        self.grid[point] = color
+        opponent = -color
+
+        captured = 0
+        checked = set()
+        for n in self.neighbors(point):
+            if self[n] != opponent or n in checked:
+                continue
+            group = self.get_group(n)
+            checked |= group
+            if not self.liberties(group):
+                for stone in group:
+                    self.grid[stone] = EMPTY
+                captured += len(group)
+        return captured
