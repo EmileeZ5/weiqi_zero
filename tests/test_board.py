@@ -1,0 +1,281 @@
+"""Week 1 tests: neighbors, groups, liberties, captures.
+
+All of these should pass once board.py is done. Run with: pytest -v
+"""
+
+import pytest
+
+from weiqi_zero.engine.board import BLACK, EMPTY, WHITE, Board
+
+# ----------------------------------------------------------------------
+# Helpers (these already pass)
+# ----------------------------------------------------------------------
+
+
+def test_new_board_is_empty():
+    b = Board()
+    assert b.size == 9
+    assert (b.grid == EMPTY).all()
+
+
+def test_from_string_round_trip():
+    b = Board.from_string(
+        """
+        X O .
+        . X .
+        . . O
+        """
+    )
+    assert b[(0, 0)] == BLACK
+    assert b[(0, 1)] == WHITE
+    assert b[(2, 2)] == WHITE
+    assert Board.from_string(str(b)).grid.tolist() == b.grid.tolist()
+
+
+def test_from_string_rejects_non_square():
+    with pytest.raises(ValueError):
+        Board.from_string("X O .\n. .")
+
+
+# ----------------------------------------------------------------------
+# neighbors
+# ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "point, expected",
+    [((0, 0), 2), ((8, 8), 2), ((0, 4), 3), ((8, 3), 3), ((4, 0), 3), ((4, 4), 4)],
+)
+def test_neighbor_counts(point, expected):
+    assert len(Board().neighbors(point)) == expected
+
+
+def test_neighbors_are_orthogonal():
+    assert set(Board().neighbors((4, 4))) == {(3, 4), (5, 4), (4, 3), (4, 5)}
+
+
+# ----------------------------------------------------------------------
+# play: basics
+# ----------------------------------------------------------------------
+
+
+def test_play_places_stone():
+    b = Board()
+    b.play((2, 3), BLACK)
+    assert b[(2, 3)] == BLACK
+
+
+def test_play_on_occupied_point_raises():
+    b = Board()
+    b.play((2, 3), BLACK)
+    with pytest.raises(ValueError):
+        b.play((2, 3), WHITE)
+
+
+@pytest.mark.parametrize("point", [(-1, 0), (0, -1), (9, 0), (0, 9)])
+def test_play_off_board_raises(point):
+    with pytest.raises(ValueError):
+        Board().play(point, BLACK)
+
+
+def test_play_without_capture_returns_zero():
+    assert Board().play((4, 4), BLACK) == 0
+
+
+# ----------------------------------------------------------------------
+# groups
+# ----------------------------------------------------------------------
+
+
+def test_single_stone_is_its_own_group():
+    b = Board()
+    b.play((4, 4), BLACK)
+    assert b.get_group((4, 4)) == {(4, 4)}
+
+
+def test_connected_stones_form_one_group():
+    b = Board.from_string(
+        """
+        . . . . .
+        . X X . .
+        . . X . .
+        . . . . .
+        . . . . .
+        """
+    )
+    expected = {(1, 1), (1, 2), (2, 2)}
+    assert b.get_group((1, 1)) == expected
+    assert b.get_group((2, 2)) == expected
+
+
+def test_diagonal_stones_are_separate_groups():
+    b = Board.from_string(
+        """
+        X .
+        . X
+        """
+    )
+    assert b.get_group((0, 0)) == {(0, 0)}
+
+
+def test_group_stops_at_other_colour():
+    b = Board.from_string(
+        """
+        X O X
+        . . .
+        . . .
+        """
+    )
+    assert b.get_group((0, 0)) == {(0, 0)}
+    assert b.get_group((0, 1)) == {(0, 1)}
+
+
+def test_get_group_on_empty_point_raises():
+    with pytest.raises(ValueError):
+        Board().get_group((4, 4))
+
+
+# ----------------------------------------------------------------------
+# liberties
+# ----------------------------------------------------------------------
+
+
+def test_center_stone_has_four_liberties():
+    b = Board()
+    b.play((4, 4), BLACK)
+    assert b.liberties({(4, 4)}) == {(3, 4), (5, 4), (4, 3), (4, 5)}
+
+
+def test_corner_stone_has_two_liberties():
+    b = Board()
+    b.play((0, 0), BLACK)
+    assert b.liberties({(0, 0)}) == {(0, 1), (1, 0)}
+
+
+def test_shared_liberties_count_once():
+    b = Board.from_string(
+        """
+        . . . . .
+        . X . . .
+        . X . . .
+        . . . . .
+        . . . . .
+        """
+    )
+    group = b.get_group((1, 1))
+    assert len(b.liberties(group)) == 6
+
+
+def test_opponent_stones_take_away_liberties():
+    b = Board.from_string(
+        """
+        . O .
+        O X .
+        . . .
+        """
+    )
+    assert b.liberties({(1, 1)}) == {(1, 2), (2, 1)}
+
+
+# ----------------------------------------------------------------------
+# captures
+# ----------------------------------------------------------------------
+
+
+def test_capture_single_stone_in_center():
+    b = Board.from_string(
+        """
+        . . . . .
+        . . O . .
+        . O X O .
+        . . . . .
+        . . . . .
+        """
+    )
+    assert b.play((3, 2), WHITE) == 1
+    assert b[(2, 2)] == EMPTY
+
+
+def test_capture_in_corner():
+    b = Board.from_string(
+        """
+        X O .
+        . . .
+        . . .
+        """
+    )
+    assert b.play((1, 0), WHITE) == 1
+    assert b[(0, 0)] == EMPTY
+
+
+def test_capture_group_of_two():
+    b = Board.from_string(
+        """
+        . O O .
+        O X X O
+        . O . .
+        . . . .
+        """
+    )
+    assert b.play((2, 2), WHITE) == 2
+    assert b[(1, 1)] == EMPTY
+    assert b[(1, 2)] == EMPTY
+
+
+def test_no_capture_while_a_liberty_remains():
+    b = Board.from_string(
+        """
+        . O .
+        O X .
+        . . .
+        """
+    )
+    assert b.play((2, 1), WHITE) == 0
+    assert b[(1, 1)] == BLACK
+
+
+def test_capture_two_groups_with_one_move():
+    b = Board.from_string(
+        """
+        O X . X O
+        . O . O .
+        . . . . .
+        . . . . .
+        . . . . .
+        """
+    )
+    assert b.play((0, 2), WHITE) == 2
+    assert b[(0, 1)] == EMPTY
+    assert b[(0, 3)] == EMPTY
+    assert b[(0, 2)] == WHITE
+
+
+def test_capture_is_resolved_before_own_liberties():
+    # Black's move at (1, 2) has no liberties of its own when placed,
+    # but it captures the white stone at (1, 1), so it is legal and stays.
+    b = Board.from_string(
+        """
+        . X O .
+        X O . O
+        . X O .
+        . . . .
+        """
+    )
+    assert b.play((1, 2), BLACK) == 1
+    assert b[(1, 1)] == EMPTY
+    assert b[(1, 2)] == BLACK
+
+
+def test_captures_do_not_touch_own_stones():
+    b = Board.from_string(
+        """
+        . . . . .
+        . . O . .
+        . O X O .
+        . . . . .
+        . . . . .
+        """
+    )
+    b.play((3, 2), WHITE)
+    for point in [(1, 2), (2, 1), (2, 3), (3, 2)]:
+        assert b[point] == WHITE

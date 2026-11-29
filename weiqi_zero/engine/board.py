@@ -1,0 +1,95 @@
+"""Go board: stones, groups, liberties and captures.
+
+Points are (row, col) tuples, with (0, 0) in the top left corner.
+
+The helpers at the top are done for you. Everything under "YOUR WORK STARTS HERE"
+is yours to implement. Run `pytest` to check your progress.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+EMPTY, BLACK, WHITE = 0, 1, -1
+Point = tuple[int, int]
+
+_SYMBOLS = {".": EMPTY, "X": BLACK, "O": WHITE}
+
+
+class Board:
+    def __init__(self, size: int = 9) -> None:
+        self.size = size
+        self.grid = np.zeros((size, size), dtype=np.int8)
+
+    # ------------------------------------------------------------------
+    # Helpers (already done)
+    # ------------------------------------------------------------------
+
+    @classmethod
+    def from_string(cls, diagram: str) -> Board:
+        """Build a board from a text diagram. X = black, O = white, . = empty.
+
+        Spaces are ignored, so both "X O ." and "XO." work. Handy for tests.
+        """
+        lines = [line.replace(" ", "") for line in diagram.strip().splitlines() if line.strip()]
+        size = len(lines)
+        if any(len(line) != size for line in lines):
+            raise ValueError("diagram must be square")
+        board = cls(size)
+        for r, line in enumerate(lines):
+            for c, ch in enumerate(line):
+                board.grid[r, c] = _SYMBOLS[ch]
+        return board
+
+    def __str__(self) -> str:
+        chars = {value: symbol for symbol, value in _SYMBOLS.items()}
+        return "\n".join(" ".join(chars[int(v)] for v in row) for row in self.grid)
+
+    def __getitem__(self, point: Point) -> int:
+        return int(self.grid[point])
+
+    def on_board(self, point: Point) -> bool:
+        r, c = point
+        return 0 <= r < self.size and 0 <= c < self.size
+
+    # ------------------------------------------------------------------
+    # YOUR WORK STARTS HERE
+    # ------------------------------------------------------------------
+
+    def neighbors(self, point: Point) -> list[Point]:
+        """Return the points directly above, below, left and right of `point`
+        that are on the board. Corners have 2, edges have 3, the middle has 4.
+        """
+        raise NotImplementedError
+
+    def get_group(self, point: Point) -> set[Point]:
+        """Return every point in the group containing `point`.
+
+        A group is a set of same colour stones connected up/down/left/right
+        (diagonals do NOT connect). Raise ValueError if `point` is empty.
+
+        Hint: flood fill. Keep a stack (or queue) of points to visit and a set
+        of points already seen; keep adding same colour neighbors.
+        """
+        raise NotImplementedError
+
+    def liberties(self, group: set[Point]) -> set[Point]:
+        """Return the empty points next to any stone in `group`.
+
+        A liberty shared by two stones in the group counts once, which is
+        why this returns a set.
+        """
+        raise NotImplementedError
+
+    def play(self, point: Point, color: int) -> int:
+        """Place a `color` stone at `point`, remove every opponent group left
+        with zero liberties, and return how many stones were captured.
+
+        Raise ValueError if `point` is off the board or already occupied.
+
+        Order matters: remove captured opponent stones BEFORE worrying about
+        your own stone's liberties. A move that fills its own last liberty
+        but captures something is legal. (The suicide and ko rules come in
+        week 2.)
+        """
+        raise NotImplementedError
