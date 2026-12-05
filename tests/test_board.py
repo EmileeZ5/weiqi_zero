@@ -279,3 +279,93 @@ def test_captures_do_not_touch_own_stones():
     b.play((3, 2), WHITE)
     for point in [(1, 2), (2, 1), (2, 3), (3, 2)]:
         assert b[point] == WHITE
+
+
+# ----------------------------------------------------------------------
+# suicide
+# ----------------------------------------------------------------------
+
+
+def test_suicide_single_stone_raises_and_board_unchanged():
+    b = Board.from_string(
+        """
+        . X .
+        X . .
+        . . .
+        """
+    )
+    before = b.grid.copy()  # .copy() so `before` is not the same array as b.grid
+    with pytest.raises(ValueError):
+        b.play((0, 0), WHITE)
+    assert (b.grid == before).all()
+
+
+def test_suicide_that_joins_a_group_with_no_liberties_raises():
+    # White at (0, 0) joins (0, 1); the two-stone group has no liberties
+    # and captures nothing, so the move is illegal.
+    b = Board.from_string(
+        """
+        . O X
+        X X .
+        . . .
+        """
+    )
+    before = b.grid.copy()
+    with pytest.raises(ValueError):
+        b.play((0, 0), WHITE)
+    assert (b.grid == before).all()
+
+
+def test_joining_a_group_that_keeps_a_liberty_is_legal():
+    # White at (0, 0) has no empty neighbour itself, but joins (0, 1),
+    # which still has the liberty at (0, 2). Not suicide.
+    b = Board.from_string(
+        """
+        . O .
+        X . .
+        . . .
+        """
+    )
+    assert b.play((0, 0), WHITE) == 0
+    assert b[(0, 0)] == WHITE
+
+
+# ----------------------------------------------------------------------
+# ko
+# ----------------------------------------------------------------------
+
+KO_POSITION = """
+    . X O .
+    X O . O
+    . X O .
+    . . . .
+"""
+
+
+def test_ko_immediate_recapture_raises_and_board_unchanged():
+    b = Board.from_string(KO_POSITION)
+    assert b.play((1, 2), BLACK) == 1  # black captures the white stone at (1, 1)
+    before = b.grid.copy()
+    # White retaking at (1, 1) would capture (1, 2) and recreate the
+    # position from before black's move. That is ko.
+    with pytest.raises(ValueError):
+        b.play((1, 1), WHITE)
+    assert (b.grid == before).all()
+
+
+def test_ko_recapture_is_legal_after_a_move_elsewhere():
+    b = Board.from_string(KO_POSITION)
+    b.play((1, 2), BLACK)
+    b.play((3, 3), WHITE)  # white plays elsewhere
+    b.play((3, 0), BLACK)  # black answers elsewhere
+    assert b.play((1, 1), WHITE) == 1  # the position is now different
+    assert b[(1, 2)] == EMPTY
+
+
+def test_rejected_ko_move_does_not_use_up_the_turn_history():
+    b = Board.from_string(KO_POSITION)
+    b.play((1, 2), BLACK)
+    with pytest.raises(ValueError):
+        b.play((1, 1), WHITE)
+    # A rejected move is not a move: white can still play elsewhere.
+    assert b.play((3, 3), WHITE) == 0

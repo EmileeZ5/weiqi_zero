@@ -17,6 +17,9 @@ class Board:
     def __init__(self, size: int = 9) -> None:
         self.size = size
         self.grid = np.zeros((size, size), dtype=np.int8)
+        # The position before the most recent legal move (None at the start).
+        # Used for the ko rule: a move may not recreate this position.
+        self.previous: np.ndarray | None = None
 
     # ------------------------------------------------------------------
     # Helpers 
@@ -48,10 +51,6 @@ class Board:
     def on_board(self, point: Point) -> bool:
         r, c = point
         return 0 <= r < self.size and 0 <= c < self.size
-
-    # ------------------------------------------------------------------
-    # YOUR WORK STARTS HERE
-    # ------------------------------------------------------------------
 
     def neighbors(self, point: Point) -> list[Point]:
         """Return the points directly above, below, left and right of `point`
@@ -105,18 +104,21 @@ class Board:
         """Place a `color` stone at `point`, remove every opponent group left
         with zero liberties, and return how many stones were captured.
 
-        Raise ValueError if `point` is off the board or already occupied.
+        Raise ValueError if `point` is off the board or already occupied, or if
+        the move is suicide (your own group ends with zero liberties after
+        captures), or if it would recreate the position from before the last
+        move (ko). A rejected move leaves the board unchanged.
 
-        Order matters: remove captured opponent stones BEFORE worrying about
-        your own stone's liberties. A move that fills its own last liberty
-        but captures something is legal. (The suicide and ko rules come in
-        week 2.)
+        Order matters: remove captured opponent stones BEFORE checking your
+        own stone's liberties. A move that fills its own last liberty
+        but captures something is legal.
         """
         if not self.on_board(point):
             raise ValueError(f"{point} is off the board")
         if self[point] != EMPTY:
             raise ValueError(f"{point} is already occupied")
 
+        before = self.grid.copy()  # snapshot so we can undo a rejected move
         self.grid[point] = color
         opponent = -color
 
@@ -131,4 +133,14 @@ class Board:
                 for stone in group:
                     self.grid[stone] = EMPTY
                 captured += len(group)
+
+        if not self.liberties(self.get_group(point)):
+            self.grid[:] = before  # undo the stone and any captures
+            raise ValueError(f"{point} is suicide")
+
+        if self.previous is not None and (self.grid == self.previous).all():
+            self.grid[:] = before  # undo: this would recreate the previous position
+            raise ValueError(f"{point} violates the ko rule")
+
+        self.previous = before
         return captured
