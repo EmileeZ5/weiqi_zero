@@ -17,6 +17,9 @@ class Board:
     def __init__(self, size: int = 9) -> None:
         self.size = size
         self.grid = np.zeros((size, size), dtype=np.int8)
+        # The position before the most recent legal move (None at the start).
+        # Used for the ko rule: a move may not recreate this position.
+        self.previous: np.ndarray | None = None
 
     # ------------------------------------------------------------------
     # Helpers 
@@ -103,11 +106,12 @@ class Board:
 
         Raise ValueError if `point` is off the board or already occupied, or if
         the move is suicide (your own group ends with zero liberties after
-        captures). A rejected move leaves the board unchanged.
+        captures), or if it would recreate the position from before the last
+        move (ko). A rejected move leaves the board unchanged.
 
         Order matters: remove captured opponent stones BEFORE checking your
         own stone's liberties. A move that fills its own last liberty
-        but captures something is legal. (The ko rule comes later.)
+        but captures something is legal.
         """
         if not self.on_board(point):
             raise ValueError(f"{point} is off the board")
@@ -133,4 +137,10 @@ class Board:
         if not self.liberties(self.get_group(point)):
             self.grid[:] = before  # undo the stone and any captures
             raise ValueError(f"{point} is suicide")
+
+        if self.previous is not None and (self.grid == self.previous).all():
+            self.grid[:] = before  # undo: this would recreate the previous position
+            raise ValueError(f"{point} violates the ko rule")
+
+        self.previous = before
         return captured
