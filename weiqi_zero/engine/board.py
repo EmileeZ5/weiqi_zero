@@ -49,10 +49,6 @@ class Board:
         r, c = point
         return 0 <= r < self.size and 0 <= c < self.size
 
-    # ------------------------------------------------------------------
-    # YOUR WORK STARTS HERE
-    # ------------------------------------------------------------------
-
     def neighbors(self, point: Point) -> list[Point]:
         """Return the points directly above, below, left and right of `point`
         that are on the board. Corners have 2, edges have 3, the middle has 4.
@@ -105,18 +101,20 @@ class Board:
         """Place a `color` stone at `point`, remove every opponent group left
         with zero liberties, and return how many stones were captured.
 
-        Raise ValueError if `point` is off the board or already occupied.
+        Raise ValueError if `point` is off the board or already occupied, or if
+        the move is suicide (your own group ends with zero liberties after
+        captures). A rejected move leaves the board unchanged.
 
-        Order matters: remove captured opponent stones BEFORE worrying about
-        your own stone's liberties. A move that fills its own last liberty
-        but captures something is legal. (The suicide and ko rules come in
-        week 2.)
+        Order matters: remove captured opponent stones BEFORE checking your
+        own stone's liberties. A move that fills its own last liberty
+        but captures something is legal. (The ko rule comes later.)
         """
         if not self.on_board(point):
             raise ValueError(f"{point} is off the board")
         if self[point] != EMPTY:
             raise ValueError(f"{point} is already occupied")
 
+        before = self.grid.copy()  # snapshot so we can undo a rejected move
         self.grid[point] = color
         opponent = -color
 
@@ -131,4 +129,8 @@ class Board:
                 for stone in group:
                     self.grid[stone] = EMPTY
                 captured += len(group)
+
+        if not self.liberties(self.get_group(point)):
+            self.grid[:] = before  # undo the stone and any captures
+            raise ValueError(f"{point} is suicide")
         return captured
