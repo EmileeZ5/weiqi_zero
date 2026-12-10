@@ -72,3 +72,7 @@ tests/
 
 Simple ko only looks back one position. Longer repetition cycles (superko) are
 not detected yet.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
