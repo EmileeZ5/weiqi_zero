@@ -424,3 +424,83 @@ def test_no_moves_after_the_game_is_over():
     with pytest.raises(ValueError):
         b.play(PASS, BLACK)
     assert (b.grid == before).all()
+
+
+# ----------------------------------------------------------------------
+# scoring (area scoring: stones + empty points only one colour touches)
+# ----------------------------------------------------------------------
+
+
+def test_empty_board_scores_zero_for_both():
+    assert Board().score() == (0, 0)
+
+
+def test_stones_count_for_their_owner():
+    b = Board.from_string(
+        """
+        X . .
+        . O .
+        . . O
+        """
+    )
+    # The empty points touch both colours, so nobody owns them.
+    assert b.score() == (1, 2)
+
+
+def test_empty_region_belongs_to_the_only_colour_it_touches():
+    b = Board.from_string(
+        """
+        . X O
+        . X O
+        . X O
+        """
+    )
+    assert b.score() == (6, 3)  # black: 3 stones + 3 empty points
+
+
+def test_region_touching_both_colours_is_neutral():
+    b = Board.from_string(
+        """
+        X . O
+        X . O
+        X . O
+        """
+    )
+    assert b.score() == (3, 3)
+
+
+def test_scoring_does_not_change_the_board():
+    b = Board.from_string(
+        """
+        . X O
+        . X O
+        . X O
+        """
+    )
+    before = b.grid.copy()
+    b.score()
+    assert (b.grid == before).all()
+
+
+def test_komi_decides_the_winner():
+    b = Board.from_string(
+        """
+        . X O
+        . X O
+        . X O
+        """
+    )
+    # Black 6, white 3.
+    assert b.winner(komi=2.5) == BLACK
+    assert b.winner(komi=3.5) == WHITE
+
+
+def test_default_komi_is_7_5():
+    b = Board.from_string(
+        """
+        . X O
+        . X O
+        . X O
+        """
+    )
+    assert b.winner() == WHITE  # 6 < 3 + 7.5

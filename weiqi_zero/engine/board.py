@@ -103,6 +103,51 @@ class Board:
                     libs.add(n)
         return libs
 
+    def _empty_region(self, point: Point) -> tuple[set[Point], set[int]]:
+        """Flood fill from an empty `point`. Return the connected empty points
+        and the set of stone colours that touch them.
+        """
+        region = {point}
+        borders: set[int] = set()
+        stack = [point]
+        while stack:
+            current = stack.pop()
+            for n in self.neighbors(current):
+                if self[n] == EMPTY:
+                    if n not in region:
+                        region.add(n)
+                        stack.append(n)
+                else:
+                    borders.add(self[n])
+        return region, borders
+
+    def score(self) -> tuple[int, int]:
+        """Area score as (black, white): stones on the board plus every empty
+        region that touches stones of only one colour. Regions touching both
+        colours (or none) count for nobody. Dead stones are not removed.
+        """
+        black = int((self.grid == BLACK).sum())
+        white = int((self.grid == WHITE).sum())
+        seen: set[Point] = set()
+        for r in range(self.size):
+            for c in range(self.size):
+                if self[(r, c)] != EMPTY or (r, c) in seen:
+                    continue
+                region, borders = self._empty_region((r, c))
+                seen |= region
+                if borders == {BLACK}:
+                    black += len(region)
+                elif borders == {WHITE}:
+                    white += len(region)
+        return black, white
+
+    def winner(self, komi: float = 7.5) -> int:
+        """Return BLACK or WHITE. White gets `komi` extra points; the .5 in
+        the default means there are no ties.
+        """
+        black, white = self.score()
+        return BLACK if black > white + komi else WHITE
+
     def is_over(self) -> bool:
         """The game is over after two passes in a row."""
         return self.passes >= 2
