@@ -5,7 +5,7 @@ All of these should pass once board.py is done. Run with: pytest -v
 
 import pytest
 
-from weiqi_zero.engine.board import BLACK, EMPTY, WHITE, Board
+from weiqi_zero.engine.board import BLACK, EMPTY, PASS, WHITE, Board
 
 # ----------------------------------------------------------------------
 # Helpers (these already pass)
@@ -369,3 +369,58 @@ def test_rejected_ko_move_does_not_use_up_the_turn_history():
         b.play((1, 1), WHITE)
     # A rejected move is not a move: white can still play elsewhere.
     assert b.play((3, 3), WHITE) == 0
+
+
+# ----------------------------------------------------------------------
+# passing and game end
+# ----------------------------------------------------------------------
+
+
+def test_pass_returns_zero_and_leaves_board_unchanged():
+    b = Board.from_string(KO_POSITION)
+    before = b.grid.copy()
+    assert b.play(PASS, BLACK) == 0
+    assert (b.grid == before).all()
+
+
+def test_one_pass_does_not_end_the_game():
+    b = Board()
+    b.play(PASS, BLACK)
+    assert not b.is_over()
+
+
+def test_two_passes_in_a_row_end_the_game():
+    b = Board()
+    b.play(PASS, BLACK)
+    b.play(PASS, WHITE)
+    assert b.is_over()
+
+
+def test_a_stone_between_passes_resets_the_count():
+    b = Board()
+    b.play(PASS, BLACK)
+    b.play((4, 4), WHITE)
+    b.play(PASS, BLACK)
+    assert not b.is_over()
+
+
+def test_rejected_move_does_not_reset_the_pass_count():
+    b = Board()
+    b.play((4, 4), BLACK)
+    b.play(PASS, WHITE)
+    with pytest.raises(ValueError):
+        b.play((4, 4), BLACK)  # occupied, rejected
+    b.play(PASS, BLACK)
+    assert b.is_over()
+
+
+def test_no_moves_after_the_game_is_over():
+    b = Board()
+    b.play(PASS, BLACK)
+    b.play(PASS, WHITE)
+    before = b.grid.copy()
+    with pytest.raises(ValueError):
+        b.play((4, 4), BLACK)
+    with pytest.raises(ValueError):
+        b.play(PASS, BLACK)
+    assert (b.grid == before).all()

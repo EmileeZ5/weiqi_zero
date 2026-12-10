@@ -9,6 +9,7 @@ import numpy as np
 
 EMPTY, BLACK, WHITE = 0, 1, -1
 Point = tuple[int, int]
+PASS = None  # play(PASS, color) passes instead of placing a stone
 
 _SYMBOLS = {".": EMPTY, "X": BLACK, "O": WHITE}
 
@@ -20,6 +21,8 @@ class Board:
         # The position before the most recent legal move (None at the start).
         # Used for the ko rule: a move may not recreate this position.
         self.previous: np.ndarray | None = None
+        # How many passes in a row have just been played. Two ends the game.
+        self.passes = 0
 
     # ------------------------------------------------------------------
     # Helpers 
@@ -100,9 +103,17 @@ class Board:
                     libs.add(n)
         return libs
 
-    def play(self, point: Point, color: int) -> int:
+    def is_over(self) -> bool:
+        """The game is over after two passes in a row."""
+        return self.passes >= 2
+
+    def play(self, point: Point | None, color: int) -> int:
         """Place a `color` stone at `point`, remove every opponent group left
         with zero liberties, and return how many stones were captured.
+
+        Pass with `point=PASS` (None): nothing changes on the board, it returns
+        0, and two passes in a row end the game. After that, every move raises
+        ValueError.
 
         Raise ValueError if `point` is off the board or already occupied, or if
         the move is suicide (your own group ends with zero liberties after
@@ -113,6 +124,12 @@ class Board:
         own stone's liberties. A move that fills its own last liberty
         but captures something is legal.
         """
+        if self.is_over():
+            raise ValueError("the game is over")
+        if point is PASS:
+            self.previous = self.grid.copy()
+            self.passes += 1
+            return 0
         if not self.on_board(point):
             raise ValueError(f"{point} is off the board")
         if self[point] != EMPTY:
@@ -143,4 +160,5 @@ class Board:
             raise ValueError(f"{point} violates the ko rule")
 
         self.previous = before
+        self.passes = 0
         return captured
