@@ -5,7 +5,7 @@ All of these should pass once board.py is done. Run with: pytest -v
 
 import pytest
 
-from weiqi_zero.engine.board import BLACK, EMPTY, WHITE, Board
+from weiqi_zero.engine.board import BLACK, EMPTY, PASS, WHITE, Board
 
 # ----------------------------------------------------------------------
 # Helpers (these already pass)
@@ -369,3 +369,138 @@ def test_rejected_ko_move_does_not_use_up_the_turn_history():
         b.play((1, 1), WHITE)
     # A rejected move is not a move: white can still play elsewhere.
     assert b.play((3, 3), WHITE) == 0
+
+
+# ----------------------------------------------------------------------
+# passing and game end
+# ----------------------------------------------------------------------
+
+
+def test_pass_returns_zero_and_leaves_board_unchanged():
+    b = Board.from_string(KO_POSITION)
+    before = b.grid.copy()
+    assert b.play(PASS, BLACK) == 0
+    assert (b.grid == before).all()
+
+
+def test_one_pass_does_not_end_the_game():
+    b = Board()
+    b.play(PASS, BLACK)
+    assert not b.is_over()
+
+
+def test_two_passes_in_a_row_end_the_game():
+    b = Board()
+    b.play(PASS, BLACK)
+    b.play(PASS, WHITE)
+    assert b.is_over()
+
+
+def test_a_stone_between_passes_resets_the_count():
+    b = Board()
+    b.play(PASS, BLACK)
+    b.play((4, 4), WHITE)
+    b.play(PASS, BLACK)
+    assert not b.is_over()
+
+
+def test_rejected_move_does_not_reset_the_pass_count():
+    b = Board()
+    b.play((4, 4), BLACK)
+    b.play(PASS, WHITE)
+    with pytest.raises(ValueError):
+        b.play((4, 4), BLACK)  # occupied, rejected
+    b.play(PASS, BLACK)
+    assert b.is_over()
+
+
+def test_no_moves_after_the_game_is_over():
+    b = Board()
+    b.play(PASS, BLACK)
+    b.play(PASS, WHITE)
+    before = b.grid.copy()
+    with pytest.raises(ValueError):
+        b.play((4, 4), BLACK)
+    with pytest.raises(ValueError):
+        b.play(PASS, BLACK)
+    assert (b.grid == before).all()
+
+
+# ----------------------------------------------------------------------
+# scoring (area scoring: stones + empty points only one colour touches)
+# ----------------------------------------------------------------------
+
+
+def test_empty_board_scores_zero_for_both():
+    assert Board().score() == (0, 0)
+
+
+def test_stones_count_for_their_owner():
+    b = Board.from_string(
+        """
+        X . .
+        . O .
+        . . O
+        """
+    )
+    # The empty points touch both colours, so nobody owns them.
+    assert b.score() == (1, 2)
+
+
+def test_empty_region_belongs_to_the_only_colour_it_touches():
+    b = Board.from_string(
+        """
+        . X O
+        . X O
+        . X O
+        """
+    )
+    assert b.score() == (6, 3)  # black: 3 stones + 3 empty points
+
+
+def test_region_touching_both_colours_is_neutral():
+    b = Board.from_string(
+        """
+        X . O
+        X . O
+        X . O
+        """
+    )
+    assert b.score() == (3, 3)
+
+
+def test_scoring_does_not_change_the_board():
+    b = Board.from_string(
+        """
+        . X O
+        . X O
+        . X O
+        """
+    )
+    before = b.grid.copy()
+    b.score()
+    assert (b.grid == before).all()
+
+
+def test_komi_decides_the_winner():
+    b = Board.from_string(
+        """
+        . X O
+        . X O
+        . X O
+        """
+    )
+    # Black 6, white 3.
+    assert b.winner(komi=2.5) == BLACK
+    assert b.winner(komi=3.5) == WHITE
+
+
+def test_default_komi_is_7_5():
+    b = Board.from_string(
+        """
+        . X O
+        . X O
+        . X O
+        """
+    )
+    assert b.winner() == WHITE  # 6 < 3 + 7.5
