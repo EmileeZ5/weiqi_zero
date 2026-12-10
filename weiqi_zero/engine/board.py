@@ -23,9 +23,11 @@ class Board:
         self.previous: np.ndarray | None = None
         # How many passes in a row have just been played. Two ends the game.
         self.passes = 0
+        # Whose turn it is. Black moves first; play() flips it after each move.
+        self.to_play = BLACK
 
     # ------------------------------------------------------------------
-    # Helpers 
+    # Helpers
     # ------------------------------------------------------------------
 
     @classmethod
@@ -148,6 +150,37 @@ class Board:
         black, white = self.score()
         return BLACK if black > white + komi else WHITE
 
+    def copy(self) -> Board:
+        """Return an independent copy, including ko, pass and turn state."""
+        other = Board(self.size)
+        other.grid = self.grid.copy()
+        other.previous = None if self.previous is None else self.previous.copy()
+        other.passes = self.passes
+        other.to_play = self.to_play
+        return other
+
+    def legal_moves(self, color: int | None = None) -> list[Point | None]:
+        """Return every legal move for `color` (default: whose turn it is):
+        each empty point where play() would succeed, plus PASS. Empty list if
+        the game is over. The board itself is not changed.
+        """
+        if self.is_over():
+            return []
+        if color is None:
+            color = self.to_play
+        moves: list[Point | None] = []
+        for r in range(self.size):
+            for c in range(self.size):
+                if self[(r, c)] != EMPTY:
+                    continue
+                try:
+                    self.copy().play((r, c), color)
+                except ValueError:
+                    continue
+                moves.append((r, c))
+        moves.append(PASS)
+        return moves
+
     def is_over(self) -> bool:
         """The game is over after two passes in a row."""
         return self.passes >= 2
@@ -174,6 +207,7 @@ class Board:
         if point is PASS:
             self.previous = self.grid.copy()
             self.passes += 1
+            self.to_play = -color
             return 0
         if not self.on_board(point):
             raise ValueError(f"{point} is off the board")
@@ -206,4 +240,5 @@ class Board:
 
         self.previous = before
         self.passes = 0
+        self.to_play = -color
         return captured
