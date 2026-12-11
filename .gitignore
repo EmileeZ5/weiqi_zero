@@ -9,3 +9,6 @@ venv/
 .env
 checkpoints/
 *.pt
+
+node_modules/
+web/dist/

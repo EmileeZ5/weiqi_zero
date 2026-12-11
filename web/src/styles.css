@@ -1,0 +1,78 @@
+:root {
+  --bg: #f6f4ef;
+  --text: #1d1b16;
+  --muted: #6b665a;
+  --accent: #2f6f4e;
+  --accent-text: #ffffff;
+  --border: #d8d2c4;
+  --error: #b3261e;
+  --wood: #dcb35c;
+  --line: #5a4420;
+  --black-stone: #151515;
+  --white-stone: #f5f5f0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16150f;
+    --text: #efece2;
+    --muted: #a39d8c;
+    --accent: #5fb98a;
+    --accent-text: #10170f;
+    --border: #38352a;
+    --error: #ff8a80;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+h1 { margin: 0 0 4px; font-size: 1.6rem; }
+.subtitle { margin: 0 0 20px; color: var(--muted); }
+.status { margin: 12px 0; font-size: 1.05rem; min-height: 1.5em; }
+
+.setup { display: grid; gap: 14px; max-width: 320px; }
+.setup label { display: grid; gap: 6px; font-size: 0.9rem; color: var(--muted); }
+
+select, button {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  cursor: pointer;
+}
+button.secondary { background: transparent; color: var(--text); border-color: var(--border); }
+button:disabled { opacity: 0.55; cursor: default; }
+
+.actions { display: flex; gap: 10px; margin-top: 14px; }
+.error { color: var(--error); margin: 10px 0 0; }
+
+.board { display: block; width: 100%; height: auto; border-radius: 6px; touch-action: manipulation; }
+.board-wood { fill: var(--wood); }
+.grid-line line { stroke: var(--line); stroke-width: 1; }
+.star { fill: var(--line); }
+.stone-black { fill: var(--black-stone); stroke: #000; stroke-width: 1; }
+.stone-white { fill: var(--white-stone); stroke: #777; stroke-width: 1; }
+.last-move { fill: #e03a2f; }
+.hit { fill: transparent; cursor: pointer; }
+.hit:hover { fill: rgba(0, 0, 0, 0.18); }

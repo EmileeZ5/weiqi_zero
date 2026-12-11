@@ -18,6 +18,7 @@ Built in Python as a learning project, one small tested piece at a time.
 - Boards of any size (9, 13 and 19 are used by the server)
 - Monte Carlo tree search with random playouts (`weiqi_zero/mcts.py`)
 - A FastAPI server to play against the engine (`weiqi_zero/server/app.py`)
+- A React web app to play in the browser on 9x9, 13x13 or 19x19 (`web/`)
 - Tested and linted with ruff, run by GitHub Actions on every push and pull request
 
 ## Example
@@ -65,6 +66,19 @@ in memory, so they are lost when the server restarts.
 | `GET /games/{id}` | current board, whose turn it is, score, winner if over |
 | `POST /games/{id}/move` with `{"row": 3, "col": 4}` or `{"is_pass": true}` | play a move; the reply includes the AI's answer |
 
+## Run the web app
+
+Start the server above, then in a second terminal (needs Node 20 or newer):
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. To point it at another server, set `VITE_API_URL`.
+Run the web tests with `npm test`.
+
 ## Project layout
 
 ```text
@@ -74,6 +88,7 @@ weiqi_zero/
   mcts.py          Monte Carlo tree search
   server/
     app.py         FastAPI server
+web/               React app (Vite): board, setup screen, API client
 tests/
   test_board.py    rules tests
   test_mcts.py     search tests
@@ -91,7 +106,8 @@ tests/
 - [x] Backend API (FastAPI)
 - [ ] Neural network (PyTorch)
 - [ ] Self play and training loop
-- [ ] Web UI (React)
+- [x] Web UI (React): play against the engine
+- [ ] Accounts, database and ranking
 
 ## Notes
 
