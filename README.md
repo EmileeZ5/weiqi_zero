@@ -14,7 +14,11 @@ Built in Python as a learning project, one small tested piece at a time.
 - Groups (flood fill), liberties and captures
 - Legal move checking: occupied or off-board points, **suicide**, and **simple ko**
 - A rejected move always leaves the board unchanged
-- 39 tests, linted with ruff, run by GitHub Actions on every push and pull request
+- Passing, game end after two passes, and area scoring with komi 7.5
+- Boards of any size (9, 13 and 19 are used by the server)
+- Monte Carlo tree search with random playouts (`weiqi_zero/mcts.py`)
+- A FastAPI server to play against the engine (`weiqi_zero/server/app.py`)
+- Tested and linted with ruff, run by GitHub Actions on every push and pull request
 
 ## Example
 
@@ -41,19 +45,39 @@ git clone https://github.com/EmileeZ5/weiqi_zero.git
 cd weiqi_zero
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -e ".[dev,server]"
 pytest
 ruff check .
 ```
+
+## Run the server
+
+```bash
+uvicorn weiqi_zero.server.app:app --reload
+```
+
+Then open http://127.0.0.1:8000/docs for interactive API docs. Games are kept
+in memory, so they are lost when the server restarts.
+
+| Request | What it does |
+|---|---|
+| `POST /games` with `{"size": 9, "color": "black"}` | start a game (size 9, 13 or 19; `color` is yours) |
+| `GET /games/{id}` | current board, whose turn it is, score, winner if over |
+| `POST /games/{id}/move` with `{"row": 3, "col": 4}` or `{"is_pass": true}` | play a move; the reply includes the AI's answer |
 
 ## Project layout
 
 ```text
 weiqi_zero/
   engine/
-    board.py       rules: stones, groups, liberties, captures, suicide, ko
+    board.py       rules: stones, groups, liberties, captures, suicide, ko, scoring
+  mcts.py          Monte Carlo tree search
+  server/
+    app.py         FastAPI server
 tests/
-  test_board.py    tests for all of the above
+  test_board.py    rules tests
+  test_mcts.py     search tests
+  test_server.py   API tests
 .github/workflows/
   ci.yml           runs ruff + pytest on every push and pull request
 ```
@@ -62,8 +86,9 @@ tests/
 
 - [x] Board, groups, liberties, captures
 - [x] Suicide and ko rules
-- [ ] Scoring and game end
-- [ ] Monte Carlo tree search (MCTS)
+- [x] Scoring and game end
+- [x] Monte Carlo tree search (MCTS)
+- [x] Backend API (FastAPI)
 - [ ] Neural network (PyTorch)
 - [ ] Self play and training loop
 - [ ] Web UI (React)
