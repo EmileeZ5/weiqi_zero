@@ -3,7 +3,7 @@
 Each search repeats four steps:
   1. select:       walk down the tree, choosing children by their UCB score
   2. expand:       add one new child for a move not tried yet
-  3. simulate:     play random moves from there until the game ends
+  3. simulate:     play random moves from there until the game ends (or a cap)
   4. backpropagate: add the result to every node on the path back to the root
 
 The move that was visited most often at the root is the answer.
@@ -70,9 +70,13 @@ def _play_random_move(board: Board, rng: random.Random) -> None:
 
 
 def _playout(board: Board, komi: float, rng: random.Random) -> int:
-    """Play random moves until the game ends (or a move cap), return the winner."""
+    """Play random moves until the game ends (or a move cap), return the winner.
+
+    The cap keeps playouts short: late-game moves on a crowded board are the
+    most expensive, and stopping early and scoring is good enough here.
+    """
     board = board.copy()
-    for _ in range(4 * board.size * board.size):
+    for _ in range(2 * board.size * board.size):
         if board.is_over():
             break
         _play_random_move(board, rng)
