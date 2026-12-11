@@ -504,3 +504,93 @@ def test_default_komi_is_7_5():
         """
     )
     assert b.winner() == WHITE  # 6 < 3 + 7.5
+
+
+# ----------------------------------------------------------------------
+# helpers for search: to_play, copy, legal_moves
+# ----------------------------------------------------------------------
+
+
+def test_black_moves_first():
+    assert Board().to_play == BLACK
+
+
+def test_turn_alternates_after_moves_and_passes():
+    b = Board()
+    b.play((4, 4), BLACK)
+    assert b.to_play == WHITE
+    b.play(PASS, WHITE)
+    assert b.to_play == BLACK
+
+
+def test_rejected_move_does_not_change_whose_turn_it_is():
+    b = Board()
+    b.play((4, 4), BLACK)
+    with pytest.raises(ValueError):
+        b.play((4, 4), WHITE)
+    assert b.to_play == WHITE
+
+
+def test_copy_is_independent_of_the_original():
+    b = Board()
+    c = b.copy()
+    c.play((4, 4), BLACK)
+    assert b[(4, 4)] == EMPTY
+    assert b.to_play == BLACK
+
+
+def test_copy_keeps_ko_and_pass_state():
+    b = Board.from_string(KO_POSITION)
+    b.play((1, 2), BLACK)
+    c = b.copy()
+    with pytest.raises(ValueError):
+        c.play((1, 1), WHITE)  # ko still applies on the copy
+    b2 = Board()
+    b2.play(PASS, BLACK)
+    assert b2.copy().passes == 1
+
+
+def test_legal_moves_on_empty_board_are_every_point_plus_pass():
+    moves = Board(3).legal_moves()
+    assert len(moves) == 10
+    assert PASS in moves
+    assert (1, 1) in moves
+
+
+def test_legal_moves_skip_occupied_points():
+    b = Board(3)
+    b.play((1, 1), BLACK)
+    assert (1, 1) not in b.legal_moves()
+
+
+def test_legal_moves_skip_suicide():
+    b = Board.from_string(
+        """
+        . X .
+        X . .
+        . . .
+        """
+    )
+    assert (0, 0) not in b.legal_moves(WHITE)
+    assert (0, 0) in b.legal_moves(BLACK)
+
+
+def test_legal_moves_skip_ko_recapture():
+    b = Board.from_string(KO_POSITION)
+    b.play((1, 2), BLACK)
+    assert (1, 1) not in b.legal_moves()  # white to play by default
+
+
+def test_legal_moves_do_not_change_the_board():
+    b = Board.from_string(KO_POSITION)
+    before = b.grid.copy()
+    b.legal_moves(WHITE)
+    assert (b.grid == before).all()
+    assert b.passes == 0
+
+
+def test_no_legal_moves_when_the_game_is_over():
+    b = Board(3)
+    b.play(PASS, BLACK)
+    b.play(PASS, WHITE)
+    assert b.legal_moves() == []
