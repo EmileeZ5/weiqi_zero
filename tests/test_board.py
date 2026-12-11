@@ -594,3 +594,19 @@ def test_no_legal_moves_when_the_game_is_over():
     b.play(PASS, BLACK)
     b.play(PASS, WHITE)
     assert b.legal_moves() == []
+
+
+def test_changing_a_neighbors_result_does_not_affect_later_calls():
+    b = Board()
+    first = b.neighbors((4, 4))
+    first.clear()
+    assert len(b.neighbors((4, 4))) == 4
+    assert len(Board().neighbors((4, 4))) == 4
+
+
+def test_neighbors_work_on_every_board_size():
+    for size in (9, 13, 19):
+        b = Board(size)
+        assert len(b.neighbors((0, 0))) == 2
+        assert len(b.neighbors((size - 1, size // 2))) == 3
+        assert len(b.neighbors((size // 2, size // 2))) == 4

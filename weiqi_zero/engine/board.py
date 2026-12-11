@@ -14,9 +14,31 @@ PASS = None  # play(PASS, color) passes instead of placing a stone
 _SYMBOLS = {".": EMPTY, "X": BLACK, "O": WHITE}
 
 
+def _neighbors_of(point: Point, size: int) -> list[Point]:
+    """The up/down/left/right points of `point` that are on a size x size board."""
+    r, c = point
+    candidates = [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]
+    return [(pr, pc) for pr, pc in candidates if 0 <= pr < size and 0 <= pc < size]
+
+
+_NEIGHBOR_TABLES: dict[int, dict[Point, tuple[Point, ...]]] = {}
+
+
+def _neighbor_table(size: int) -> dict[Point, tuple[Point, ...]]:
+    """Neighbors of every point, computed once per board size and shared by
+    all boards of that size (search makes thousands of copies).
+    """
+    if size not in _NEIGHBOR_TABLES:
+        _NEIGHBOR_TABLES[size] = {
+            (r, c): tuple(_neighbors_of((r, c), size)) for r in range(size) for c in range(size)
+        }
+    return _NEIGHBOR_TABLES[size]
+
+
 class Board:
     def __init__(self, size: int = 9) -> None:
         self.size = size
+        self._neighbor_table = _neighbor_table(size)
         self.grid = np.zeros((size, size), dtype=np.int8)
         # The position before the most recent legal move (None at the start).
         # Used for the ko rule: a move may not recreate this position.
@@ -51,7 +73,7 @@ class Board:
         return "\n".join(" ".join(chars[int(v)] for v in row) for row in self.grid)
 
     def __getitem__(self, point: Point) -> int:
-        return int(self.grid[point])
+        return self.grid.item(point)  # .item gives a plain int, faster than int(grid[point])
 
     def on_board(self, point: Point) -> bool:
         r, c = point
@@ -61,13 +83,10 @@ class Board:
         """Return the points directly above, below, left and right of `point`
         that are on the board. Corners have 2, edges have 3, the middle has 4.
         """
-        r, c = point
-        candidates = [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]
-        result = []
-        for p in candidates:
-            if self.on_board(p):
-                result.append(p)
-        return result
+        cached = self._neighbor_table.get(point)
+        if cached is not None:
+            return list(cached)  # a fresh list, so callers can't corrupt the table
+        return _neighbors_of(point, self.size)
 
     def get_group(self, point: Point) -> set[Point]:
         """Return every point in the group containing `point`.
