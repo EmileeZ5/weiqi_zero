@@ -76,3 +76,18 @@ button:disabled { opacity: 0.55; cursor: default; }
 .last-move { fill: #e03a2f; }
 .hit { fill: transparent; cursor: pointer; }
 .hit:hover { fill: rgba(0, 0, 0, 0.18); }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.top h1 { margin: 0; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tab { background: transparent; color: var(--text); border-color: transparent; padding: 6px 10px; }
+.tab.active { border-color: var(--border); font-weight: 600; }
+.who { color: var(--muted); font-size: 0.9rem; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
+h2 { font-size: 1.15rem; margin: 16px 0 10px; }
+input { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+button.link { background: none; border: none; color: var(--accent); padding: 4px 0; text-align: left; text-decoration: underline; }
+label.inline { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--muted); font-size: 0.9rem; }
+.leaderboard { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.leaderboard th, .leaderboard td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.leaderboard tr.me { font-weight: 600; background: rgba(95, 185, 138, 0.12); }

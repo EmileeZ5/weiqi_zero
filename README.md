@@ -18,7 +18,7 @@ Built in Python as a learning project, one small tested piece at a time.
 - Boards of any size (9, 13 and 19 are used by the server)
 - Monte Carlo tree search with random playouts (`weiqi_zero/mcts.py`)
 - A FastAPI server to play against the engine, with accounts, saved games and Elo ratings (`weiqi_zero/server/`)
-- A React web app to play in the browser on 9x9, 13x13 or 19x19 (`web/`)
+- A React web app: play on 9x9, 13x13 or 19x19, log in, see your rating and the leaderboard (`web/`)
 - Tested and linted with ruff, run by GitHub Actions on every push and pull request
 
 ## Example
@@ -121,7 +121,7 @@ tests/
 - [ ] Self play and training loop
 - [x] Web UI (React): play against the engine
 - [x] Accounts, saved games and ranking (backend)
-- [ ] Login, rating and leaderboard in the web app
+- [x] Login, rating and leaderboard in the web app
 
 ## Notes
 
