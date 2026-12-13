@@ -18,6 +18,7 @@ Built in Python as a learning project, one small tested piece at a time.
 - Boards of any size (9, 13 and 19 are used by the server)
 - Monte Carlo tree search with random playouts (`weiqi_zero/mcts.py`)
 - Network-guided search (PUCT) that uses the policy/value net instead of playouts (`weiqi_zero/puct.py`)
+- Self-play and a training loop (`weiqi_zero/selfplay.py`, `weiqi_zero/train.py`)
 - A FastAPI server to play against the engine, with accounts, saved games and Elo ratings (`weiqi_zero/server/`)
 - A React web app: play on 9x9, 13x13 or 19x19, log in, see your rating and the leaderboard (`web/`)
 - Tested and linted with ruff, run by GitHub Actions on every push and pull request
@@ -88,6 +89,17 @@ npm run dev
 Open http://localhost:5173. To point it at another server, set `VITE_API_URL`.
 Run the web tests with `npm test`.
 
+## Train the network
+
+```bash
+python -m weiqi_zero.train --size 9 --iterations 10 --games 20 --simulations 100
+```
+
+Each iteration plays self-play games with the current network, then trains on
+the recent positions. Weights are saved to `net.pt` (change with `--checkpoint`)
+and training resumes from that file if it exists. A strong network needs many
+hours of compute, so start small to check that it runs.
+
 ## Project layout
 
 ```text
@@ -97,6 +109,8 @@ weiqi_zero/
   mcts.py          Monte Carlo tree search
   net.py           board encoding and policy/value network
   puct.py          network-guided tree search
+  selfplay.py      self-play games that make training data
+  train.py         training loop and checkpoints
   server/
     app.py         FastAPI server: games, accounts, leaderboard
     db.py          database tables
@@ -108,6 +122,7 @@ tests/
   test_mcts.py     search tests
   test_net.py      network tests
   test_puct.py     network-guided search tests
+  test_selfplay.py self-play and training tests
   test_server.py   game API tests
   test_accounts.py accounts, ratings, saved games
   test_ratings.py  Elo and password helpers
@@ -124,7 +139,8 @@ tests/
 - [x] Backend API (FastAPI)
 - [x] Neural network: board encoding and policy/value net (PyTorch)
 - [x] Network-guided search (PUCT)
-- [ ] Self play and training loop
+- [x] Self play and training loop
+- [ ] Train a strong 9x9 network (needs hours of compute)
 - [x] Web UI (React): play against the engine
 - [x] Accounts, saved games and ranking (backend)
 - [x] Login, rating and leaderboard in the web app
