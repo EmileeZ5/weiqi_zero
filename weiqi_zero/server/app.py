@@ -1,27 +1,49 @@
-"""FastAPI server: play a game of Go against the MCTS engine.
+"""FastAPI server: play Go against the MCTS engine, with accounts and ranking.
 
-Games live in memory, so they disappear when the server restarts. A database
-comes later, with accounts and ratings.
+Games are saved in a database as lists of moves, so they survive a restart.
+Logged-in players get an Elo rating per board size; guests can play unrated.
 
 Run it with:  uvicorn weiqi_zero.server.app:app --reload
+Set WEIQI_DATABASE_URL to use a database other than ./weiqi_zero.db.
 """
 
 from __future__ import annotations
 
+import os
 import threading
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from weiqi_zero.engine.board import BLACK, PASS, WHITE, Board
 from weiqi_zero.mcts import Move, mcts_move
+from weiqi_zero.server.db import (
+    START_RATING,
+    AuthToken,
+    GameRecord,
+    Rating,
+    User,
+    make_engine,
+    make_sessions,
+    utcnow,
+)
+from weiqi_zero.server.ratings import AI_RATING, new_rating
+from weiqi_zero.server.security import (
+    hash_password,
+    hash_token,
+    new_token,
+    verify_password,
+)
 
 KOMI = 7.5
+SIZES = (9, 13, 19)
 
 # How many MCTS simulations the AI gets per move. Bigger boards get fewer so a
 # reply stays reasonably quick. Raise these when search gets faster.
@@ -31,6 +53,13 @@ AI = Callable[[Board], Move]
 
 _NAMES = {BLACK: "black", WHITE: "white"}
 _COLORS = {"black": BLACK, "white": WHITE}
+
+# Checked when a username does not exist, so a missing user and a wrong
+# password take about the same time and give the same answer.
+_DUMMY_HASH = hash_password("a password nobody uses")
+
+
+# ---------------------------------------------------------------- schemas
 
 
 class NewGame(BaseModel):
@@ -71,13 +100,68 @@ class GameState(BaseModel):
     score: Score
     winner: str | None
     ai_move: PlayedMove | None
+    rated: bool  # True when the game belongs to a logged-in player
+    rating_change: float | None  # set once a rated game has finished
+
+
+class Register(BaseModel):
+    username: str = Field(pattern=r"^[A-Za-z0-9_]{3,32}$")
+    password: str = Field(min_length=8, max_length=128)
+
+
+class Login(BaseModel):
+    username: str = Field(max_length=64)
+    password: str = Field(max_length=128)
+
+
+class Account(BaseModel):
+    username: str
+    ratings: dict[int, int]  # board size -> rating
+
+
+class AuthResponse(Account):
+    token: str
+
+
+class LeaderboardRow(BaseModel):
+    rank: int
+    username: str
+    rating: int
+    games: int
+
+
+class GameSummary(BaseModel):
+    id: str
+    size: int
+    human: str
+    over: bool
+    winner: str | None
+    rating_change: float | None
+    moves: int
+    created_at: str
+
+
+# ------------------------------------------------------------------ games
 
 
 @dataclass
 class Game:
     board: Board
     human: int
+    user_id: int | None = None
+    moves: list = field(default_factory=list)  # [row, col] or None for a pass
+    rating_change: float | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
+
+
+def replay(size: int, moves: list) -> Board:
+    """Rebuild a position from its moves. Black moves first, then alternate."""
+    board = Board(size)
+    color = BLACK
+    for move in moves:
+        board.play(PASS if move is None else (move[0], move[1]), color)
+        color = -color
+    return board
 
 
 def _played(move: Move) -> PlayedMove:
@@ -100,21 +184,46 @@ def _state(game_id: str, game: Game, ai_move: Move | str = "none") -> GameState:
         score=Score(black=black, white=white),
         winner=_NAMES[board.winner(KOMI)] if over else None,
         ai_move=None if isinstance(ai_move, str) else _played(ai_move),
+        rated=game.user_id is not None,
+        rating_change=None if game.rating_change is None else round(game.rating_change, 1),
     )
 
 
-def create_app(ai: AI | None = None) -> FastAPI:
-    """Build the app. Pass `ai` (a function Board -> move) to replace the
-    default MCTS player, which tests do to stay fast.
+def _account(db: Session, user: User) -> Account:
+    rows = db.query(Rating).filter(Rating.user_id == user.id).all()
+    ratings = {size: round(START_RATING) for size in SIZES}
+    ratings.update({row.size: round(row.rating) for row in rows})
+    return Account(username=user.username, ratings=ratings)
+
+
+def _bearer_token(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(status_code=401, detail="invalid authorization header")
+    return token
+
+
+def create_app(ai: AI | None = None, database_url: str = "sqlite://") -> FastAPI:
+    """Build the app.
+
+    Pass `ai` (a function Board -> move) to replace the default MCTS player,
+    which tests do to stay fast. The default database is in memory; pass a URL
+    such as "sqlite:///weiqi_zero.db" to keep data on disk.
     """
 
     def default_ai(board: Board) -> Move:
         return mcts_move(board, simulations=DEFAULT_SIMULATIONS[board.size], komi=KOMI)
 
     choose_move = ai or default_ai
-    games: dict[str, Game] = {}
+    engine = make_engine(database_url)
+    sessions = make_sessions(engine)
+    cache: dict[str, Game] = {}  # games in memory; the database is the source of truth
+    cache_lock = threading.Lock()
 
     app = FastAPI(title="weiqi_zero")
+    app.state.sessions = sessions
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://localhost:3000"],
@@ -122,44 +231,240 @@ def create_app(ai: AI | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
-    def ai_turn(game: Game) -> Move | str:
+    # ------------------------------------------------------ dependencies
+
+    def get_db() -> Iterator[Session]:
+        with sessions() as db:
+            yield db
+
+    def current_user(
+        authorization: str | None = Header(default=None),
+        db: Session = Depends(get_db),
+    ) -> User | None:
+        """The logged-in user, None for a guest, 401 for a bad token."""
+        token = _bearer_token(authorization)
+        if token is None:
+            return None
+        row = db.get(AuthToken, hash_token(token))
+        user = db.get(User, row.user_id) if row else None
+        if user is None:
+            raise HTTPException(status_code=401, detail="invalid or expired token")
+        return user
+
+    def require_user(user: User | None = Depends(current_user)) -> User:
+        if user is None:
+            raise HTTPException(status_code=401, detail="log in first")
+        return user
+
+    def issue_token(db: Session, user: User) -> AuthResponse:
+        token = new_token()
+        db.add(AuthToken(token_hash=hash_token(token), user_id=user.id))
+        db.commit()
+        account = _account(db, user)
+        return AuthResponse(token=token, username=account.username, ratings=account.ratings)
+
+    # --------------------------------------------------------- game logic
+
+    def load_game(db: Session, game_id: str) -> Game:
+        with cache_lock:
+            game = cache.get(game_id)
+            if game is not None:
+                return game
+            record = db.get(GameRecord, game_id)
+            if record is None:
+                raise HTTPException(status_code=404, detail="no such game")
+            game = Game(
+                board=replay(record.size, record.moves),
+                human=record.human,
+                user_id=record.user_id,
+                moves=list(record.moves),
+                rating_change=record.rating_delta,
+            )
+            cache[game_id] = game
+            return game
+
+    def authorize(game: Game, user: User | None) -> None:
+        if game.user_id is None:
+            return  # guest games are open to whoever has the id
+        if user is None:
+            raise HTTPException(status_code=401, detail="log in to play this game")
+        if user.id != game.user_id:
+            raise HTTPException(status_code=403, detail="this is not your game")
+
+    def apply_ai_turn(game: Game) -> Move | str:
         """Let the AI move if the game is running and it is its turn."""
         board = game.board
         if board.is_over() or board.to_play == game.human:
             return "none"
         move = choose_move(board)
         board.play(move, board.to_play)
+        game.moves.append(None if move is PASS else [move[0], move[1]])
         return move
 
-    def get_game(game_id: str) -> Game:
-        game = games.get(game_id)
-        if game is None:
-            raise HTTPException(status_code=404, detail="no such game")
-        return game
+    def save(db: Session, game_id: str, game: Game) -> None:
+        """Write the moves to the database, and rate the game when it ends."""
+        record = db.get(GameRecord, game_id)
+        record.moves = list(game.moves)
+        if game.board.is_over() and not record.over:
+            record.over = True
+            winner = game.board.winner(KOMI)
+            record.winner = _NAMES[winner]
+            record.finished_at = utcnow()
+            if record.user_id is not None:
+                rating = (
+                    db.query(Rating)
+                    .filter(Rating.user_id == record.user_id, Rating.size == record.size)
+                    .one_or_none()
+                )
+                if rating is None:
+                    rating = Rating(
+                        user_id=record.user_id, size=record.size, rating=START_RATING, games=0
+                    )
+                    db.add(rating)
+                before = rating.rating
+                score = 1.0 if winner == game.human else 0.0
+                rating.rating = new_rating(before, AI_RATING, score)
+                rating.games += 1
+                record.rating_delta = rating.rating - before
+                game.rating_change = record.rating_delta
+        db.commit()
+
+    # ------------------------------------------------------------ routes
 
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.post("/auth/register", status_code=201, response_model=AuthResponse)
+    def register(request: Register, db: Session = Depends(get_db)) -> AuthResponse:
+        username = request.username.lower()
+        if db.query(User).filter(User.username == username).first() is not None:
+            raise HTTPException(status_code=409, detail="that username is taken")
+        user = User(username=username, password_hash=hash_password(request.password))
+        db.add(user)
+        try:
+            db.commit()
+        except IntegrityError:  # someone registered the same name at the same moment
+            db.rollback()
+            raise HTTPException(status_code=409, detail="that username is taken") from None
+        return issue_token(db, user)
+
+    @app.post("/auth/login", response_model=AuthResponse)
+    def login(request: Login, db: Session = Depends(get_db)) -> AuthResponse:
+        user = db.query(User).filter(User.username == request.username.lower()).first()
+        stored = user.password_hash if user else _DUMMY_HASH
+        valid = verify_password(request.password, stored)
+        if user is None or not valid:
+            raise HTTPException(status_code=401, detail="wrong username or password")
+        return issue_token(db, user)
+
+    @app.post("/auth/logout", status_code=204)
+    def logout(
+        authorization: str | None = Header(default=None),
+        db: Session = Depends(get_db),
+    ) -> Response:
+        token = _bearer_token(authorization)
+        row = db.get(AuthToken, hash_token(token)) if token else None
+        if row is None:
+            raise HTTPException(status_code=401, detail="invalid or expired token")
+        db.delete(row)
+        db.commit()
+        return Response(status_code=204)
+
+    @app.get("/auth/me", response_model=Account)
+    def me(user: User = Depends(require_user), db: Session = Depends(get_db)) -> Account:
+        return _account(db, user)
+
+    @app.get("/users/me/games", response_model=list[GameSummary])
+    def my_games(
+        user: User = Depends(require_user), db: Session = Depends(get_db)
+    ) -> list[GameSummary]:
+        records = (
+            db.query(GameRecord)
+            .filter(GameRecord.user_id == user.id)
+            .order_by(GameRecord.created_at.desc())
+            .limit(100)
+            .all()
+        )
+        return [
+            GameSummary(
+                id=r.id,
+                size=r.size,
+                human=_NAMES[r.human],
+                over=r.over,
+                winner=r.winner,
+                rating_change=None if r.rating_delta is None else round(r.rating_delta, 1),
+                moves=len(r.moves),
+                created_at=r.created_at.isoformat(),
+            )
+            for r in records
+        ]
+
+    @app.get("/leaderboard", response_model=list[LeaderboardRow])
+    def leaderboard(
+        size: int = Query(9), limit: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)
+    ) -> list[LeaderboardRow]:
+        if size not in SIZES:
+            raise HTTPException(status_code=422, detail="size must be 9, 13 or 19")
+        rows = (
+            db.query(Rating, User.username)
+            .join(User, Rating.user_id == User.id)
+            .filter(Rating.size == size, Rating.games > 0)
+            .order_by(Rating.rating.desc(), User.username)
+            .limit(limit)
+            .all()
+        )
+        return [
+            LeaderboardRow(rank=i, username=name, rating=round(r.rating), games=r.games)
+            for i, (r, name) in enumerate(rows, start=1)
+        ]
+
     @app.post("/games", status_code=201, response_model=GameState)
-    def create_game(request: NewGame | None = None) -> GameState:
+    def create_game(
+        request: NewGame | None = None,
+        user: User | None = Depends(current_user),
+        db: Session = Depends(get_db),
+    ) -> GameState:
         request = request or NewGame()
-        game = Game(board=Board(request.size), human=_COLORS[request.color])
-        game_id = uuid.uuid4().hex[:12]
-        games[game_id] = game
+        game = Game(
+            board=Board(request.size),
+            human=_COLORS[request.color],
+            user_id=user.id if user else None,
+        )
+        game_id = uuid.uuid4().hex
+        db.add(
+            GameRecord(
+                id=game_id, user_id=game.user_id, size=request.size, human=game.human, moves=[]
+            )
+        )
+        db.commit()
+        with cache_lock:
+            cache[game_id] = game
         with game.lock:
-            ai_move = ai_turn(game)  # the AI opens when the human is white
+            ai_move = apply_ai_turn(game)  # the AI opens when the human is white
+            save(db, game_id, game)
             return _state(game_id, game, ai_move)
 
     @app.get("/games/{game_id}", response_model=GameState)
-    def read_game(game_id: str) -> GameState:
-        game = get_game(game_id)
+    def read_game(
+        game_id: str,
+        user: User | None = Depends(current_user),
+        db: Session = Depends(get_db),
+    ) -> GameState:
+        game = load_game(db, game_id)
+        authorize(game, user)
         with game.lock:
             return _state(game_id, game)
 
     @app.post("/games/{game_id}/move", response_model=GameState)
-    def play_move(game_id: str, request: MoveRequest) -> GameState:
-        game = get_game(game_id)
+    def play_move(
+        game_id: str,
+        request: MoveRequest,
+        user: User | None = Depends(current_user),
+        db: Session = Depends(get_db),
+    ) -> GameState:
+        game = load_game(db, game_id)
+        authorize(game, user)
         with game.lock:
             board = game.board
             if board.is_over():
@@ -171,9 +476,12 @@ def create_app(ai: AI | None = None) -> FastAPI:
                 board.play(point, game.human)
             except ValueError as error:
                 raise HTTPException(status_code=400, detail=str(error)) from error
-            return _state(game_id, game, ai_turn(game))
+            game.moves.append(None if request.is_pass else [request.row, request.col])
+            ai_move = apply_ai_turn(game)
+            save(db, game_id, game)
+            return _state(game_id, game, ai_move)
 
     return app
 
 
-app = create_app()
+app = create_app(database_url=os.environ.get("WEIQI_DATABASE_URL", "sqlite:///weiqi_zero.db"))

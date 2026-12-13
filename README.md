@@ -17,7 +17,7 @@ Built in Python as a learning project, one small tested piece at a time.
 - Passing, game end after two passes, and area scoring with komi 7.5
 - Boards of any size (9, 13 and 19 are used by the server)
 - Monte Carlo tree search with random playouts (`weiqi_zero/mcts.py`)
-- A FastAPI server to play against the engine (`weiqi_zero/server/app.py`)
+- A FastAPI server to play against the engine, with accounts, saved games and Elo ratings (`weiqi_zero/server/`)
 - A React web app to play in the browser on 9x9, 13x13 or 19x19 (`web/`)
 - Tested and linted with ruff, run by GitHub Actions on every push and pull request
 
@@ -57,14 +57,22 @@ ruff check .
 uvicorn weiqi_zero.server.app:app --reload
 ```
 
-Then open http://127.0.0.1:8000/docs for interactive API docs. Games are kept
-in memory, so they are lost when the server restarts.
-
+Then open http://127.0.0.1:8000/docs for interactive API docs. 
 | Request | What it does |
 |---|---|
 | `POST /games` with `{"size": 9, "color": "black"}` | start a game (size 9, 13 or 19; `color` is yours) |
 | `GET /games/{id}` | current board, whose turn it is, score, winner if over |
 | `POST /games/{id}/move` with `{"row": 3, "col": 4}` or `{"is_pass": true}` | play a move; the reply includes the AI's answer |
+| `POST /auth/register`, `POST /auth/login` | create an account / log in; returns a token to send as `Authorization: Bearer <token>` |
+| `GET /auth/me`, `POST /auth/logout` | your name and ratings / end the session |
+| `GET /users/me/games` | your saved games, newest first |
+| `GET /leaderboard?size=9` | top players by rating for a board size |
+
+Games are saved in a database (SQLite file `weiqi_zero.db` by default; set
+`WEIQI_DATABASE_URL` to use another database), so they survive a restart.
+Passwords are hashed with Argon2 and login tokens are stored only as hashes.
+Logged-in games are rated with Elo (start 1200, one rating per board size);
+guest games are not. The AI's own rating is a fixed placeholder for now.
 
 ## Run the web app
 
@@ -87,12 +95,17 @@ weiqi_zero/
     board.py       rules: stones, groups, liberties, captures, suicide, ko, scoring
   mcts.py          Monte Carlo tree search
   server/
-    app.py         FastAPI server
+    app.py         FastAPI server: games, accounts, leaderboard
+    db.py          database tables
+    security.py    password hashing, login tokens
+    ratings.py     Elo maths
 web/               React app (Vite): board, setup screen, API client
 tests/
   test_board.py    rules tests
   test_mcts.py     search tests
-  test_server.py   API tests
+  test_server.py   game API tests
+  test_accounts.py accounts, ratings, saved games
+  test_ratings.py  Elo and password helpers
 .github/workflows/
   ci.yml           runs ruff + pytest on every push and pull request
 ```
@@ -107,7 +120,8 @@ tests/
 - [ ] Neural network (PyTorch)
 - [ ] Self play and training loop
 - [x] Web UI (React): play against the engine
-- [ ] Accounts, database and ranking
+- [x] Accounts, saved games and ranking (backend)
+- [ ] Login, rating and leaderboard in the web app
 
 ## Notes
 
