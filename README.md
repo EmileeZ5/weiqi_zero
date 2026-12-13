@@ -17,6 +17,7 @@ Built in Python as a learning project, one small tested piece at a time.
 - Passing, game end after two passes, and area scoring with komi 7.5
 - Boards of any size (9, 13 and 19 are used by the server)
 - Monte Carlo tree search with random playouts (`weiqi_zero/mcts.py`)
+- Network-guided search (PUCT) that uses the policy/value net instead of playouts (`weiqi_zero/puct.py`)
 - A FastAPI server to play against the engine, with accounts, saved games and Elo ratings (`weiqi_zero/server/`)
 - A React web app: play on 9x9, 13x13 or 19x19, log in, see your rating and the leaderboard (`web/`)
 - Tested and linted with ruff, run by GitHub Actions on every push and pull request
@@ -94,6 +95,8 @@ weiqi_zero/
   engine/
     board.py       rules: stones, groups, liberties, captures, suicide, ko, scoring
   mcts.py          Monte Carlo tree search
+  net.py           board encoding and policy/value network
+  puct.py          network-guided tree search
   server/
     app.py         FastAPI server: games, accounts, leaderboard
     db.py          database tables
@@ -103,6 +106,8 @@ web/               React app (Vite): board, setup screen, API client
 tests/
   test_board.py    rules tests
   test_mcts.py     search tests
+  test_net.py      network tests
+  test_puct.py     network-guided search tests
   test_server.py   game API tests
   test_accounts.py accounts, ratings, saved games
   test_ratings.py  Elo and password helpers
@@ -118,6 +123,7 @@ tests/
 - [x] Monte Carlo tree search (MCTS)
 - [x] Backend API (FastAPI)
 - [x] Neural network: board encoding and policy/value net (PyTorch)
+- [x] Network-guided search (PUCT)
 - [ ] Self play and training loop
 - [x] Web UI (React): play against the engine
 - [x] Accounts, saved games and ranking (backend)
