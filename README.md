@@ -46,7 +46,7 @@ git clone https://github.com/EmileeZ5/weiqi_zero.git
 cd weiqi_zero
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e ".[dev,server]"
+pip install -e ".[dev,server,ml]"
 pytest
 ruff check .
 ```
@@ -117,7 +117,7 @@ tests/
 - [x] Scoring and game end
 - [x] Monte Carlo tree search (MCTS)
 - [x] Backend API (FastAPI)
-- [ ] Neural network (PyTorch)
+- [x] Neural network: board encoding and policy/value net (PyTorch)
 - [ ] Self play and training loop
 - [x] Web UI (React): play against the engine
 - [x] Accounts, saved games and ranking (backend)
