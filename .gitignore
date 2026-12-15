@@ -13,3 +13,4 @@ checkpoints/
 node_modules/
 web/dist/
 *.db
+*.pt
