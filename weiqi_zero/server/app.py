@@ -484,4 +484,20 @@ def create_app(ai: AI | None = None, database_url: str = "sqlite://") -> FastAPI
     return app
 
 
-app = create_app(database_url=os.environ.get("WEIQI_DATABASE_URL", "sqlite:///weiqi_zero.db"))
+def default_ai_from_env() -> AI | None:
+    """The trained network named by WEIQI_CHECKPOINT, or None to use plain MCTS.
+
+    PyTorch is only imported when a checkpoint is set, so the server still runs
+    without it installed.
+    """
+    if not os.environ.get("WEIQI_CHECKPOINT"):
+        return None
+    from weiqi_zero.net_ai import ai_from_env
+
+    return ai_from_env()
+
+
+app = create_app(
+    ai=default_ai_from_env(),
+    database_url=os.environ.get("WEIQI_DATABASE_URL", "sqlite:///weiqi_zero.db"),
+)
