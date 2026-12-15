@@ -59,7 +59,16 @@ ruff check .
 uvicorn weiqi_zero.server.app:app --reload
 ```
 
-Then open http://127.0.0.1:8000/docs for interactive API docs. 
+Then open http://127.0.0.1:8000/docs for interactive API docs.
+
+By default the AI is the plain Monte Carlo search. To play against a trained
+network, set `WEIQI_CHECKPOINT` to a file written by `weiqi_zero.train` (this
+needs the `ml` extra):
+
+```bash
+WEIQI_CHECKPOINT=net.pt uvicorn weiqi_zero.server.app:app
+```
+ 
 | Request | What it does |
 |---|---|
 | `POST /games` with `{"size": 9, "color": "black"}` | start a game (size 9, 13 or 19; `color` is yours) |
@@ -109,6 +118,7 @@ weiqi_zero/
   mcts.py          Monte Carlo tree search
   net.py           board encoding and policy/value network
   puct.py          network-guided tree search
+  net_ai.py        turns a trained network into the server's player
   selfplay.py      self-play games that make training data
   train.py         training loop and checkpoints
   server/
@@ -123,6 +133,7 @@ tests/
   test_net.py      network tests
   test_puct.py     network-guided search tests
   test_selfplay.py self-play and training tests
+  test_net_ai.py   playing with a trained network
   test_server.py   game API tests
   test_accounts.py accounts, ratings, saved games
   test_ratings.py  Elo and password helpers
