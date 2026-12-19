@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from weiqi_zero.engine.board import BLACK, Board
 from weiqi_zero.mcts import Move, mcts_move
+from weiqi_zero.server.ratings import elo_difference
 
 Player = Callable[[Board], Move]
 
@@ -102,6 +103,7 @@ def main() -> None:
         f"network {result.wins_a} - {result.wins_b} plain MCTS "
         f"({result.win_rate_a:.0%} for the network, {result.games} games)"
     )
+    print(f"estimated rating gap: {elo_difference(result.win_rate_a):+.0f} Elo (rough)")
 
 
 if __name__ == "__main__":

@@ -238,3 +238,18 @@ def test_leaderboard_is_sorted_by_rating_and_per_size(client):
 def test_leaderboard_rejects_other_sizes_and_defaults_to_9(client):
     assert client.get("/leaderboard", params={"size": 7}).status_code == 422
     assert client.get("/leaderboard").status_code == 200
+
+
+def test_ai_rating_per_size_sets_the_rating_change():
+    """Both sides pass on an empty board, so White wins on komi and the human loses.
+    Losing to a stronger AI should cost less than losing to a weaker one."""
+    changes = {}
+    for ai_rating in (800.0, 1600.0):
+        app = create_app(ai=always_pass_ai, ai_ratings={9: ai_rating, 13: 1000.0, 19: 1000.0})
+        c = TestClient(app)
+        token = register(c)["token"]
+        game = new_game(c, token, size=9)
+        state = move(c, game["id"], token, is_pass=True).json()
+        assert state["over"] and state["winner"] == "white"
+        changes[ai_rating] = state["rating_change"]
+    assert changes[1600.0] > changes[800.0]  # less negative
