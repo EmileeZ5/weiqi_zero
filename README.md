@@ -109,6 +109,13 @@ the recent positions. Weights are saved to `net.pt` (change with `--checkpoint`)
 and training resumes from that file if it exists. A strong network needs many
 hours of compute, so start small to check that it runs.
 
+To measure progress, play the saved network against the plain Monte Carlo search
+(colours swap every game):
+
+```bash
+python -m weiqi_zero.arena --checkpoint net.pt --games 10 --mcts-simulations 200
+```
+
 ## Project layout
 
 ```text
@@ -121,6 +128,7 @@ weiqi_zero/
   net_ai.py        turns a trained network into the server's player
   selfplay.py      self-play games that make training data
   train.py         training loop and checkpoints
+  arena.py         matches between two players
   server/
     app.py         FastAPI server: games, accounts, leaderboard
     db.py          database tables
@@ -134,6 +142,7 @@ tests/
   test_puct.py     network-guided search tests
   test_selfplay.py self-play and training tests
   test_net_ai.py   playing with a trained network
+  test_arena.py    match tests
   test_server.py   game API tests
   test_accounts.py accounts, ratings, saved games
   test_ratings.py  Elo and password helpers
