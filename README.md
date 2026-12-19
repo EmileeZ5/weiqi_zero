@@ -82,6 +82,10 @@ WEIQI_CHECKPOINT=net.pt uvicorn weiqi_zero.server.app:app
 Games are saved in a database (SQLite file `weiqi_zero.db` by default; set
 `WEIQI_DATABASE_URL` to use another database), so they survive a restart.
 Passwords are hashed with Argon2 and login tokens are stored only as hashes.
+Login tokens expire after 30 days. After 5 wrong passwords for the same username
+from the same address, login is refused for 15 minutes (HTTP 429 with a
+`Retry-After` header). That counter lives in memory, so it resets on restart;
+behind a reverse proxy, configure the proxy to pass the real client address.
 Logged-in games are rated with Elo (start 1200, one rating per board size);
 guest games are not. The AI is treated as an opponent with a fixed rating per
 board size, 1000 by default. Set it with `WEIQI_AI_RATING`, for example
