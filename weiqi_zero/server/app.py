@@ -34,7 +34,7 @@ from weiqi_zero.server.db import (
     make_sessions,
     utcnow,
 )
-from weiqi_zero.server.ratings import AI_RATING, new_rating
+from weiqi_zero.server.ratings import AI_RATING, new_rating, parse_ai_ratings
 from weiqi_zero.server.security import (
     hash_password,
     hash_token,
@@ -205,13 +205,19 @@ def _bearer_token(authorization: str | None) -> str | None:
     return token
 
 
-def create_app(ai: AI | None = None, database_url: str = "sqlite://") -> FastAPI:
+def create_app(
+    ai: AI | None = None,
+    database_url: str = "sqlite://",
+    ai_ratings: dict[int, float] | None = None,
+) -> FastAPI:
     """Build the app.
 
     Pass `ai` (a function Board -> move) to replace the default MCTS player,
     which tests do to stay fast. The default database is in memory; pass a URL
-    such as "sqlite:///weiqi_zero.db" to keep data on disk.
+    such as "sqlite:///weiqi_zero.db" to keep data on disk. `ai_ratings` maps a
+    board size to the AI's Elo rating (default 1000 for sizes not given).
     """
+    ai_ratings = ai_ratings or {}
 
     def default_ai(board: Board) -> Move:
         return mcts_move(board, simulations=DEFAULT_SIMULATIONS[board.size], komi=KOMI)
@@ -323,7 +329,7 @@ def create_app(ai: AI | None = None, database_url: str = "sqlite://") -> FastAPI
                     db.add(rating)
                 before = rating.rating
                 score = 1.0 if winner == game.human else 0.0
-                rating.rating = new_rating(before, AI_RATING, score)
+                rating.rating = new_rating(before, ai_ratings.get(record.size, AI_RATING), score)
                 rating.games += 1
                 record.rating_delta = rating.rating - before
                 game.rating_change = record.rating_delta
@@ -500,4 +506,5 @@ def default_ai_from_env() -> AI | None:
 app = create_app(
     ai=default_ai_from_env(),
     database_url=os.environ.get("WEIQI_DATABASE_URL", "sqlite:///weiqi_zero.db"),
+    ai_ratings=parse_ai_ratings(os.environ.get("WEIQI_AI_RATING", "")),
 )

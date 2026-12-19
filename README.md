@@ -83,7 +83,11 @@ Games are saved in a database (SQLite file `weiqi_zero.db` by default; set
 `WEIQI_DATABASE_URL` to use another database), so they survive a restart.
 Passwords are hashed with Argon2 and login tokens are stored only as hashes.
 Logged-in games are rated with Elo (start 1200, one rating per board size);
-guest games are not. The AI's own rating is a fixed placeholder for now.
+guest games are not. The AI is treated as an opponent with a fixed rating per
+board size, 1000 by default. Set it with `WEIQI_AI_RATING`, for example
+`WEIQI_AI_RATING=1400` for every size or `WEIQI_AI_RATING=9=1400,19=1100` per
+size. The arena prints a rough rating gap after a match; the real number is best
+set from games against known players, so adjust it as ranked games come in.
 
 ## Run the web app
 

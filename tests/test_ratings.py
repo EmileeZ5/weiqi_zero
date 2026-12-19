@@ -49,3 +49,43 @@ def test_tokens_are_random_and_hashing_is_stable():
     assert new_token() != new_token()
     assert hash_token("abc") == hash_token("abc")
     assert hash_token("abc") != hash_token("abd")
+
+
+def test_parse_a_single_number_applies_to_every_size():
+    from weiqi_zero.server.ratings import parse_ai_ratings
+
+    assert parse_ai_ratings("1300") == {9: 1300.0, 13: 1300.0, 19: 1300.0}
+
+
+def test_parse_per_size_ratings_keeps_the_default_for_missing_sizes():
+    from weiqi_zero.server.ratings import AI_RATING, parse_ai_ratings
+
+    assert parse_ai_ratings("9=1400, 19=1100") == {9: 1400.0, 13: AI_RATING, 19: 1100.0}
+
+
+def test_parse_empty_gives_defaults():
+    from weiqi_zero.server.ratings import AI_RATING, parse_ai_ratings
+
+    assert parse_ai_ratings("") == {9: AI_RATING, 13: AI_RATING, 19: AI_RATING}
+
+
+@pytest.mark.parametrize("text", ["abc", "9=x", "7=1200", "9="])
+def test_parse_rejects_bad_text(text):
+    from weiqi_zero.server.ratings import parse_ai_ratings
+
+    with pytest.raises(ValueError):
+        parse_ai_ratings(text)
+
+
+def test_elo_difference_is_zero_at_fifty_percent_and_grows_with_win_rate():
+    from weiqi_zero.server.ratings import elo_difference
+
+    assert elo_difference(0.5) == pytest.approx(0.0)
+    assert elo_difference(0.75) == pytest.approx(190.8, abs=0.5)
+    assert elo_difference(0.25) == pytest.approx(-190.8, abs=0.5)
+
+
+def test_elo_difference_stays_finite_for_perfect_scores():
+    from weiqi_zero.server.ratings import elo_difference
+
+    assert -1000 < elo_difference(0.0) < elo_difference(1.0) < 1000
