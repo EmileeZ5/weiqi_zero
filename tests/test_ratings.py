@@ -89,3 +89,50 @@ def test_elo_difference_stays_finite_for_perfect_scores():
     from weiqi_zero.server.ratings import elo_difference
 
     assert -1000 < elo_difference(0.0) < elo_difference(1.0) < 1000
+
+
+# ------------------------------------------------------------ login limiter
+
+
+class FakeClock:
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+def make_limiter(clock, max_failures=3, window=60.0):
+    from weiqi_zero.server.security import LoginLimiter
+
+    return LoginLimiter(max_failures=max_failures, window=window, clock=clock)
+
+
+def test_limiter_allows_attempts_until_the_limit():
+    clock = FakeClock()
+    limiter = make_limiter(clock)
+    for _ in range(2):
+        limiter.record_failure("k")
+    assert limiter.retry_after("k") == 0
+    limiter.record_failure("k")
+    assert limiter.retry_after("k") > 0
+
+
+def test_limiter_unblocks_after_the_window():
+    clock = FakeClock()
+    limiter = make_limiter(clock, window=60)
+    for _ in range(3):
+        limiter.record_failure("k")
+    assert 0 < limiter.retry_after("k") <= 60
+    clock.now += 61
+    assert limiter.retry_after("k") == 0
+
+
+def test_limiter_keys_are_independent_and_success_resets():
+    clock = FakeClock()
+    limiter = make_limiter(clock)
+    for _ in range(3):
+        limiter.record_failure("a")
+    assert limiter.retry_after("b") == 0
+    limiter.reset("a")
+    assert limiter.retry_after("a") == 0

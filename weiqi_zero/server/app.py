@@ -14,9 +14,10 @@ import threading
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.exc import IntegrityError
@@ -36,6 +37,7 @@ from weiqi_zero.server.db import (
 )
 from weiqi_zero.server.ratings import AI_RATING, new_rating, parse_ai_ratings
 from weiqi_zero.server.security import (
+    LoginLimiter,
     hash_password,
     hash_token,
     new_token,
@@ -48,6 +50,7 @@ SIZES = (9, 13, 19)
 # How many MCTS simulations the AI gets per move. Bigger boards get fewer so a
 # reply stays reasonably quick. Raise these when search gets faster.
 DEFAULT_SIMULATIONS = {9: 200, 13: 60, 19: 25}
+TOKEN_LIFETIME = timedelta(days=30)
 
 AI = Callable[[Board], Move]
 
@@ -196,6 +199,14 @@ def _account(db: Session, user: User) -> Account:
     return Account(username=user.username, ratings=ratings)
 
 
+def _expired(row: AuthToken, lifetime: timedelta) -> bool:
+    """True once a login token is older than `lifetime`."""
+    created = row.created_at
+    if created.tzinfo is None:  # SQLite hands back naive datetimes; they are UTC
+        created = created.replace(tzinfo=UTC)
+    return datetime.now(UTC) - created >= lifetime
+
+
 def _bearer_token(authorization: str | None) -> str | None:
     if not authorization:
         return None
@@ -209,15 +220,20 @@ def create_app(
     ai: AI | None = None,
     database_url: str = "sqlite://",
     ai_ratings: dict[int, float] | None = None,
+    token_lifetime: timedelta = TOKEN_LIFETIME,
+    login_limiter: LoginLimiter | None = None,
 ) -> FastAPI:
     """Build the app.
 
     Pass `ai` (a function Board -> move) to replace the default MCTS player,
     which tests do to stay fast. The default database is in memory; pass a URL
     such as "sqlite:///weiqi_zero.db" to keep data on disk. `ai_ratings` maps a
-    board size to the AI's Elo rating (default 1000 for sizes not given).
+    board size to the AI's Elo rating (default 1000 for sizes not given). Login
+    tokens stop working after `token_lifetime`; `login_limiter` slows down
+    repeated wrong passwords.
     """
     ai_ratings = ai_ratings or {}
+    limiter = login_limiter or LoginLimiter()
 
     def default_ai(board: Board) -> Move:
         return mcts_move(board, simulations=DEFAULT_SIMULATIONS[board.size], komi=KOMI)
@@ -252,6 +268,10 @@ def create_app(
         if token is None:
             return None
         row = db.get(AuthToken, hash_token(token))
+        if row is not None and _expired(row, token_lifetime):
+            db.delete(row)
+            db.commit()
+            row = None
         user = db.get(User, row.user_id) if row else None
         if user is None:
             raise HTTPException(status_code=401, detail="invalid or expired token")
@@ -263,6 +283,9 @@ def create_app(
         return user
 
     def issue_token(db: Session, user: User) -> AuthResponse:
+        for old in db.query(AuthToken).filter(AuthToken.user_id == user.id).all():
+            if _expired(old, token_lifetime):
+                db.delete(old)
         token = new_token()
         db.add(AuthToken(token_hash=hash_token(token), user_id=user.id))
         db.commit()
@@ -356,12 +379,25 @@ def create_app(
         return issue_token(db, user)
 
     @app.post("/auth/login", response_model=AuthResponse)
-    def login(request: Login, db: Session = Depends(get_db)) -> AuthResponse:
+    def login(
+        request: Login, http_request: Request, db: Session = Depends(get_db)
+    ) -> AuthResponse:
+        client = http_request.client.host if http_request.client else "unknown"
+        key = f"{client}|{request.username.lower()}"
+        wait = limiter.retry_after(key)
+        if wait:
+            raise HTTPException(
+                status_code=429,
+                detail="too many wrong passwords, try again later",
+                headers={"Retry-After": str(wait)},
+            )
         user = db.query(User).filter(User.username == request.username.lower()).first()
         stored = user.password_hash if user else _DUMMY_HASH
         valid = verify_password(request.password, stored)
         if user is None or not valid:
+            limiter.record_failure(key)
             raise HTTPException(status_code=401, detail="wrong username or password")
+        limiter.reset(key)
         return issue_token(db, user)
 
     @app.post("/auth/logout", status_code=204)

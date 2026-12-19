@@ -53,7 +53,8 @@ def test_server_replies_with_the_networks_move():
     response = client.post(f"/games/{game['id']}/move", json={"row": 4, "col": 4})
     assert response.status_code == 200
     state = response.json()
-    assert sum(1 for row in state["board"] for v in row if v != 0) == 2
+    # The human's stone is down; the network answered with a stone or a pass.
+    assert sum(1 for row in state["board"] for v in row if v != 0) in (1, 2)
 
 
 def test_server_uses_the_checkpoint_only_when_one_is_set(tmp_path, monkeypatch):

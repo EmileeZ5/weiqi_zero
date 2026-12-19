@@ -253,3 +253,67 @@ def test_ai_rating_per_size_sets_the_rating_change():
         assert state["over"] and state["winner"] == "white"
         changes[ai_rating] = state["rating_change"]
     assert changes[1600.0] > changes[800.0]  # less negative
+
+
+# --------------------------------------------------------------- hardening
+
+
+def wrong_login(client, name="alice"):
+    return client.post("/auth/login", json={"username": name, "password": "wrong wrong wrong"})
+
+
+def test_too_many_wrong_passwords_lock_login_for_a_while(client):
+    register(client, "alice", "long enough pw")
+    statuses = [wrong_login(client).status_code for _ in range(5)]
+    assert statuses == [401] * 5
+    locked = wrong_login(client)
+    assert locked.status_code == 429
+    assert int(locked.headers["Retry-After"]) > 0
+    # Even the right password is refused while locked.
+    good = client.post("/auth/login", json={"username": "alice", "password": "long enough pw"})
+    assert good.status_code == 429
+
+
+def test_a_successful_login_clears_the_failure_count(client):
+    register(client, "alice", "long enough pw")
+    for _ in range(4):
+        wrong_login(client)
+    ok = client.post("/auth/login", json={"username": "alice", "password": "long enough pw"})
+    assert ok.status_code == 200
+    for _ in range(4):
+        assert wrong_login(client).status_code == 401
+
+
+def test_locking_one_username_does_not_lock_another(client):
+    register(client, "alice", "long enough pw")
+    register(client, "bob", "long enough pw")
+    for _ in range(5):
+        wrong_login(client, "alice")
+    assert wrong_login(client, "alice").status_code == 429
+    bob = client.post("/auth/login", json={"username": "bob", "password": "long enough pw"})
+    assert bob.status_code == 200
+
+
+def test_expired_tokens_stop_working_and_are_removed():
+    from datetime import timedelta
+
+    c = TestClient(create_app(ai=always_pass_ai, token_lifetime=timedelta(0)))
+    token = register(c)["token"]
+    assert c.get("/auth/me", headers=auth(token)).status_code == 401
+    with c.app.state.sessions() as db:
+        assert db.query(AuthToken).count() == 0
+
+
+def test_fresh_tokens_work(client):
+    token = register(client)["token"]
+    assert client.get("/auth/me", headers=auth(token)).status_code == 200
+
+
+def test_logging_in_again_clears_that_users_expired_tokens():
+    from datetime import timedelta
+
+    c = TestClient(create_app(ai=always_pass_ai, token_lifetime=timedelta(0)))
+    register(c, "alice", "long enough pw")
+    c.post("/auth/login", json={"username": "alice", "password": "long enough pw"})
+    with c.app.state.sessions() as db:
+        assert db.query(AuthToken).count() == 1  # only the newest one is left
