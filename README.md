@@ -20,7 +20,9 @@ Built in Python as a learning project, one small tested piece at a time.
 - Network-guided search (PUCT) that uses the policy/value net instead of playouts (`weiqi_zero/puct.py`)
 - Self-play and a training loop (`weiqi_zero/selfplay.py`, `weiqi_zero/train.py`)
 - A FastAPI server to play against the engine, with accounts, saved games and Elo ratings (`weiqi_zero/server/`)
-- A React web app: play on 9x9, 13x13 or 19x19, log in, see your rating and the leaderboard (`web/`)
+- A React web app (`web/`) with three ways to play, on 9x9, 13x13 or 19x19:
+  two people on one computer, a friend online through an invite link (no account
+  needed), or the computer. Logged-in players get an Elo rating and a leaderboard
 - Tested and linted with ruff, run by GitHub Actions on every push and pull request
 
 ## Example
@@ -149,7 +151,7 @@ weiqi_zero/
     db.py          database tables
     security.py    password hashing, login tokens
     ratings.py     Elo maths
-web/               React app (Vite): board, setup screen, API client
+web/               React app (Vite): home, game screen, board, API client
 tests/
   test_board.py    rules tests
   test_mcts.py     search tests
@@ -179,6 +181,8 @@ tests/
 - [x] Web UI (React): play against the engine
 - [x] Accounts, saved games and ranking (backend)
 - [x] Login, rating and leaderboard in the web app
+- [x] Two players: one computer, or online by invite link
+- [x] New look for the web app
 
 ## Notes
 

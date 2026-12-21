@@ -19,7 +19,7 @@ export default function Leaderboard({ me }) {
   }, [size])
 
   return (
-    <section>
+    <section className="card">
       <h2>Leaderboard</h2>
       <label className="inline">
         Board size
@@ -48,7 +48,7 @@ export default function Leaderboard({ me }) {
           </tbody>
         </table>
       )}
-      <p className="hint">The AI is a fixed 1000-rated opponent for now.</p>
+      <p className="hint">Only games against the computer are rated.</p>
     </section>
   )
 }
