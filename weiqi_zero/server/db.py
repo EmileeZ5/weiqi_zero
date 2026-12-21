@@ -6,7 +6,16 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Engine, ForeignKey, String, UniqueConstraint, create_engine
+from sqlalchemy import (
+    JSON,
+    Engine,
+    ForeignKey,
+    String,
+    UniqueConstraint,
+    create_engine,
+    inspect,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -65,13 +74,39 @@ class GameRecord(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     size: Mapped[int]
-    human: Mapped[int]  # 1 black, -1 white
+    human: Mapped[int]  # 1 black, -1 white (in an online game: the creator's colour)
+    mode: Mapped[str] = mapped_column(String(8), default="ai")  # ai, local or online
+    black_seat: Mapped[str | None] = mapped_column(String(64))  # hash of the seat token
+    white_seat: Mapped[str | None] = mapped_column(String(64))
     moves: Mapped[list] = mapped_column(JSON, default=list)
     over: Mapped[bool] = mapped_column(default=False)
     winner: Mapped[str | None] = mapped_column(String(5))
     rating_delta: Mapped[float | None]
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     finished_at: Mapped[datetime | None]
+
+
+# Columns added after the first release. create_all only makes missing tables, so
+# a database made by an older version gets these added in place.
+_NEW_COLUMNS = {
+    "games": {
+        "mode": "VARCHAR(8) NOT NULL DEFAULT 'ai'",
+        "black_seat": "VARCHAR(64)",
+        "white_seat": "VARCHAR(64)",
+    }
+}
+
+
+def _add_missing_columns(engine: Engine) -> None:
+    inspector = inspect(engine)
+    with engine.begin() as connection:
+        for table, columns in _NEW_COLUMNS.items():
+            if not inspector.has_table(table):
+                continue
+            have = {column["name"] for column in inspector.get_columns(table)}
+            for name, definition in columns.items():
+                if name not in have:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
 
 
 def make_engine(url: str) -> Engine:
@@ -84,6 +119,7 @@ def make_engine(url: str) -> Engine:
     else:
         engine = create_engine(url)
     Base.metadata.create_all(engine)
+    _add_missing_columns(engine)
     return engine
 
 
