@@ -22,7 +22,7 @@ export default function AuthPanel({ onSubmit }) {
 
   const registering = mode === 'register'
   return (
-    <form className="setup" onSubmit={submit}>
+    <form className="card form" onSubmit={submit}>
       <h2>{registering ? 'Create an account' : 'Log in'}</h2>
       <label>
         Username

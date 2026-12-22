@@ -1,4 +1,4 @@
-import { starPoints, statusText } from './board.js'
+import { canPlay, columnLabel, inviteUrl, starPoints, statusText } from './board.js'
 
 const game = (extra = {}) => ({
   human: 'black',
@@ -47,4 +47,44 @@ test('status names the winner and shows the score when the game is over', () => 
 test('status tells the human when they win', () => {
   const text = statusText(game({ over: true, winner: 'black' }), false)
   expect(text).toMatch(/you win/i)
+})
+
+test('status for two people sharing a screen names the side to play', () => {
+  const text = statusText(game({ mode: 'local', you: 'both', human: 'both', to_play: 'white' }), false)
+  expect(text).toMatch(/white to play/i)
+})
+
+test('status says when you are waiting for the friend to join or to move', () => {
+  expect(statusText(game({ mode: 'online', you: 'black', waiting: true }), false)).toMatch(
+    /waiting for your friend/i,
+  )
+  expect(
+    statusText(game({ mode: 'online', you: 'black', to_play: 'white' }), false),
+  ).toMatch(/waiting for white/i)
+})
+
+test('status for a watcher', () => {
+  expect(statusText(game({ mode: 'online', you: null, to_play: 'white' }), false)).toMatch(
+    /watching/i,
+  )
+})
+
+test('only the player whose turn it is can place stones', () => {
+  expect(canPlay(game({ you: 'black', to_play: 'black' }))).toBe(true)
+  expect(canPlay(game({ you: 'black', to_play: 'white' }))).toBe(false)
+  expect(canPlay(game({ you: 'both', to_play: 'white' }))).toBe(true)
+  expect(canPlay(game({ you: null }))).toBe(false)
+  expect(canPlay(game({ you: 'black', waiting: true }))).toBe(false)
+  expect(canPlay(game({ you: 'black', over: true }))).toBe(false)
+})
+
+test('column labels skip the letter I like a real board', () => {
+  expect(columnLabel(0)).toBe('A')
+  expect(columnLabel(8)).toBe('J')
+  expect(columnLabel(18)).toBe('T')
+})
+
+test('the invite link points back at this page with the game id', () => {
+  const location = { origin: 'https://example.com', pathname: '/' }
+  expect(inviteUrl('abc', location)).toBe('https://example.com/?game=abc')
 })
