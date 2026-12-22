@@ -74,10 +74,17 @@ WEIQI_CHECKPOINT=net.pt uvicorn weiqi_zero.server.app:app
 | `POST /games` with `{"size": 9, "color": "black"}` | start a game (size 9, 13 or 19; `color` is yours) |
 | `GET /games/{id}` | current board, whose turn it is, score, winner if over |
 | `POST /games/{id}/move` with `{"row": 3, "col": 4}` or `{"is_pass": true}` | play a move; the reply includes the AI's answer |
+| `POST /games` with `{"mode": "local"}` | two people share one screen: whoever's turn it is plays, no AI |
+| `POST /games` with `{"mode": "online", "color": "black"}` | play a friend online: the reply has an invite `id` and your `seat_token` |
+| `POST /games/{id}/join` | what an invite link does: take the free seat and get your own `seat_token` |
 | `POST /auth/register`, `POST /auth/login` | create an account / log in; returns a token to send as `Authorization: Bearer <token>` |
 | `GET /auth/me`, `POST /auth/logout` | your name and ratings / end the session |
 | `GET /users/me/games` | your saved games, newest first |
 | `GET /leaderboard?size=9` | top players by rating for a board size |
+
+In online games each player sends their `seat_token` in an `X-Seat-Token` header
+to move; anyone with the game id can watch. Guests can play, and only games
+against the AI are rated. Games against the AI need no seat token.
 
 Games are saved in a database (SQLite file `weiqi_zero.db` by default; set
 `WEIQI_DATABASE_URL` to use another database), so they survive a restart.

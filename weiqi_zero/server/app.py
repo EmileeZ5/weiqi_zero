@@ -67,7 +67,10 @@ _DUMMY_HASH = hash_password("a password nobody uses")
 
 class NewGame(BaseModel):
     size: Literal[9, 13, 19] = 9
-    color: Literal["black", "white"] = "black"  # the human's colour
+    color: Literal["black", "white"] = "black"  # the human's colour (online: the creator's)
+    # ai: play the computer. local: two people share one screen.
+    # online: share an invite link; a friend joins the other seat.
+    mode: Literal["ai", "local", "online"] = "ai"
 
 
 class MoveRequest(BaseModel):
@@ -103,6 +106,11 @@ class GameState(BaseModel):
     score: Score
     winner: str | None
     ai_move: PlayedMove | None
+    last_move: PlayedMove | None  # the most recent move by either side
+    mode: str
+    you: str | None  # "black", "white", "both" (shared screen) or None (watching)
+    waiting: bool  # online game still waiting for the friend to join
+    seat_token: str | None  # only given out once, when a seat is created or taken
     rated: bool  # True when the game belongs to a logged-in player
     rating_change: float | None  # set once a rated game has finished
 
@@ -152,6 +160,9 @@ class Game:
     board: Board
     human: int
     user_id: int | None = None
+    mode: str = "ai"
+    black_seat: str | None = None  # hash of the seat token (online games)
+    white_seat: str | None = None
     moves: list = field(default_factory=list)  # [row, col] or None for a pass
     rating_change: float | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -173,7 +184,30 @@ def _played(move: Move) -> PlayedMove:
     return PlayedMove(row=move[0], col=move[1], is_pass=False)
 
 
-def _state(game_id: str, game: Game, ai_move: Move | str = "none") -> GameState:
+def _seat_color(game: Game, token: str | None) -> int | None:
+    """Which colour a seat token sits at (None if it matches neither seat)."""
+    if not token:
+        return None
+    hashed = hash_token(token)
+    if hashed == game.black_seat:
+        return BLACK
+    if hashed == game.white_seat:
+        return WHITE
+    return None
+
+
+def _waiting(game: Game) -> bool:
+    return game.mode == "online" and (game.black_seat is None or game.white_seat is None)
+
+
+def _state(
+    game_id: str,
+    game: Game,
+    ai_move: Move | str = "none",
+    viewer: int | None = None,
+    seat_token: str | None = None,
+) -> GameState:
+    """`viewer` is the colour of whoever is asking, if they hold a seat."""
     board = game.board
     black, white = board.score()
     over = board.is_over()
@@ -181,15 +215,35 @@ def _state(game_id: str, game: Game, ai_move: Move | str = "none") -> GameState:
         id=game_id,
         size=board.size,
         board=board.grid.tolist(),
-        human=_NAMES[game.human],
+        human="both" if game.mode == "local" else _NAMES[game.human],
         to_play=_NAMES[board.to_play],
         over=over,
         score=Score(black=black, white=white),
         winner=_NAMES[board.winner(KOMI)] if over else None,
         ai_move=None if isinstance(ai_move, str) else _played(ai_move),
+        last_move=_last_move(game),
+        mode=game.mode,
+        you=_you(game, viewer),
+        waiting=_waiting(game),
+        seat_token=seat_token,
         rated=game.user_id is not None,
         rating_change=None if game.rating_change is None else round(game.rating_change, 1),
     )
+
+
+def _last_move(game: Game) -> PlayedMove | None:
+    if not game.moves:
+        return None
+    move = game.moves[-1]
+    return _played(PASS if move is None else (move[0], move[1]))
+
+
+def _you(game: Game, viewer: int | None) -> str | None:
+    if game.mode == "local":
+        return "both"
+    if game.mode == "ai":
+        return _NAMES[game.human]
+    return None if viewer is None else _NAMES[viewer]
 
 
 def _account(db: Session, user: User) -> Account:
@@ -306,6 +360,9 @@ def create_app(
                 board=replay(record.size, record.moves),
                 human=record.human,
                 user_id=record.user_id,
+                mode=record.mode,
+                black_seat=record.black_seat,
+                white_seat=record.white_seat,
                 moves=list(record.moves),
                 rating_change=record.rating_delta,
             )
@@ -323,7 +380,7 @@ def create_app(
     def apply_ai_turn(game: Game) -> Move | str:
         """Let the AI move if the game is running and it is its turn."""
         board = game.board
-        if board.is_over() or board.to_play == game.human:
+        if game.mode != "ai" or board.is_over() or board.to_play == game.human:
             return "none"
         move = choose_move(board)
         board.play(move, board.to_play)
@@ -468,15 +525,32 @@ def create_app(
         db: Session = Depends(get_db),
     ) -> GameState:
         request = request or NewGame()
+        # Only games against the AI are rated, so only they belong to an account.
+        owner = user.id if user and request.mode == "ai" else None
         game = Game(
             board=Board(request.size),
-            human=_COLORS[request.color],
-            user_id=user.id if user else None,
+            human=BLACK if request.mode == "local" else _COLORS[request.color],
+            user_id=owner,
+            mode=request.mode,
         )
+        seat_token = None
+        if request.mode == "online":
+            seat_token = new_token()
+            if game.human == BLACK:
+                game.black_seat = hash_token(seat_token)
+            else:
+                game.white_seat = hash_token(seat_token)
         game_id = uuid.uuid4().hex
         db.add(
             GameRecord(
-                id=game_id, user_id=game.user_id, size=request.size, human=game.human, moves=[]
+                id=game_id,
+                user_id=game.user_id,
+                size=request.size,
+                human=game.human,
+                mode=game.mode,
+                black_seat=game.black_seat,
+                white_seat=game.white_seat,
+                moves=[],
             )
         )
         db.commit()
@@ -485,43 +559,74 @@ def create_app(
         with game.lock:
             ai_move = apply_ai_turn(game)  # the AI opens when the human is white
             save(db, game_id, game)
-            return _state(game_id, game, ai_move)
+            viewer = game.human if request.mode == "online" else None
+            return _state(game_id, game, ai_move, viewer=viewer, seat_token=seat_token)
+
+    @app.post("/games/{game_id}/join", response_model=GameState)
+    def join_game(game_id: str, db: Session = Depends(get_db)) -> GameState:
+        """Take the free seat of an online game (this is what an invite link does)."""
+        game = load_game(db, game_id)
+        with game.lock:
+            if game.mode != "online":
+                raise HTTPException(status_code=409, detail="this game cannot be joined")
+            if not _waiting(game):
+                raise HTTPException(status_code=409, detail="this game is already full")
+            token = new_token()
+            color = -game.human
+            record = db.get(GameRecord, game_id)
+            if color == BLACK:
+                game.black_seat = record.black_seat = hash_token(token)
+            else:
+                game.white_seat = record.white_seat = hash_token(token)
+            db.commit()
+            return _state(game_id, game, viewer=color, seat_token=token)
 
     @app.get("/games/{game_id}", response_model=GameState)
     def read_game(
         game_id: str,
         user: User | None = Depends(current_user),
+        x_seat_token: str | None = Header(default=None),
         db: Session = Depends(get_db),
     ) -> GameState:
         game = load_game(db, game_id)
         authorize(game, user)
         with game.lock:
-            return _state(game_id, game)
+            return _state(game_id, game, viewer=_seat_color(game, x_seat_token))
 
     @app.post("/games/{game_id}/move", response_model=GameState)
     def play_move(
         game_id: str,
         request: MoveRequest,
         user: User | None = Depends(current_user),
+        x_seat_token: str | None = Header(default=None),
         db: Session = Depends(get_db),
     ) -> GameState:
         game = load_game(db, game_id)
         authorize(game, user)
         with game.lock:
             board = game.board
+            viewer = _seat_color(game, x_seat_token)
+            if game.mode == "online" and viewer is None:
+                raise HTTPException(status_code=403, detail="you are not a player in this game")
             if board.is_over():
                 raise HTTPException(status_code=409, detail="the game is over")
-            if board.to_play != game.human:
+            if _waiting(game):
+                raise HTTPException(status_code=409, detail="waiting for your friend to join")
+            if game.mode == "local":
+                color = board.to_play  # both players share the screen
+            else:
+                color = viewer if game.mode == "online" else game.human
+            if board.to_play != color:
                 raise HTTPException(status_code=409, detail="not your turn")
             point = PASS if request.is_pass else (request.row, request.col)
             try:
-                board.play(point, game.human)
+                board.play(point, color)
             except ValueError as error:
                 raise HTTPException(status_code=400, detail=str(error)) from error
             game.moves.append(None if request.is_pass else [request.row, request.col])
             ai_move = apply_ai_turn(game)
             save(db, game_id, game)
-            return _state(game_id, game, ai_move)
+            return _state(game_id, game, ai_move, viewer=viewer)
 
     return app
 
