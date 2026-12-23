@@ -11,7 +11,6 @@ Download its "print" JPEG, then run from the repository root (macOS):
 It writes to web/src/art/:
   painting.jpg     the painted area, without the silk mounting around it
   depth.png        how near each part is (white = near), for the 3D effect
-  frost-*.png      a tiny blurred copy, shown inside the glass panels
 """
 
 from __future__ import annotations
@@ -116,12 +115,6 @@ def main():
         sips("-s", "format", "jpeg", "-s", "formatOptions", "82", png,
              "--out", OUT / "painting.jpg")
     write_png(OUT / "depth.png", depth_map(painting))
-
-    frost = blur(shrink(painting, 14), 2)
-    day = frost * 0.5 + np.array([244, 236, 214]) * 0.5
-    night = frost.mean(axis=2, keepdims=True) / 255 * np.array([60, 90, 120]) + 12
-    write_png(OUT / "frost-day.png", day)
-    write_png(OUT / "frost-night.png", night)
 
 
 if __name__ == "__main__":

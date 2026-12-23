@@ -65,7 +65,7 @@ test('starting a game against the computer asks for the chosen size and colour',
   api.createGame.mockResolvedValue(makeGame(13))
   render(<App />)
   const ai = within(card(/play the computer/i))
-  await userEvent.selectOptions(ai.getByLabelText(/board size/i), '13')
+  await userEvent.click(ai.getByRole('radio', { name: /13/ }))
   await userEvent.click(ai.getByRole('button', { name: /start game/i }))
   expect(api.createGame).toHaveBeenCalledWith(13, 'black', 'ai')
   await waitFor(() => expect(screen.getAllByLabelText(/^point /)).toHaveLength(169))

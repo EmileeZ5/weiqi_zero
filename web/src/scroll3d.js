@@ -33,7 +33,7 @@ void main() {
   vec2 view = wide < 1.0 ? vec2(wide, 1.0) : vec2(1.0, 1.0 / wide);
   view /= 1.07;                          // a margin, so shifting never shows an edge
   // The view wanders slowly along the handscroll, and follows the mouse.
-  float middle = 0.42 + 0.14 * sin(time * 0.025) + mouse.x * 0.035;
+  float middle = 0.42 + 0.14 * sin(time * 0.018) + mouse.x * 0.035;
   middle = clamp(middle, view.x * 0.5 + 0.015, 0.985 - view.x * 0.5);
   vec2 p = vec2(middle, 0.5) + (at - 0.5) * view;
 
@@ -47,23 +47,22 @@ void main() {
   float grey = dot(colour, vec3(0.299, 0.587, 0.114));
   vec3 paper;
   if (night < 0.5) {
-    paper = vec3(0.94, 0.91, 0.83);
-    colour = mix(vec3(grey), colour, 1.3);        // bring back faded pigment
-    colour = (colour - 0.45) * 1.12 + 0.56;       // and lift the browned silk
+    paper = vec3(0.95, 0.93, 0.89);
+    colour = mix(vec3(grey), colour, 1.12);
+    colour = (colour - 0.45) * 1.04 + 0.57;       // lift the browned silk
   } else {
-    paper = vec3(0.07, 0.10, 0.15);
-    colour = mix(vec3(0.02, 0.05, 0.10), vec3(0.46, 0.68, 0.80), grey * 1.25)
-           + (colour - grey) * 0.35;              // moonlight, keeping a hint of green
+    paper = vec3(0.045, 0.052, 0.068);
+    colour = mix(vec3(grey), colour, 1.25) * vec3(0.44, 0.56, 0.70) + paper * 0.45;
   }
 
   // Mist drifting through the far parts.
-  vec2 wind = vec2(at.x * screen.x / screen.y * 1.6 - time * 0.025, at.y * 4.0);
-  float mist = smoothstep(0.42, 0.85, clouds(wind)) * (1.0 - smoothstep(0.35, 0.9, d));
-  vec3 mistColour = night < 0.5 ? vec3(0.96, 0.94, 0.88) : vec3(0.22, 0.31, 0.43);
-  colour = mix(colour, mistColour, mist * 0.75);
+  vec2 wind = vec2(at.x * screen.x / screen.y * 1.4 - time * 0.015, at.y * 3.5);
+  float mist = smoothstep(0.45, 0.9, clouds(wind)) * (1.0 - smoothstep(0.35, 0.9, d));
+  vec3 mistColour = night < 0.5 ? vec3(0.96, 0.95, 0.91) : vec3(0.13, 0.17, 0.23);
+  colour = mix(colour, mistColour, mist * 0.55);
 
   // Fade the top, where the headline sits, so the words stay easy to read.
-  colour = mix(colour, paper, smoothstep(0.48, 1.0, at.y) * 0.82);
+  colour = mix(colour, paper, smoothstep(0.42, 1.0, at.y) * 0.85);
 
   gl_FragColor = vec4(colour, 1.0);
 }`

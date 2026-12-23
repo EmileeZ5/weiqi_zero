@@ -1,7 +1,5 @@
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import Petals from './Petals.jsx'
-import ScrollIntro from './ScrollIntro.jsx'
 import { isMuted, playClack, setMuted } from './sound.js'
 import { stoneChanges } from './stones.js'
 
@@ -37,26 +35,5 @@ describe('sound', () => {
 
   it('does nothing where the browser cannot play audio', () => {
     expect(() => playClack()).not.toThrow()
-  })
-})
-
-describe('ScrollIntro', () => {
-  it('can be skipped with a click', () => {
-    const { container } = render(<ScrollIntro />)
-    fireEvent.click(container.querySelector('.unroll'))
-    expect(container.querySelector('.unroll')).toBeNull()
-  })
-
-  it('does not play for people who ask for reduced motion', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }))
-    expect(render(<ScrollIntro />).container.firstChild).toBeNull()
-  })
-})
-
-describe('Petals', () => {
-  it('drops blossoms that screen readers skip', () => {
-    const { container } = render(<Petals />)
-    expect(container.firstChild.getAttribute('aria-hidden')).toBe('true')
-    expect(container.querySelectorAll('.petal').length).toBeGreaterThan(10)
   })
 })

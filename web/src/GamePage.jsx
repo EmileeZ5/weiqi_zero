@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import Board from './Board.jsx'
 import { canPlay, capitalise, inviteUrl, seatOf, statusText } from './board.js'
-import Petals from './Petals.jsx'
 import { isMuted, setMuted } from './sound.js'
 
 function PlayerRow({ colour, game }) {
@@ -52,8 +51,16 @@ function SoundToggle() {
     setState(!muted)
   }
   return (
-    <button className="link" onClick={toggle}>
-      {muted ? 'Turn sound on' : 'Turn sound off'}
+    <button
+      className="icon-button"
+      onClick={toggle}
+      aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+      title={muted ? 'Turn sound on' : 'Turn sound off'}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4Z" />
+        {muted ? <path d="m16 9.5 5 5m0-5-5 5" /> : <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />}
+      </svg>
     </button>
   )
 }
@@ -68,7 +75,6 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
 
   return (
     <div className="game-layout">
-      <Petals key={game.id} />
       <div className="board-wrap">
         <Board
           game={game}
@@ -120,11 +126,11 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
           <button className="secondary" onClick={onLeave}>
             {game.over ? 'New game' : 'Leave game'}
           </button>
+          <SoundToggle />
         </div>
         {!game.over && !game.waiting && seat !== null && (
           <p className="hint">Two passes in a row end the game.</p>
         )}
-        <SoundToggle />
       </aside>
     </div>
   )
