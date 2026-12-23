@@ -208,6 +208,14 @@ export default function App({ pollMs = 2000 }) {
           />
         )}
       </main>
+
+      <footer className="credit">
+        Background:{' '}
+        <a href="https://clevelandart.org/art/1997.95" target="_blank" rel="noreferrer">
+          Mountains of the Immortals
+        </a>
+        , Chen Ruyan, 14th century. Cleveland Museum of Art (CC0).
+      </footer>
     </div>
   )
 }

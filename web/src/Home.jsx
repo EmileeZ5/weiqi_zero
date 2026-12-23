@@ -2,6 +2,7 @@ import { useState } from 'react'
 import bowls from './art/bowls.svg'
 import letter from './art/letter.svg'
 import network from './art/network.svg'
+import { tilt } from './tilt.js'
 
 const SIZES = [
   [9, '9 × 9 (quick)'],
@@ -54,7 +55,7 @@ export default function Home({ onStart, busy, error, signedIn }) {
       </section>
 
       <div className="modes">
-        <section className="card mode" aria-labelledby="mode-local">
+        <section {...tilt} className="card mode" aria-labelledby="mode-local">
           <img className="mode-art" src={bowls} alt="" />
           <h3 id="mode-local">Two players, one computer</h3>
           <p>Pass and play. Take turns on the same screen, like a real board.</p>
@@ -66,7 +67,7 @@ export default function Home({ onStart, busy, error, signedIn }) {
           </button>
         </section>
 
-        <section className="card mode" aria-labelledby="mode-online">
+        <section {...tilt} className="card mode" aria-labelledby="mode-online">
           <img className="mode-art" src={letter} alt="" />
           <h3 id="mode-online">Play a friend online</h3>
           <p>Get a link, send it to a friend, and play from different places.</p>
@@ -79,7 +80,7 @@ export default function Home({ onStart, busy, error, signedIn }) {
           </button>
         </section>
 
-        <section className="card mode" aria-labelledby="mode-ai">
+        <section {...tilt} className="card mode" aria-labelledby="mode-ai">
           <img className="mode-art" src={network} alt="" />
           <h3 id="mode-ai">Play the computer</h3>
           <p>

@@ -1,6 +1,6 @@
 :root {
   --bg: #eee7d6;
-  --surface: rgba(255, 252, 244, 0.5);
+  --surface: rgba(255, 251, 241, 0.62);
   --field: rgba(255, 253, 248, 0.6);
   --glass-edge: rgba(255, 255, 255, 0.7);
   --text: #1c1e1d;
@@ -11,6 +11,7 @@
   --accent-soft: rgba(165, 58, 42, 0.12);
   --border: rgba(40, 48, 52, 0.18);
   --error: #9b1c14;
+  --still-filter: brightness(1.25) saturate(1.2);
   --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 18px 50px rgba(30, 44, 54, 0.2);
   --wood-light: #ebc57e;
   --wood-dark: #d3a65a;
@@ -22,7 +23,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #151b24;
-    --surface: rgba(20, 28, 40, 0.55);
+    --surface: rgba(16, 24, 37, 0.66);
     --field: rgba(10, 16, 26, 0.5);
     --glass-edge: rgba(255, 255, 255, 0.16);
     --text: #f1ecdf;
@@ -33,6 +34,7 @@
     --accent-soft: rgba(226, 122, 98, 0.18);
     --border: rgba(255, 255, 255, 0.14);
     --error: #ff9d94;
+    --still-filter: brightness(0.45) saturate(0.7) hue-rotate(160deg);
     --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 50px rgba(0, 0, 0, 0.45);
     --wood-light: #d2a965;
     --wood-dark: #b78a47;
@@ -59,57 +61,16 @@ body {
   overflow: hidden;
   pointer-events: none;
 }
-/* Keeps the painting's shape while covering the whole window, like
-   background-size: cover. All layers share this box, so they line up. */
-.scene {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: max(100vw, 100vh * 11 / 7);
-  aspect-ratio: 11 / 7;
-  transform: translateX(-50%) scale(1.05);
-  transform-origin: bottom center;
-}
-.layer, .layer img {
+.scenery canvas, .scenery .still {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.layer {
-  will-change: transform;
-  transform: translate3d(
-    calc(var(--mx, 0) * var(--depth) * -1),
-    calc(var(--my, 0) * var(--depth) * -0.25),
-    0
-  );
-}
-
-/* The pines bend from their roots: once with the mouse, and gently in the wind. */
-.layer-pine-left picture, .layer-pine-right picture { position: absolute; inset: 0; }
-.layer-pine-left picture { transform-origin: 4.5% 80%; rotate: calc(var(--mx, 0) * 3.5deg); }
-.layer-pine-right picture { transform-origin: 96.5% 83.5%; rotate: calc(var(--mx, 0) * 3.5deg); }
-.layer-pine-left img { transform-origin: 4.5% 80%; animation: sway 7s ease-in-out infinite; }
-.layer-pine-right img { transform-origin: 96.5% 83.5%; animation: sway 8.5s ease-in-out -3s infinite; }
-.layer picture, .layer img { will-change: transform; }
-.layer-birds img { animation: soar 24s ease-in-out infinite; }
-.layer-boat img { animation: drift 16s ease-in-out infinite; }
-
-@keyframes sway {
-  0%, 100% { transform: rotate(-1.2deg); }
-  50% { transform: rotate(1.2deg); }
-}
-@keyframes soar {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(-3%, -1.2%); }
-}
-@keyframes drift {
-  0%, 100% { transform: translate(-1.6%, 0); }
-  50% { transform: translate(1.6%, 0.25%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .layer img { animation: none !important; }
-}
+.scenery .still { object-fit: cover; object-position: 40% center; filter: var(--still-filter); }
+.scenery canvas { opacity: 0; }
+.scenery.live canvas { opacity: 1; }
+.scenery.live .still { visibility: hidden; }
 
 .page {
   max-width: 1040px;
@@ -242,7 +203,7 @@ label.inline { display: inline-flex; align-items: center; gap: 10px; margin-bott
      window so it lines up with the scene behind. */
   background:
     linear-gradient(var(--surface), var(--surface)),
-    url('./art/frost-day.png') center bottom / cover fixed;
+    url('./art/frost-day.png') center / cover;
   border: 1px solid var(--glass-edge);
   box-shadow: var(--shadow);
 }
@@ -263,7 +224,19 @@ label.inline { display: inline-flex; align-items: center; gap: 10px; margin-bott
 
 /* --------------------------------------------------------------- home */
 
-.hero { text-align: center; max-width: 620px; margin: 8px auto 36px; }
+.hero {
+  text-align: center;
+  max-width: 640px;
+  margin: 8px auto 36px;
+  animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s backwards;
+}
+.hero h2, .hero p { text-shadow: 0 1px 14px var(--bg), 0 0 4px var(--bg); }
+@keyframes rise {
+  from { opacity: 0; translate: 0 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero, .mode { animation: none; }
+}
 .hero h2 {
   margin: 0 0 12px;
   font-family: var(--serif);
@@ -280,7 +253,36 @@ label.inline { display: inline-flex; align-items: center; gap: 10px; margin-bott
   gap: 20px;
 }
 
-.mode { display: flex; flex-direction: column; gap: 12px; }
+/* Cards are solid objects: they lean toward the pointer (see tilt.js), and the
+   picture on each one floats a little in front. */
+.mode {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.18s ease-out;
+  animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.mode:nth-child(1) { animation-delay: 0.45s; }
+.mode:nth-child(2) { animation-delay: 0.6s; }
+.mode:nth-child(3) { animation-delay: 0.75s; }
+/* A soft glint that follows the pointer. */
+.mode::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 255, 255, 0.22), transparent 55%);
+  transition: opacity 0.2s;
+}
+.mode:hover::after { opacity: 1; }
+.mode > * { transform: translateZ(14px); }
+.mode > picture, .mode > .mode-art { transform: translateZ(46px); }
 .mode h3 { margin: 0; font-size: 1.3rem; }
 .mode p { margin: 0; color: var(--muted); flex: 1; }
 .mode .fields { display: grid; gap: 12px; margin: 4px 0 6px; }
@@ -380,3 +382,17 @@ label.inline { display: inline-flex; align-items: center; gap: 10px; margin-bott
 .leaderboard tr.me { font-weight: 700; background: var(--accent-soft); }
 .leaderboard td:nth-child(3) { font-variant-numeric: tabular-nums; }
 section.card > h2 { margin-top: 0; }
+
+/* ------------------------------------------------------------- credit */
+
+.credit {
+  width: fit-content;
+  margin: 40px auto 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+.credit a { color: inherit; }

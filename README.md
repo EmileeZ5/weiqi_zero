@@ -103,6 +103,13 @@ board size, 1000 by default. Set it with `WEIQI_AI_RATING`, for example
 size. The arena prints a rough rating gap after a match; the real number is best
 set from games against known players, so adjust it as ranked games come in.
 
+## Artwork
+
+The background is *Mountains of the Immortals* by Chen Ruyan (14th century), from
+the [Cleveland Museum of Art](https://clevelandart.org/art/1997.95)'s open access
+collection (CC0, public domain). `web/scripts/prepare_painting.py` crops the scan
+and builds the depth map that the 3D effect uses (`web/src/scroll3d.js`).
+
 ## Run the web app
 
 Start the server above, then in a second terminal (needs Node 20 or newer):
