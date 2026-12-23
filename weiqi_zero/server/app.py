@@ -50,6 +50,8 @@ SIZES = (9, 13, 19)
 # How many MCTS simulations the AI gets per move. Bigger boards get fewer so a
 # reply stays reasonably quick. Raise these when search gets faster.
 DEFAULT_SIMULATIONS = {9: 200, 13: 60, 19: 25}
+# A trained network is only used on the sizes it learned; the rest get plain MCTS.
+NET_SIZES = (9,)
 TOKEN_LIFETIME = timedelta(days=30)
 
 AI = Callable[[Board], Move]
@@ -270,6 +272,11 @@ def _bearer_token(authorization: str | None) -> str | None:
     return token
 
 
+def mcts_ai(board: Board) -> Move:
+    """The default player: plain Monte Carlo tree search."""
+    return mcts_move(board, simulations=DEFAULT_SIMULATIONS[board.size], komi=KOMI)
+
+
 def create_app(
     ai: AI | None = None,
     database_url: str = "sqlite://",
@@ -289,10 +296,7 @@ def create_app(
     ai_ratings = ai_ratings or {}
     limiter = login_limiter or LoginLimiter()
 
-    def default_ai(board: Board) -> Move:
-        return mcts_move(board, simulations=DEFAULT_SIMULATIONS[board.size], komi=KOMI)
-
-    choose_move = ai or default_ai
+    choose_move = ai or mcts_ai
     engine = make_engine(database_url)
     sessions = make_sessions(engine)
     cache: dict[str, Game] = {}  # games in memory; the database is the source of truth
@@ -632,8 +636,9 @@ def create_app(
 
 
 def default_ai_from_env() -> AI | None:
-    """The trained network named by WEIQI_CHECKPOINT, or None to use plain MCTS.
+    """The player for WEIQI_CHECKPOINT, or None if it is not set (plain MCTS).
 
+    The network plays the sizes in NET_SIZES and plain MCTS plays the others.
     PyTorch is only imported when a checkpoint is set, so the server still runs
     without it installed.
     """
@@ -641,7 +646,12 @@ def default_ai_from_env() -> AI | None:
         return None
     from weiqi_zero.net_ai import ai_from_env
 
-    return ai_from_env()
+    trained = ai_from_env()
+
+    def ai(board: Board) -> Move:
+        return trained(board) if board.size in NET_SIZES else mcts_ai(board)
+
+    return ai
 
 
 app = create_app(
