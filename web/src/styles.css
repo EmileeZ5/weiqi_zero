@@ -1,37 +1,39 @@
 :root {
-  --bg: #f3ede1;
-  --bg-glow: #fbf7ee;
-  --surface: #fffcf5;
-  --text: #231f18;
-  --muted: #7a705d;
-  --accent: #2c6e63;
-  --accent-hover: #245a51;
-  --accent-text: #ffffff;
-  --accent-soft: rgba(44, 110, 99, 0.12);
-  --border: #e3dac7;
-  --error: #b3261e;
-  --shadow: 0 1px 2px rgba(60, 45, 15, 0.06), 0 8px 24px rgba(60, 45, 15, 0.08);
+  --bg: #eee7d6;
+  --surface: rgba(255, 252, 244, 0.5);
+  --field: rgba(255, 253, 248, 0.6);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --text: #1c1e1d;
+  --muted: #45494a;
+  --accent: #a53a2a;
+  --accent-hover: #8c2f21;
+  --accent-text: #fff8ee;
+  --accent-soft: rgba(165, 58, 42, 0.12);
+  --border: rgba(40, 48, 52, 0.18);
+  --error: #9b1c14;
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 18px 50px rgba(30, 44, 54, 0.2);
   --wood-light: #ebc57e;
   --wood-dark: #d3a65a;
   --line: #5a4420;
   --coord: rgba(70, 48, 12, 0.65);
-  --serif: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --serif: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Songti SC', Georgia, serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14130f;
-    --bg-glow: #1d1b15;
-    --surface: #1f1d17;
-    --text: #efe9da;
-    --muted: #a39c89;
-    --accent: #5fb6a4;
-    --accent-hover: #78c8b7;
-    --accent-text: #0c1613;
-    --accent-soft: rgba(95, 182, 164, 0.14);
-    --border: #35322a;
-    --error: #ff8a80;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+    --bg: #151b24;
+    --surface: rgba(20, 28, 40, 0.55);
+    --field: rgba(10, 16, 26, 0.5);
+    --glass-edge: rgba(255, 255, 255, 0.16);
+    --text: #f1ecdf;
+    --muted: #c3c6c8;
+    --accent: #e27a62;
+    --accent-hover: #ee9079;
+    --accent-text: #22100b;
+    --accent-soft: rgba(226, 122, 98, 0.18);
+    --border: rgba(255, 255, 255, 0.14);
+    --error: #ff9d94;
+    --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 50px rgba(0, 0, 0, 0.45);
     --wood-light: #d2a965;
     --wood-dark: #b78a47;
   }
@@ -42,10 +44,71 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(ellipse at top, var(--bg-glow), var(--bg) 60%) fixed;
+  background: var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
+}
+
+/* ---------------------------------------------------------- scenery */
+
+.scenery {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Keeps the painting's shape while covering the whole window, like
+   background-size: cover. All layers share this box, so they line up. */
+.scene {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100vw, 100vh * 11 / 7);
+  aspect-ratio: 11 / 7;
+  transform: translateX(-50%) scale(1.05);
+  transform-origin: bottom center;
+}
+.layer, .layer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.layer {
+  will-change: transform;
+  transform: translate3d(
+    calc(var(--mx, 0) * var(--depth) * -1),
+    calc(var(--my, 0) * var(--depth) * -0.25),
+    0
+  );
+}
+
+/* The pines bend from their roots: once with the mouse, and gently in the wind. */
+.layer-pine-left picture, .layer-pine-right picture { position: absolute; inset: 0; }
+.layer-pine-left picture { transform-origin: 4.5% 80%; rotate: calc(var(--mx, 0) * 3.5deg); }
+.layer-pine-right picture { transform-origin: 96.5% 83.5%; rotate: calc(var(--mx, 0) * 3.5deg); }
+.layer-pine-left img { transform-origin: 4.5% 80%; animation: sway 7s ease-in-out infinite; }
+.layer-pine-right img { transform-origin: 96.5% 83.5%; animation: sway 8.5s ease-in-out -3s infinite; }
+.layer picture, .layer img { will-change: transform; }
+.layer-birds img { animation: soar 24s ease-in-out infinite; }
+.layer-boat img { animation: drift 16s ease-in-out infinite; }
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+@keyframes soar {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-3%, -1.2%); }
+}
+@keyframes drift {
+  0%, 100% { transform: translate(-1.6%, 0); }
+  50% { transform: translate(1.6%, 0.25%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer img { animation: none !important; }
 }
 
 .page {
@@ -62,9 +125,9 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px 20px;
-  padding-bottom: 18px;
-  margin-bottom: 28px;
-  border-bottom: 1px solid var(--border);
+  padding: 10px 14px 10px 18px;
+  margin-bottom: 30px;
+  border-radius: 24px;
 }
 
 .brand {
@@ -157,7 +220,7 @@ button.link {
 
 select, input {
   padding: 10px 12px;
-  background: var(--bg-glow);
+  background: var(--field);
   color: var(--text);
   border: 1px solid var(--border);
 }
@@ -169,11 +232,29 @@ label.inline { display: inline-flex; align-items: center; gap: 10px; margin-bott
 .error { color: var(--error); margin: 12px 0 0; font-weight: 500; }
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 26px;
   padding: 24px;
+}
+
+/* Frosted glass: see-through, blurred, with a bright top edge. */
+.card, .top {
+  /* A see-through tint over the soft copy of the painting, pinned to the
+     window so it lines up with the scene behind. */
+  background:
+    linear-gradient(var(--surface), var(--surface)),
+    url('./art/frost-day.png') center bottom / cover fixed;
+  border: 1px solid var(--glass-edge);
   box-shadow: var(--shadow);
+}
+@media (prefers-color-scheme: dark) {
+  .card, .top {
+    background-image:
+      linear-gradient(var(--surface), var(--surface)),
+      url('./art/frost-night.png');
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card, .top { background: var(--bg); }
 }
 .card h2, .card h3 { font-family: var(--serif); font-weight: 600; }
 
@@ -199,20 +280,26 @@ label.inline { display: inline-flex; align-items: center; gap: 10px; margin-bott
   gap: 20px;
 }
 
-.mode { display: flex; flex-direction: column; gap: 12px; transition: transform 0.15s, box-shadow 0.15s; }
-.mode:hover { transform: translateY(-3px); }
+.mode { display: flex; flex-direction: column; gap: 12px; }
 .mode h3 { margin: 0; font-size: 1.3rem; }
 .mode p { margin: 0; color: var(--muted); flex: 1; }
 .mode .fields { display: grid; gap: 12px; margin: 4px 0 6px; }
-.mode-icon {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 1.5rem;
+.mode-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+}
+.seal {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #a53a2a;
+  color: #fbf1df;
+  font-family: 'Kaiti SC', STKaiti, KaiTi, 'Songti SC', serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.18em;
+  box-shadow: inset 0 0 0 2px #a53a2a, inset 0 0 0 3px rgba(251, 241, 223, 0.7);
 }
 
 /* --------------------------------------------------------------- game */

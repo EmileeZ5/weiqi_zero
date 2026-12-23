@@ -3,6 +3,7 @@ import AuthPanel from './AuthPanel.jsx'
 import GamePage from './GamePage.jsx'
 import Home from './Home.jsx'
 import Leaderboard from './Leaderboard.jsx'
+import Scenery from './Scenery.jsx'
 import * as api from './api.js'
 import { getSeat, setSeat } from './seats.js'
 import { getToken, setToken } from './session.js'
@@ -160,6 +161,7 @@ export default function App({ pollMs = 2000 }) {
 
   return (
     <div className="page">
+      <Scenery />
       <header className="top">
         <button className="brand" onClick={() => setView('play')} aria-label="weiqi_zero home">
           <span className="logo" aria-hidden="true">
