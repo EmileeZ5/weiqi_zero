@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AuthPanel from './AuthPanel.jsx'
+import Footer from './Footer.jsx'
 import GamePage from './GamePage.jsx'
 import Home from './Home.jsx'
 import Leaderboard from './Leaderboard.jsx'
@@ -160,25 +161,27 @@ export default function App({ pollMs = 2000 }) {
   )
 
   return (
-    <div className="page">
-      <Scenery />
-      <header className="top">
-        <button className="brand" onClick={() => setView('play')} aria-label="weiqi_zero home">
-          <span className="logo" aria-hidden="true">
-            <i className="logo-black" />
-            <i className="logo-white" />
-          </span>
-          <h1>weiqi_zero</h1>
-        </button>
-        <nav>
-          {nav('play', 'Play')}
-          {nav('leaderboard', 'Leaderboard')}
-          {user ? (
-            <>
-              <span className="who">
-                {user.username} · rating {user.ratings[game ? game.size : 9]}
-              </span>
-              <button className="secondary" onClick={logOut}>Log out</button>
+    <>
+      <div className="page">
+        {/* The scenery only moves on the home screen. */}
+        <Scenery moving={view === 'play' && !game} />
+        <header className="top">
+          <button className="brand" onClick={() => setView('play')} aria-label="weiqi_zero home">
+            <span className="logo" aria-hidden="true">
+              <i className="logo-black" />
+              <i className="logo-white" />
+            </span>
+            <h1>weiqi_zero</h1>
+          </button>
+          <nav>
+            {nav('play', 'Play')}
+            {nav('leaderboard', 'Leaderboard')}
+            {user ? (
+              <>
+                <span className="who">
+                  {user.username} · rating {user.ratings[game ? game.size : 9]}
+                </span>
+                <button className="secondary" onClick={logOut}>Log out</button>
             </>
           ) : (
             nav('account', 'Log in / Register')
@@ -209,13 +212,13 @@ export default function App({ pollMs = 2000 }) {
         )}
       </main>
 
-      <footer className="credit">
-        Background:{' '}
-        <a href="https://clevelandart.org/art/1997.95" target="_blank" rel="noreferrer">
-          Mountains of the Immortals
-        </a>
-        , Chen Ruyan, 14th century. Cleveland Museum of Art (CC0).
-      </footer>
     </div>
+    <Footer
+      onNavigate={(next) => {
+        setView(next)
+        document.documentElement.scrollTop = 0
+      }}
+    />
+    </>
   )
 }

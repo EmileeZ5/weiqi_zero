@@ -1,24 +1,38 @@
 import { useEffect, useRef, useState } from 'react'
-import depth from './art/depth.png'
-import painting from './art/painting.jpg'
-import { startScroll } from './scroll3d.js'
 
-// The background: a 14th century handscroll, drawn with depth where the browser
-// can, and as a still picture otherwise (or when reduced motion is asked for).
-export default function Scenery() {
+// The background: a 3D ink-wash landscape. It only moves while `moving` is true.
+// The 3D library is only downloaded in browsers that can draw it; others keep the
+// plain sky from the stylesheet.
+export default function Scenery({ moving = true }) {
   const canvas = useRef(null)
+  const scene = useRef(null)
+  const wanted = useRef(moving)
   const [live, setLive] = useState(false)
 
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
     if (!window.WebGLRenderingContext) return undefined
-    const stop = startScroll(canvas.current, painting, depth, () => setLive(true))
-    return stop ?? undefined
+    let gone = false
+    import('./landscape.js')
+      .then(({ startLandscape }) => {
+        if (gone) return
+        scene.current = startLandscape(canvas.current, () => setLive(true))
+        scene.current?.setMoving(wanted.current)
+      })
+      .catch(() => {}) // the page works without its background
+    return () => {
+      gone = true
+      scene.current?.stop()
+      scene.current = null
+    }
   }, [])
+
+  useEffect(() => {
+    wanted.current = moving
+    scene.current?.setMoving(moving)
+  }, [moving])
 
   return (
     <div className={live ? 'scenery live' : 'scenery'} aria-hidden="true">
-      <img className="still" src={painting} alt="" />
       <canvas ref={canvas} />
     </div>
   )

@@ -1,0 +1,444 @@
+// A small 3D world in the style of Chinese ink-wash landscapes: stone peaks with
+// pine trees, standing in a slowly moving sea of mist.
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+
+// ------------------------------------------------------------------ colours
+
+const PALETTES = {
+  day: {
+    skyTop: '#cfd6d3', horizon: '#f1ede1', ink: '#1f2d33', stone: '#8f9a92',
+    moss: '#4c7566', azurite: '#3d627a', mist: '#ece8dc', sun: '#c8563d',
+  },
+  night: {
+    skyTop: '#04070f', horizon: '#22344c', ink: '#03060b', stone: '#4b6884',
+    moss: '#28575a', azurite: '#1c3553', mist: '#1f3048', sun: '#e8eef8',
+  },
+}
+
+// Plain numbers, so the colours reach the screen exactly as written above.
+const rgb = (hex) =>
+  new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255))
+
+// ------------------------------------------------------------- random shapes
+
+// The same "random" numbers every visit, so the scene never changes shape.
+function seeded(seed) {
+  let s = seed
+  return () => {
+    s = (s * 16807) % 2147483647
+    return s / 2147483647
+  }
+}
+
+function hash(x, y, z) {
+  const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453
+  return h - Math.floor(h)
+}
+
+// Smooth noise: nearby points get nearby values.
+function noise(x, y, z) {
+  const [ix, iy, iz] = [Math.floor(x), Math.floor(y), Math.floor(z)]
+  const [fx, fy, fz] = [x - ix, y - iy, z - iz].map((f) => f * f * (3 - 2 * f))
+  const mix = THREE.MathUtils.lerp
+  const layer = (dz) =>
+    mix(
+      mix(hash(ix, iy, iz + dz), hash(ix + 1, iy, iz + dz), fx),
+      mix(hash(ix, iy + 1, iz + dz), hash(ix + 1, iy + 1, iz + dz), fx),
+      fy,
+    )
+  return mix(layer(0), layer(1), fz)
+}
+
+const rough = (x, y, z) =>
+  noise(x, y, z) * 0.57 + noise(x * 2.1, y * 2.1, z * 2.1) * 0.29 + noise(x * 4.3, y * 4.3, z * 4.3) * 0.14
+
+// One tall stone peak: rings of points stacked from the water to the summit.
+function peakGeometry(height, radius, seed) {
+  const around = 56
+  const up = 48
+  const positions = []
+  const indices = []
+  const random = seeded(seed)
+  const lean = [(random() - 0.5) * radius * 0.7, (random() - 0.5) * radius * 0.5]
+  for (let j = 0; j <= up; j++) {
+    const t = j / up
+    // Steep sides and a rounded summit, with ledges cut into the rock.
+    const taper = Math.pow(1 - Math.pow(t, 2.4), 0.62) * (1 - 0.28 * t)
+    const ledge = 1 + 0.13 * (noise(seed, t * 9, 0) - 0.5) * 2
+    for (let i = 0; i < around; i++) {
+      const angle = (i / around) * Math.PI * 2
+      const [cx, cz] = [Math.cos(angle), Math.sin(angle)]
+      const bulge = rough(cx * 1.7 + seed, t * 3.2, cz * 1.7) - 0.5
+      const flute = Math.abs(noise(cx * 6 + seed, t * 1.3, cz * 6) - 0.5)
+      const r = radius * taper * ledge * (1 + bulge * 0.95 - flute * 0.45)
+      const crag = (rough(cx * 3 + seed, t * 7, cz * 3) - 0.5) * height * 0.07
+      positions.push(
+        cx * r + lean[0] * t * t,
+        t * height + crag * Math.sin(Math.PI * t) - (j === 0 ? 1.5 : 0),
+        cz * r + lean[1] * t * t,
+      )
+    }
+  }
+  for (let j = 0; j < up; j++) {
+    for (let i = 0; i < around; i++) {
+      const a = j * around + i
+      const b = j * around + ((i + 1) % around)
+      indices.push(a, a + around, b, b, a + around, b + around)
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+// A pine as painters draw it: a bent trunk carrying flat clouds of needles.
+function pineGeometry() {
+  const random = seeded(11)
+  const parts = []
+  const trunk = new THREE.CylinderGeometry(0.035, 0.09, 1.5, 5, 5)
+  const at = trunk.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const y = at.getY(i) + 0.75
+    at.setXYZ(i, at.getX(i) + Math.sin(y * 2.4) * 0.14, y, at.getZ(i))
+  }
+  parts.push(trunk.toNonIndexed())
+  const pads = [[0.34, 0.85, 0.1, 0.5], [-0.36, 1.12, -0.05, 0.44], [0.14, 1.38, 0, 0.5], [-0.04, 1.62, 0.04, 0.3]]
+  for (const [x, y, z, size] of pads) {
+    const pad = new THREE.IcosahedronGeometry(size, 1)
+    const p = pad.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const k = 0.65 + noise(p.getX(i) * 9, p.getY(i) * 9, p.getZ(i) * 9) * 0.75
+      p.setXYZ(i, p.getX(i) * k + x, p.getY(i) * k * 0.26 + y, p.getZ(i) * k * 0.8 + z + (random() - 0.5) * 0.02)
+    }
+    parts.push(pad)
+  }
+  for (const part of parts) {
+    part.deleteAttribute('uv')
+    part.computeVertexNormals()
+  }
+  return mergeGeometries(parts)
+}
+
+// ------------------------------------------------------------------ shaders
+
+const NOISE = `
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+               mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    return noise(p) * 0.55 + noise(p * 2.1) * 0.3 + noise(p * 4.3) * 0.15;
+  }
+  // Fine grain, like the tooth of painting silk.
+  vec3 grain(vec3 c) { return c + (hash(gl_FragCoord.xy) - 0.5) * 0.028; }
+`
+
+const landVertex = `
+  varying vec3 world;
+  varying vec3 facing;
+  void main() {
+    mat4 place = modelMatrix;
+    #ifdef USE_INSTANCING
+      place = modelMatrix * instanceMatrix;
+    #endif
+    vec4 p = place * vec4(position, 1.0);
+    world = p.xyz;
+    facing = normalize(mat3(place) * normal);
+    gl_Position = projectionMatrix * viewMatrix * p;
+  }
+`
+
+const landFragment = `
+  uniform vec3 ink, stone, moss, azurite, mist;
+  uniform float time, foliage;
+  varying vec3 world;
+  varying vec3 facing;
+  ${NOISE}
+  void main() {
+    vec3 n = normalize(facing);
+    vec3 eye = normalize(cameraPosition - world);
+    float light = clamp(dot(n, normalize(vec3(-0.5, 0.65, 0.55))) * 0.6 + 0.45, 0.0, 1.0);
+
+    // Long downward brush strokes, the way painters shade rock.
+    vec2 rock = vec2(world.x + world.z, world.y);
+    float strokes = fbm(vec2(rock.x * 2.3 + fbm(rock * 0.4) * 2.0, rock.y * 0.28));
+    float wash = fbm(rock * 0.22);
+
+    vec3 colour = mix(ink, stone, light * (0.45 + 0.75 * wash));
+    colour = mix(colour, ink, smoothstep(0.5, 0.78, strokes) * 0.7);
+    // Blue-green mineral paint gathers high up and on ledges.
+    colour = mix(colour, azurite, smoothstep(0.42, 0.75, fbm(rock * 0.13 + 7.0)) * 0.65);
+    float ledge = smoothstep(0.18, 0.6, n.y + (fbm(rock * 1.6) - 0.5) * 0.7);
+    colour = mix(colour, moss * (0.7 + 0.6 * light), ledge * 0.85);
+    // A dark brush line where the rock turns away from us.
+    float rim = 1.0 - abs(dot(n, eye));
+    colour = mix(colour, ink, smoothstep(0.62, 0.95, rim + (strokes - 0.5) * 0.35) * 0.75);
+
+    colour = mix(colour, mix(ink, moss, light * 0.75), foliage);
+
+    // Mist pools at the foot of every peak, and swallows the far ones.
+    float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
+    float far = 1.0 - exp(-pow(max(0.0, distance(world, cameraPosition) - 28.0) * 0.0105, 1.5));
+    colour = mix(colour, mist, clamp(max(foot * 0.8, far), 0.0, 0.94));
+
+    gl_FragColor = vec4(grain(colour), 1.0);
+  }
+`
+
+const skyVertex = `
+  varying vec3 direction;
+  void main() {
+    direction = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+const skyFragment = `
+  uniform vec3 skyTop, horizon, sun;
+  uniform float time;
+  varying vec3 direction;
+  ${NOISE}
+  void main() {
+    vec3 d = normalize(direction);
+    vec3 colour = mix(horizon, skyTop, smoothstep(0.0, 0.42, d.y));
+    // Thin brushed cloud.
+    float cloud = fbm(vec2(d.x * 3.0 + time * 0.006, d.y * 16.0));
+    colour = mix(colour, horizon, smoothstep(0.55, 0.85, cloud) * 0.6);
+    // A red sun by day, a pale moon by night.
+    float away = distance(d, normalize(vec3(0.30, 0.36, -0.88)));
+    colour = mix(colour, sun, 1.0 - smoothstep(0.022, 0.024, away));
+    colour += sun * exp(-away * 11.0) * 0.12;
+    gl_FragColor = vec4(grain(colour), 1.0);
+  }
+`
+
+const flatVertex = `
+  varying vec3 world;
+  varying vec2 spot;
+  void main() {
+    spot = uv;
+    vec4 p = modelMatrix * vec4(position, 1.0);
+    world = p.xyz;
+    gl_Position = projectionMatrix * viewMatrix * p;
+  }
+`
+
+// The ground is a sea of cloud: soft slow swells, no hard surface.
+const seaFragment = `
+  uniform vec3 mist, ink;
+  uniform float time;
+  varying vec3 world;
+  varying vec2 spot;
+  ${NOISE}
+  void main() {
+    vec2 at = vec2(world.x * 0.045 - time * 0.018, world.z * 0.11);
+    float swell = fbm(at + fbm(at * 0.6 + time * 0.012) * 1.4);
+    float near = 1.0 - smoothstep(20.0, 110.0, distance(world, cameraPosition));
+    vec3 colour = mix(mist, ink, (1.0 - smoothstep(0.25, 0.75, swell)) * 0.13 * near);
+    gl_FragColor = vec4(grain(colour), 1.0);
+  }
+`
+
+const mistFragment = `
+  uniform vec3 mist;
+  uniform float time, strength, offset;
+  varying vec3 world;
+  varying vec2 spot;
+  ${NOISE}
+  void main() {
+    float body = fbm(vec2(spot.x * 7.0 + offset - time * 0.025, spot.y * 3.0 + offset));
+    float soft = smoothstep(0.0, 0.45, spot.y) * (1.0 - smoothstep(0.45, 1.0, spot.y))
+               * smoothstep(0.0, 0.2, spot.x) * (1.0 - smoothstep(0.8, 1.0, spot.x));
+    gl_FragColor = vec4(mist, smoothstep(0.38, 0.8, body) * soft * strength);
+  }
+`
+
+// ------------------------------------------------------------------- layout
+
+// x, z, height, radius: tall peaks frame the sides and leave the middle open.
+const PEAKS = [
+  [-30, -10, 31, 8.5], [-22, -2, 14, 5.5], [32, -18, 36, 9.5], [23, -5, 12, 4.8],
+  [-17, -46, 24, 7], [-42, -40, 42, 12], [19, -58, 33, 8], [44, -48, 30, 11],
+  [-5, -92, 27, 13], [22, -112, 45, 17], [-38, -104, 54, 19], [62, -100, 48, 20],
+  [-72, -78, 40, 17], [76, -68, 44, 16], [4, -145, 38, 30],
+  [-14, 5, 2.8, 2.6], [17, 0, 2.4, 2.3],
+]
+
+// Returns { setMoving, stop }, or null if WebGL will not start.
+export function startLandscape(canvas, onReady) {
+  let renderer
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  } catch {
+    return null
+  }
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace
+
+  const dark = window.matchMedia('(prefers-color-scheme: dark)')
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const shared = { time: { value: 0 } }
+  for (const name of Object.keys(PALETTES.day)) shared[name] = { value: new THREE.Vector3() }
+  const paint = () => {
+    const palette = PALETTES[dark.matches ? 'night' : 'day']
+    for (const [name, hex] of Object.entries(palette)) shared[name].value.copy(rgb(hex))
+  }
+  paint()
+
+  const shader = (vertexShader, fragmentShader, extra = {}, options = {}) =>
+    new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...shared, ...extra }, ...options })
+
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(42, 1, 1, 600)
+  const world = new THREE.Group()
+  scene.add(world)
+
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(350, 32, 24),
+    shader(skyVertex, skyFragment, {}, { side: THREE.BackSide, depthWrite: false }),
+  )
+  scene.add(sky)
+
+  const land = (foliage) =>
+    shader(landVertex, landFragment, { foliage: { value: foliage } }, { side: THREE.DoubleSide })
+  const rock = land(0)
+  const needles = land(1)
+
+  const pine = pineGeometry()
+  const random = seeded(5)
+  const holder = new THREE.Object3D()
+  PEAKS.forEach(([x, z, height, radius], index) => {
+    const geometry = peakGeometry(height, radius, index * 13 + 3)
+    const at = geometry.attributes.position
+    const normal = geometry.attributes.normal
+    // Root pines wherever the rock is flat enough to hold them.
+    const spots = []
+    for (let tries = 0; tries < 600 && spots.length < (height < 5 ? 9 : z < -80 ? 10 : 30); tries++) {
+      const i = Math.floor(random() * at.count)
+      const y = at.getY(i)
+      if (y > 1.2 && (normal.getY(i) > 0.3 || y > height * 0.9)) spots.push(i)
+    }
+    const trees = spots.map((i) => {
+      const size = (height < 5 ? 0.9 : 0.85) + random() * 0.95
+      holder.position.set(at.getX(i), at.getY(i) - 0.25, at.getZ(i))
+      holder.rotation.set(0, random() * Math.PI * 2, (random() - 0.5) * 0.35)
+      holder.scale.setScalar(size)
+      holder.updateMatrix()
+      return holder.matrix.clone()
+    })
+    const peak = new THREE.Mesh(geometry, rock)
+    const forest = new THREE.InstancedMesh(pine, needles, trees.length)
+    trees.forEach((matrix, i) => forest.setMatrixAt(i, matrix))
+    for (const mesh of [peak, forest]) {
+      mesh.position.set(x, 0, z)
+      mesh.userData.x = x
+      world.add(mesh)
+    }
+  })
+
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 500), shader(flatVertex, seaFragment))
+  sea.rotation.x = -Math.PI / 2
+  sea.position.set(0, 0.8, -150)
+  scene.add(sea)
+
+  // Banks of mist at several depths: they are what make the distance readable.
+  const banks = [[-6, 2.5, 2, 70, 8, 0.6], [8, 4, -26, 95, 13, 0.7], [-10, 7, -72, 180, 22, 0.8]]
+  banks.forEach(([x, y, z, width, height, strength], i) => {
+    const bank = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, height),
+      shader(flatVertex, mistFragment, { strength: { value: strength }, offset: { value: i * 3.7 } },
+        { transparent: true, depthWrite: false }),
+    )
+    bank.position.set(x, y, z)
+    bank.renderOrder = 2
+    scene.add(bank)
+  })
+
+  const pointer = { x: 0, y: 0 }
+  const view = { x: 0, y: 0, scroll: 0 }
+  const move = (event) => {
+    pointer.x = (event.clientX / window.innerWidth) * 2 - 1
+    pointer.y = (event.clientY / window.innerHeight) * 2 - 1
+  }
+
+  let shown = 0 // the moment in the scene's life that is on screen
+  const draw = (now) => {
+    shown = now
+    const seconds = now / 1000
+    shared.time.value = seconds
+    // Ease towards the pointer, so the camera glides instead of jumping.
+    view.x += (pointer.x - view.x) * 0.07
+    view.y += (pointer.y - view.y) * 0.07
+    view.scroll += (window.scrollY - view.scroll) * 0.12
+    const sway = still.matches ? 0 : Math.sin(seconds * 0.07)
+    camera.position.set(
+      view.x * 6 + sway * 2.2,
+      8 - view.y * 2.2,
+      42 - Math.min(view.scroll * 0.018, 16) + (still.matches ? 0 : Math.cos(seconds * 0.045) * 1.5),
+    )
+    camera.lookAt(view.x * 1.2, 12.5, -40)
+    renderer.render(scene, camera)
+  }
+
+  let frame = 0
+  const resize = () => {
+    const [width, height] = [window.innerWidth, window.innerHeight]
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
+    renderer.setSize(width, height, false)
+    camera.aspect = width / height
+    camera.updateProjectionMatrix()
+    // On narrow screens, pull the side peaks inwards so they stay in view.
+    const squeeze = THREE.MathUtils.clamp(camera.aspect / 1.5, 0.5, 1.2)
+    for (const mesh of world.children) mesh.position.x = mesh.userData.x * squeeze
+    if (!frame) draw(shown)
+  }
+
+  const recolour = () => {
+    paint()
+    if (!frame) draw(shown)
+  }
+
+  // The scene moves slowly, so 30 pictures a second is plenty and half the work.
+  let drawn = 0
+  const loop = (now) => {
+    frame = requestAnimationFrame(loop)
+    if (now - drawn < 1000 / 31) return
+    drawn = now
+    draw(now)
+  }
+
+  // While frozen nothing is redrawn, so the graphics chip rests.
+  const setMoving = (moving) => {
+    if (moving && !still.matches) {
+      if (frame) return
+      window.addEventListener('pointermove', move)
+      frame = requestAnimationFrame(loop)
+    } else {
+      cancelAnimationFrame(frame)
+      frame = 0
+      window.removeEventListener('pointermove', move)
+    }
+  }
+
+  window.addEventListener('resize', resize)
+  dark.addEventListener('change', recolour)
+  resize()
+  onReady?.()
+
+  const stop = () => {
+    setMoving(false)
+    window.removeEventListener('resize', resize)
+    dark.removeEventListener('change', recolour)
+    scene.traverse((object) => {
+      object.geometry?.dispose()
+      object.material?.dispose()
+    })
+    renderer.dispose()
+  }
+  return { setMoving, stop }
+}
