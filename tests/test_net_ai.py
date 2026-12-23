@@ -64,3 +64,11 @@ def test_server_uses_the_checkpoint_only_when_one_is_set(tmp_path, monkeypatch):
     save_checkpoint(tiny_net(), path, channels=8, blocks=1)
     monkeypatch.setenv("WEIQI_CHECKPOINT", str(path))
     assert default_ai_from_env() is not None
+
+
+def test_server_uses_the_network_only_on_the_size_it_trained_on(monkeypatch):
+    monkeypatch.setenv("WEIQI_CHECKPOINT", "net.pt")
+    monkeypatch.setattr("weiqi_zero.net_ai.ai_from_env", lambda: lambda board: "network")
+    monkeypatch.setattr("weiqi_zero.server.app.mcts_ai", lambda board: "search")
+    ai = default_ai_from_env()
+    assert [ai(Board(size)) for size in (9, 13, 19)] == ["network", "search", "search"]

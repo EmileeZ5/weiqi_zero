@@ -65,7 +65,8 @@ Then open http://127.0.0.1:8000/docs for interactive API docs.
 
 By default the AI is the plain Monte Carlo search. To play against a trained
 network, set `WEIQI_CHECKPOINT` to a file written by `weiqi_zero.train` (this
-needs the `ml` extra):
+needs the `ml` extra). The network is used for 9x9 games only, the size it is
+trained on; 13x13 and 19x19 keep the plain search:
 
 ```bash
 WEIQI_CHECKPOINT=net.pt uvicorn weiqi_zero.server.app:app
