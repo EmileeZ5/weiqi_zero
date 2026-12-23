@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { columnLabel, starPoints } from './board.js'
+import { useStoneEffects } from './useStoneEffects.js'
 
 const CELL = 40
 
@@ -14,17 +15,19 @@ export default function Board({ game, onPlay, disabled, pending, ghost }) {
   const span = (size + 1) * CELL
   const indices = [...Array(size).keys()]
   const pendingFill = ghost === 'white' ? 'url(#stone-white-fill)' : 'url(#stone-black-fill)'
+  // The board as the player sees it, including a stone still waiting for the server.
+  const shown = pending
+    ? board.map((row, r) =>
+        row.map((value, c) =>
+          r === pending.row && c === pending.col ? (ghost === 'white' ? -1 : 1) : value,
+        ),
+      )
+    : board
+  const { fresh, captured } = useStoneEffects(shown)
 
   return (
     <svg className="board" viewBox={`0 0 ${span} ${span}`} role="group" aria-label="Go board">
       <defs>
-        <linearGradient id="wood-fill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--wood-light)" />
-          <stop offset="100%" stopColor="var(--wood-dark)" />
-        </linearGradient>
-        <pattern id="wood-grain" width="100" height="7" patternUnits="userSpaceOnUse">
-          <path d="M0 3.5 Q25 1.5 50 3.5 T100 3.5" className="grain" />
-        </pattern>
         <radialGradient id="stone-black-fill" cx="35%" cy="30%" r="75%">
           <stop offset="0%" stopColor="#5a5a5a" />
           <stop offset="45%" stopColor="#1c1c1c" />
@@ -36,9 +39,6 @@ export default function Board({ game, onPlay, disabled, pending, ghost }) {
           <stop offset="100%" stopColor="#bdbbb0" />
         </radialGradient>
       </defs>
-
-      <rect width={span} height={span} className="board-wood" fill="url(#wood-fill)" />
-      <rect width={span} height={span} fill="url(#wood-grain)" opacity="0.5" />
 
       {indices.map((i) => (
         <g key={i} className="grid-line">
@@ -68,7 +68,7 @@ export default function Board({ game, onPlay, disabled, pending, ghost }) {
               cx={pos(c)}
               cy={pos(r)}
               r={CELL * 0.47}
-              className={value === 1 ? 'stone-black' : 'stone-white'}
+              className={`${value === 1 ? 'stone-black' : 'stone-white'}${fresh.has(`${r},${c}`) ? ' dropping' : ''}`}
             />
           ),
         ),
@@ -81,9 +81,25 @@ export default function Board({ game, onPlay, disabled, pending, ghost }) {
           cy={pos(pending.row)}
           r={CELL * 0.47}
           fill={pendingFill}
-          opacity={0.6}
+          className="dropping"
         />
       )}
+
+      {[...fresh].map((point) => {
+        const [r, c] = point.split(',').map(Number)
+        return shown[r]?.[c] ? (
+          <circle key={`ripple-${point}`} cx={pos(c)} cy={pos(r)} r={CELL * 0.47} className="ripple" />
+        ) : null
+      })}
+      {captured.map(({ row, col, value }) => (
+        <circle
+          key={`captured-${row}-${col}`}
+          cx={pos(col)}
+          cy={pos(row)}
+          r={CELL * 0.47}
+          className={`dissolving ${value === 1 ? 'stone-black' : 'stone-white'}`}
+        />
+      ))}
 
       {!disabled && ghost && hover && board[hover[0]][hover[1]] === 0 && (
         <circle

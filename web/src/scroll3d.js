@@ -14,7 +14,7 @@ precision highp float;
 varying vec2 at;
 uniform sampler2D art, depth;
 uniform vec2 screen, shape, mouse;       // screen and painting size; mouse -1..1
-uniform float time, night, open;         // open: 0 = rolled up, 1 = unrolled
+uniform float time, night;
 
 float random(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -64,11 +64,6 @@ void main() {
 
   // Fade the top, where the headline sits, so the words stay easy to read.
   colour = mix(colour, paper, smoothstep(0.48, 1.0, at.y) * 0.82);
-
-  // Unroll from the middle outwards, with a darker rod at each edge.
-  float reach = open * 1.06 - abs(at.x - 0.5) * 2.0;
-  colour = mix(paper, colour, smoothstep(0.0, 0.015, reach));
-  colour *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.03, abs(reach))) * step(open, 0.999);
 
   gl_FragColor = vec4(colour, 1.0);
 }`
@@ -164,7 +159,6 @@ export function startScroll(canvas, artSrc, depthSrc, onReady) {
       gl.uniform2f(uniform('mouse'), mouse.x, mouse.y)
       gl.uniform1f(uniform('time'), seconds)
       gl.uniform1f(uniform('night'), dark.matches ? 1 : 0)
-      gl.uniform1f(uniform('open'), 1 - (1 - Math.min(seconds / 2.2, 1)) ** 3)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       frame = requestAnimationFrame(draw)
     }

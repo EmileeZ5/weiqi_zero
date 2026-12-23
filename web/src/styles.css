@@ -322,17 +322,42 @@ label.inline { display: inline-flex; align-items: center; gap: 10px; margin-bott
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 14px;
-  box-shadow: 0 2px 4px rgba(40, 25, 5, 0.25), 0 18px 40px rgba(40, 25, 5, 0.3);
+  border-radius: 10px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.11' numOctaves='4' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.2 0 0 0 0 0.05 1.6 0 0 0 -0.55'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23g)'/%3E%3C/svg%3E") center / cover,
+    linear-gradient(135deg, var(--wood-light), var(--wood-dark));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.7),
+    0 4px 0 #a7772f, 0 9px 0 #86591f, 0 11px 0 #5e3d13,
+    0 30px 50px rgba(30, 18, 4, 0.45);
   touch-action: manipulation;
 }
-.grain { fill: none; stroke: #8a6420; stroke-width: 0.8; opacity: 0.35; }
 .grid-line line { stroke: var(--line); stroke-width: 1.1; }
 .star { fill: var(--line); }
 .coord text { fill: var(--coord); font-size: 11px; font-weight: 600; font-family: system-ui, sans-serif; }
-.stone-black { fill: url(#stone-black-fill); filter: drop-shadow(1.5px 2.5px 2px rgba(0, 0, 0, 0.45)); }
-.stone-white { fill: url(#stone-white-fill); filter: drop-shadow(1.5px 2.5px 2px rgba(0, 0, 0, 0.35)); }
-.last-move { fill: #e0452f; stroke: rgba(255, 255, 255, 0.8); stroke-width: 1; }
+.stone-black { fill: url(#stone-black-fill); filter: drop-shadow(1.5px 3px 2px rgba(0, 0, 0, 0.5)); }
+.stone-white { fill: url(#stone-white-fill); filter: drop-shadow(1.5px 3px 2px rgba(0, 0, 0, 0.4)); }
+.last-move { fill: #e0452f; stroke: rgba(255, 255, 255, 0.8); stroke-width: 1; pointer-events: none; }
+
+/* A stone drops in, a ring of ink spreads from it, captured stones dissolve. */
+.dropping, .dissolving, .ripple { transform-box: fill-box; transform-origin: center; }
+.dropping { animation: drop 0.22s cubic-bezier(0.3, 0.7, 0.4, 1.4); }
+.ripple {
+  fill: none;
+  stroke: #1c140a;
+  stroke-width: 2.5;
+  pointer-events: none;
+  animation: ripple 0.75s ease-out forwards;
+}
+.dissolving { pointer-events: none; animation: dissolve 0.9s ease-out forwards; }
+@keyframes drop { from { transform: translateY(-9px) scale(1.3); opacity: 0.3; } }
+@keyframes ripple {
+  from { opacity: 0.55; }
+  to { opacity: 0; transform: scale(2.3); stroke-width: 0.3; }
+}
+@keyframes dissolve {
+  to { opacity: 0; transform: scale(1.9); filter: blur(7px); }
+}
 .hit { fill: transparent; cursor: pointer; }
 
 .side { display: grid; gap: 16px; position: sticky; top: 16px; }
@@ -396,3 +421,133 @@ section.card > h2 { margin-top: 0; }
   text-align: center;
 }
 .credit a { color: inherit; }
+
+/* --------------------------------------------------- the opening scroll */
+
+.unroll {
+  --time: 2.6s;
+  --ease: cubic-bezier(0.65, 0.02, 0.25, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  cursor: pointer;
+  animation: unroll-fade 0.6s ease var(--time) forwards;
+}
+/* Each half is the bare table beyond one roller; it slides off with the roller. */
+.half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  animation: var(--time) var(--ease) forwards;
+}
+.half-left { left: 0; animation-name: part-left; }
+.half-right { right: 0; animation-name: part-right; }
+.table {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 30%, rgba(0, 0, 0, 0.55)),
+    repeating-linear-gradient(92deg, #2a1a10 0 7px, #24160d 7px 19px, #2f1e12 19px 23px);
+}
+.roller {
+  position: absolute;
+  top: 2vh;
+  bottom: 2vh;
+  width: 110px;
+  animation: thin var(--time) var(--ease) forwards;
+}
+.half-left .roller { right: -55px; }
+.half-right .roller { left: -55px; }
+/* The rolled-up silk: a shaded cylinder whose stripes move as it turns. */
+.roll {
+  position: absolute;
+  inset: 3vh 0;
+  border-radius: 14px / 6px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.15) 22%, rgba(255, 246, 220, 0.45) 40%,
+      rgba(0, 0, 0, 0.1) 65%, rgba(0, 0, 0, 0.8)),
+    repeating-linear-gradient(90deg, #c9b483 0 9px, #bca470 9px 11px, #d3c092 11px 23px);
+  box-shadow: 0 0 40px 12px rgba(20, 10, 0, 0.55);
+  animation: turn var(--time) var(--ease) forwards;
+}
+.knob {
+  position: absolute;
+  left: 34%;
+  width: 32%;
+  height: 4vh;
+  background: linear-gradient(90deg, #1b0d06, #8a5a34 40%, #3a2010 70%, #120804);
+  border-radius: 8px;
+}
+.knob-top { top: 0; }
+.knob-bottom { bottom: 0; }
+.brocade {
+  position: absolute;
+  left: 50%;
+  right: 50%;
+  height: 7vh;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(233, 205, 130, 0.55) 0 3px, transparent 4px) 0 0 / 26px 26px,
+    #3d4f63;
+  border-block: 3px solid #c6a558;
+  animation: stretch var(--time) var(--ease) forwards;
+}
+.brocade-top { top: 5vh; }
+.brocade-bottom { bottom: 5vh; }
+.title-slip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  padding: 18px 12px;
+  writing-mode: vertical-rl;
+  letter-spacing: 0.3em;
+  font: 2rem 'Kaiti SC', STKaiti, KaiTi, 'Songti SC', serif;
+  color: #2a1b0c;
+  background: #eadcb4;
+  border: 2px solid #9c7b36;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  animation: slip var(--time) ease forwards;
+}
+/* The scroll rests rolled up for a moment (the first fifth) before it opens. */
+@keyframes part-left { 0%, 20% { transform: translateX(0); } 100% { transform: translateX(calc(-100% - 60px)); } }
+@keyframes part-right { 0%, 20% { transform: translateX(0); } 100% { transform: translateX(calc(100% + 60px)); } }
+@keyframes thin { 0%, 20% { scale: 1 1; } 100% { scale: 0.42 1; } }
+@keyframes turn { 0%, 20% { background-position: 0 0, 0 0; } 100% { background-position: 0 0, 460px 0; } }
+@keyframes stretch { 0%, 20% { left: 50%; right: 50%; } 100% { left: 0; right: 0; } }
+@keyframes slip { 0%, 18% { opacity: 1; } 38%, 100% { opacity: 0; } }
+@keyframes unroll-fade { to { opacity: 0; } }
+.unrolling .hero { animation-delay: 2.3s; }
+.unrolling .mode:nth-child(1) { animation-delay: 2.45s; }
+.unrolling .mode:nth-child(2) { animation-delay: 2.6s; }
+.unrolling .mode:nth-child(3) { animation-delay: 2.75s; }
+
+/* ------------------------------------------------------- plum blossoms */
+
+.petals { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
+.petal {
+  position: absolute;
+  top: -30px;
+  width: var(--size);
+  height: var(--size);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 19C2 14 0 6 5 2c2-1 4 0 5 2 1-2 3-3 5-2 5 4 3 12-5 17Z' fill='%23f3b9c4'/%3E%3Cpath d='M10 19C8 13 8 9 10 4' stroke='%23d9788c' fill='none'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px rgba(60, 20, 30, 0.25));
+  animation: fall linear backwards;
+}
+.blossom {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cg fill='%23f6c3cd'%3E%3Ccircle cy='-6' r='5'/%3E%3Ccircle cx='5.7' cy='-1.9' r='5'/%3E%3Ccircle cx='3.5' cy='4.9' r='5'/%3E%3Ccircle cx='-3.5' cy='4.9' r='5'/%3E%3Ccircle cx='-5.7' cy='-1.9' r='5'/%3E%3C/g%3E%3Ccircle r='2.6' fill='%23b8324f'/%3E%3C/svg%3E");
+}
+@keyframes fall {
+  to { transform: translate3d(var(--drift), 112vh, 0) rotateX(var(--flip)) rotate(var(--spin)); }
+}
+/* A petal that has finished falling stays off screen until the gust is cleared. */
+.petal { animation-fill-mode: both; }
+@media (prefers-reduced-motion: reduce) {
+  .petals { display: none; }
+  .dropping, .ripple, .dissolving { animation-duration: 0.01s; }
+}
+
+/* Table also shows above and below the silk, so the page stays hidden until reached. */
+.brocade-top { box-shadow: 0 -6vh 0 #22160d; }
+.brocade-bottom { box-shadow: 0 6vh 0 #22160d; }

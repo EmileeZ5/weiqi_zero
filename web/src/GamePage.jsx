@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import Board from './Board.jsx'
 import { canPlay, capitalise, inviteUrl, seatOf, statusText } from './board.js'
+import Petals from './Petals.jsx'
+import { isMuted, setMuted } from './sound.js'
 
 function PlayerRow({ colour, game }) {
   const seat = seatOf(game)
@@ -43,6 +45,19 @@ function InviteBox({ game }) {
   )
 }
 
+function SoundToggle() {
+  const [muted, setState] = useState(isMuted)
+  const toggle = () => {
+    setMuted(!muted)
+    setState(!muted)
+  }
+  return (
+    <button className="link" onClick={toggle}>
+      {muted ? 'Turn sound on' : 'Turn sound off'}
+    </button>
+  )
+}
+
 // Shows a game: the board, whose turn it is, and what you can do.
 export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onJoin }) {
   const seat = seatOf(game)
@@ -53,6 +68,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
 
   return (
     <div className="game-layout">
+      <Petals key={game.id} />
       <div className="board-wrap">
         <Board
           game={game}
@@ -108,6 +124,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
         {!game.over && !game.waiting && seat !== null && (
           <p className="hint">Two passes in a row end the game.</p>
         )}
+        <SoundToggle />
       </aside>
     </div>
   )
