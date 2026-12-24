@@ -1,7 +1,7 @@
-// Trees brushed the way old Chinese ink paintings draw them: a gnarled trunk
-// with scaly bark, and foliage built from strokes you can count. Pine needles
-// are painted as little wheels, broad leaves as groups shaped like the
-// character 介. The red channel holds the tone: 0 is wet ink, 255 is pale.
+// Pine trees built as real 3D shapes: a crooked trunk, level branches, and flat
+// cushions of needles at their ends, the outline old mountain paintings love.
+// Every tree is about one unit tall; the scene scales it to size.
+import * as THREE from 'three'
 
 // The same "random" numbers every visit, so a tree never changes shape.
 function seeded(seed) {
@@ -12,143 +12,145 @@ function seeded(seed) {
   }
 }
 
-const ink = (tone, alpha = 1) => `rgba(${Math.round(tone)}, 0, 0, ${alpha})`
+// `detail` trades triangles for realism: near trees get more needles.
+export function buildPine(seed, detail = 1) {
+  const random = seeded(seed * 7919 + 11)
+  const between = (low, high) => low + random() * (high - low)
+  const positions = []
+  const normals = []
+  const leaf = [] // 0 for bark, 1 for needles
+  const tone = [] // lighter or darker, so the cushions do not look like one blob
+  const uvs = [] // where on the needle painting each corner sits
 
-const bezier = ([x0, y0, x1, y1, x2, y2, x3, y3], t) => {
-  const u = 1 - t
-  return [
-    u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
-    u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3,
-  ]
-}
-
-// A stroke that swells and thins like a loaded brush, with a dry, broken edge.
-function limb(brush, random, curve, from, to) {
-  for (let i = 0; i <= 90; i++) {
-    const t = i / 90
-    const [x, y] = bezier(curve, t)
-    const width = (from + (to - from) * t) * (0.86 + 0.28 * random())
-    brush.fillStyle = ink(8)
-    brush.beginPath()
-    brush.arc(x + (random() - 0.5) * 2.5, y + (random() - 0.5) * 2.5, width / 2, 0, Math.PI * 2)
-    brush.fill()
+  const add = (point, normal, isLeaf, shade, u = 0, v = 0) => {
+    uvs.push(u, v)
+    positions.push(point.x, point.y, point.z)
+    normals.push(normal.x, normal.y, normal.z)
+    leaf.push(isLeaf)
+    tone.push(shade)
   }
-  // Bark: small open scales down the lit side.
-  if (from < 18) return
-  brush.lineWidth = 2.4
-  for (let i = 4; i < 80; i += 5) {
-    const [x, y] = bezier(curve, i / 90)
-    const width = from + (to - from) * (i / 90)
-    brush.strokeStyle = ink(90 + random() * 60, 0.7)
-    brush.beginPath()
-    brush.arc(x + (random() - 0.5) * width * 0.4, y, width * 0.2, -0.3, Math.PI * 1.1)
-    brush.stroke()
+
+  // A tapering tube along a curve: the trunk and every branch.
+  function limb(points, thick, thin) {
+    const curve = new THREE.CatmullRomCurve3(points)
+    const along = detail > 0.5 ? 12 : 6
+    const around = detail > 0.5 ? 7 : 4
+    const frames = curve.computeFrenetFrames(along, false)
+    const rings = []
+    for (let j = 0; j <= along; j++) {
+      const centre = curve.getPointAt(j / along)
+      const radius = thick + (thin - thick) * (j / along)
+      rings.push(
+        Array.from({ length: around }, (_, i) => {
+          const angle = (i / around) * Math.PI * 2
+          const out = frames.normals[j].clone().multiplyScalar(Math.cos(angle))
+          out.addScaledVector(frames.binormals[j], Math.sin(angle))
+          // Uneven rings make the bark catch the light in ridges.
+          const bark = radius * between(0.85, 1.2)
+          return { point: centre.clone().addScaledVector(out, bark), out }
+        }),
+      )
+    }
+    for (let j = 0; j < along; j++) {
+      for (let i = 0; i < around; i++) {
+        const k = (i + 1) % around
+        for (const v of [rings[j][i], rings[j + 1][i], rings[j][k], rings[j][k], rings[j + 1][i], rings[j + 1][k]]) {
+          add(v.point, v.out, 0, 0.5)
+        }
+      }
+    }
+    return curve
   }
-}
 
-// A soft wash of thin ink under the strokes, so a crown reads as one full mass.
-function wash(brush, random, x, y, rx, ry) {
-  for (let i = 0; i < 14; i++) {
-    brush.fillStyle = ink(175 + random() * 50, 0.2)
-    brush.beginPath()
-    brush.ellipse(
-      x + (random() - 0.5) * rx, y + (random() - 0.5) * ry,
-      rx * (0.35 + random() * 0.3), ry * (0.4 + random() * 0.3), 0, 0, Math.PI * 2)
-    brush.fill()
-  }
-}
-
-// One tapered stroke from a point, outwards.
-function blade(brush, x, y, angle, length, width, tone) {
-  const [dx, dy] = [Math.cos(angle), Math.sin(angle)]
-  brush.fillStyle = ink(tone)
-  brush.beginPath()
-  brush.moveTo(x - dy * width, y + dx * width)
-  brush.lineTo(x + dx * length, y + dy * length)
-  brush.lineTo(x + dy * width, y - dx * width)
-  brush.fill()
-}
-
-// 松针: needles fanned over the top of a twig, like the spokes of half a wheel.
-function needleWheel(brush, random, x, y, radius, tone) {
-  const spokes = 13
-  for (let i = 0; i < spokes; i++) {
-    const angle = Math.PI * (0.94 + (i / (spokes - 1)) * 1.12) + (random() - 0.5) * 0.12
-    blade(brush, x, y, angle, radius * (0.82 + random() * 0.3), 2.1, tone)
-  }
-  brush.fillStyle = ink(0)
-  brush.beginPath()
-  brush.arc(x, y, 3.4, 0, Math.PI * 2)
-  brush.fill()
-}
-
-// 介字点: three or four leaves hanging together.
-function leafGroup(brush, random, x, y, size, tone) {
-  for (const spread of [-0.75, -0.22, 0.3, 0.8]) {
-    blade(brush, x + spread * 5, y, Math.PI / 2 + spread + (random() - 0.5) * 0.2, size * (0.8 + random() * 0.4), 3.6, tone)
-  }
-}
-
-function sheet() {
-  const canvas = document.createElement('canvas')
-  canvas.width = 640
-  canvas.height = 800
-  const brush = canvas.getContext('2d')
-  brush.lineCap = 'round'
-  return [canvas, brush]
-}
-
-// A tall pine leaning out, its needles gathered in flat tiers.
-export function paintPine() {
-  const random = seeded(11)
-  const [canvas, brush] = sheet()
-  limb(brush, random, [300, 800, 360, 640, 230, 520, 318, 380], 46, 27)
-  limb(brush, random, [318, 380, 372, 290, 286, 210, 336, 118], 27, 9)
-  limb(brush, random, [296, 556, 372, 500, 430, 540, 520, 472], 18, 5)
-  limb(brush, random, [302, 420, 228, 372, 180, 420, 96, 340], 19, 5)
-  limb(brush, random, [330, 290, 392, 244, 448, 276, 520, 226], 14, 4)
-  limb(brush, random, [318, 214, 270, 176, 232, 196, 170, 158], 11, 3)
-
-  // [x, y, half width, rows] for each tier of needles.
-  const tiers = [
-    [478, 476, 142, 4], [150, 346, 138, 4], [310, 420, 116, 3], [480, 240, 140, 4],
-    [184, 190, 144, 4], [384, 328, 118, 3], [334, 118, 160, 5], [250, 270, 112, 3],
-  ]
-  for (const [cx, cy, half, rows] of tiers) {
-    wash(brush, random, cx, cy - rows * 9, half, rows * 17)
-    for (let row = rows - 1; row >= 0; row--) {
-      const span = half * (1 - row * 0.17)
-      for (let x = -span; x <= span; x += 25) {
-        // The top rows catch the light; the ones beneath stay in shadow.
-        const tone = row >= rows - 2 ? 60 + random() * 110 : random() * 45
-        needleWheel(brush, random, cx + x + (random() - 0.5) * 14, cy - row * 20 + Math.abs(x / span) * 14 + (random() - 0.5) * 10, 34, tone)
+  // A flat, rounded cushion of needle sprays. Each spray is a small square
+  // carrying a painting of many needles, which looks far fuller than triangles.
+  function cushion(centre, width) {
+    const sprays = Math.round(70 * detail)
+    // Fewer sprays far away, so each has to be bigger to fill the same space.
+    const size = width * 0.3 * Math.min(1.9, 1 / Math.sqrt(detail))
+    for (let n = 0; n < sprays; n++) {
+      const turn = between(0, Math.PI * 2)
+      const reach = Math.sqrt(random())
+      const lift = between(-0.25, 1) * (1 - reach * reach * 0.7)
+      const root = new THREE.Vector3(
+        centre.x + Math.cos(turn) * reach * width,
+        centre.y + lift * width * 0.3,
+        centre.z + Math.sin(turn) * reach * width,
+      )
+      // Lit as one rounded mass, not as thousands of separate blades.
+      const facing = new THREE.Vector3(Math.cos(turn) * reach, lift * 1.6 + 0.25, Math.sin(turn) * reach).normalize()
+      const shade = THREE.MathUtils.clamp(0.35 + lift * 0.55 + between(-0.18, 0.18), 0, 1)
+      // Lying mostly flat, but tipped every way, so it is full from any side.
+      const tilt = new THREE.Vector3(between(-0.8, 0.8), 1, between(-0.8, 0.8)).normalize()
+      const across = new THREE.Vector3(Math.cos(turn * 3), 0, Math.sin(turn * 3)).cross(tilt).normalize()
+      const along = tilt.clone().cross(across)
+      const corner = (u, v) =>
+        root.clone().addScaledVector(across, (u - 0.5) * 2 * size).addScaledVector(along, (v - 0.5) * 2 * size)
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) {
+        add(corner(u, v), facing, 1, shade, u, v)
       }
     }
   }
-  return canvas
+
+  // The trunk wanders as it climbs, and the whole tree leans a little.
+  const lean = between(-0.16, 0.16)
+  const trunk = limb(
+    [0, 0.25, 0.5, 0.72, 0.9].map(
+      (y) =>
+        new THREE.Vector3(lean * y * y * 1.6 + between(-0.05, 0.05) * y, y, between(-0.06, 0.06) * y),
+    ),
+    0.045,
+    0.012,
+  )
+
+  let turn = between(0, Math.PI * 2)
+  const branches = 6
+  for (let i = 0; i < branches; i++) {
+    const height = 0.36 + (i / branches) * 0.6 + between(-0.03, 0.03)
+    const start = trunk.getPointAt(Math.min(1, height))
+    turn += 2.4 + between(-0.4, 0.4) // spread them round the trunk
+    const reach = between(0.24, 0.42) * (1.15 - i / branches / 1.6)
+    const out = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn))
+    const middle = start.clone().addScaledVector(out, reach * 0.55)
+    middle.y += between(-0.03, 0.06)
+    const end = start.clone().addScaledVector(out, reach)
+    end.y += between(-0.04, 0.07)
+    limb([start, middle, end], 0.018, 0.005)
+    cushion(end, between(0.16, 0.22) * (1.1 - i / branches / 3))
+  }
+  cushion(trunk.getPointAt(1).add(new THREE.Vector3(0, 0.02, 0)), 0.2)
+
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
+  geometry.setAttribute('leaf', new THREE.Float32BufferAttribute(leaf, 1))
+  geometry.setAttribute('tone', new THREE.Float32BufferAttribute(tone, 1))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+  return geometry
 }
 
-// A broad-leaved tree to stand beside the pines.
-export function paintLeafTree() {
-  const random = seeded(29)
-  const [canvas, brush] = sheet()
-  limb(brush, random, [330, 800, 290, 650, 370, 560, 312, 430], 38, 22)
-  limb(brush, random, [312, 430, 270, 350, 330, 300, 296, 200], 22, 6)
-  limb(brush, random, [316, 520, 236, 470, 210, 420, 150, 390], 15, 4)
-  limb(brush, random, [310, 420, 390, 380, 396, 320, 478, 290], 15, 4)
-
-  const crowns = [
-    [160, 370, 130, 96], [468, 286, 140, 104], [304, 168, 176, 140], [262, 322, 130, 94],
-    [402, 408, 112, 82], [190, 250, 110, 84], [428, 180, 108, 84],
-  ]
-  for (const [cx, cy, rx, ry] of crowns) {
-    wash(brush, random, cx, cy, rx, ry)
-    for (let y = -ry; y <= ry; y += 24) {
-      for (let x = -rx; x <= rx; x += 26) {
-        if ((x * x) / (rx * rx) + (y * y) / (ry * ry) > 1.05) continue
-        const tone = y < -ry * 0.2 ? 60 + random() * 110 : random() * 55
-        leafGroup(brush, random, cx + x + (random() - 0.5) * 16, cy + y + (random() - 0.5) * 14, 30, tone)
-      }
+// One spray of pine needles, painted white on nothing; the scene colours it.
+export function paintNeedles() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  const brush = canvas.getContext('2d')
+  const random = seeded(41)
+  brush.lineCap = 'round'
+  // Little fans of needles, gathered towards the middle so the edge stays ragged.
+  for (let fan = 0; fan < 90; fan++) {
+    const turn = random() * Math.PI * 2
+    const out = Math.pow(random(), 0.7) * 88
+    const [x, y] = [128 + Math.cos(turn) * out, 128 + Math.sin(turn) * out]
+    const light = Math.round(150 + random() * 105)
+    brush.strokeStyle = `rgb(${light}, ${light}, ${light})`
+    brush.lineWidth = 2.2
+    for (let needle = 0; needle < 11; needle++) {
+      const angle = turn + (needle / 10 - 0.5) * 2.4
+      const length = 20 + random() * 18
+      brush.beginPath()
+      brush.moveTo(x, y)
+      brush.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length)
+      brush.stroke()
     }
   }
   return canvas

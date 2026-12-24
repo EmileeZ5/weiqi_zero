@@ -1,7 +1,7 @@
 // A small 3D world in the style of Chinese ink-wash landscapes: stone peaks with
 // pine trees, standing in a slowly moving sea of mist.
 import * as THREE from 'three'
-import { paintLeafTree, paintPine } from './trees.js'
+import { buildPine, paintNeedles } from './trees.js'
 
 // ------------------------------------------------------------------ colours
 
@@ -128,12 +128,6 @@ function peakGeometry(height, radius, seed) {
   return geometry
 }
 
-const texture = (canvas) => {
-  const painted = new THREE.CanvasTexture(canvas)
-  painted.anisotropy = 8
-  return painted
-}
-
 // ------------------------------------------------------------------ shaders
 
 const NOISE = `
@@ -147,8 +141,24 @@ const NOISE = `
   float fbm(vec2 p) {
     return noise(p) * 0.55 + noise(p * 2.1) * 0.3 + noise(p * 4.3) * 0.15;
   }
+  // One low sun on the right: its side of everything is warm, the other cool.
+  #define KEY normalize(vec3(0.78, 0.42, 0.3))
   // Fine grain, like the tooth of painting silk.
   vec3 grain(vec3 c) { return c + (hash(gl_FragCoord.xy) - 0.5) * 0.028; }
+`
+
+// Daylight from that sun, and the mist it warms. Needs the sun and mist colours.
+const DAYLIGHT = `
+  vec3 sunlit(vec3 colour, vec3 n, float strength) {
+    float face = smoothstep(-0.15, 0.85, dot(n, KEY));
+    vec3 warm = colour * 0.55 + sun * 0.62;
+    vec3 cool = colour * vec3(0.82, 0.88, 1.02);
+    return mix(cool, warm, face * strength);
+  }
+  vec3 haze(vec3 at) {
+    float toward = pow(max(dot(normalize(at - cameraPosition), normalize(vec3(0.5, 0.15, -0.85))), 0.0), 6.0);
+    return mix(mist, sun, toward * mix(0.05, 0.32, lineart));
+  }
 `
 
 const landVertex = `
@@ -169,9 +179,11 @@ const landVertex = `
 const landFragment = `
   uniform vec3 ink, stone, moss, azurite, mist;
   uniform float time, lineart;
+  uniform vec3 sun;
   varying vec3 world;
   varying vec3 facing;
   ${NOISE}
+  ${DAYLIGHT}
   void main() {
     vec3 n = normalize(facing);
     vec3 eye = normalize(cameraPosition - world);
@@ -190,59 +202,92 @@ const landFragment = `
       colour = mix(azurite, stone, clamp((1.0 - light) * 0.9 + (wash - 0.5) * 0.9, 0.0, 1.0));
       colour = mix(colour, ink, smoothstep(0.55, 0.82, strokes) * 0.28);
       colour = mix(colour, ink, smoothstep(0.72, 1.0, rim) * 0.4);
+      colour = sunlit(colour, n, 0.72);
     } else {
       // By night: the rock stays darker than the sky, with moonlight on its edges.
       colour = mix(ink, stone, clamp(light * 0.7 + (wash - 0.5) * 0.6, 0.0, 1.0));
       colour = mix(colour, ink, smoothstep(0.5, 0.8, strokes) * 0.5);
       float moonlit = smoothstep(0.55, 0.95, rim) * clamp(dot(n, normalize(vec3(0.6, 0.55, -0.2))), 0.0, 1.0);
       colour = mix(colour, azurite, moonlit * 0.7);
+      // A broad lit face on the moon's side and a dark one opposite: solid, not cut out.
+      float face = clamp(dot(n, normalize(vec3(0.75, 0.45, 0.25))), 0.0, 1.0);
+      colour = mix(colour, azurite, face * (0.18 + wash * 0.22));
     }
 
     // Mist pools at the foot of every peak, and swallows the far ones.
     float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
     float far = 1.0 - exp(-pow(max(0.0, distance(world, cameraPosition) - 28.0) * 0.0105, 1.5));
-    colour = mix(colour, mist, clamp(max(foot * 0.8, far), 0.0, 0.94));
+    colour = mix(colour, haze(world), clamp(max(foot * 0.8, far), 0.0, 0.94));
 
     gl_FragColor = vec4(grain(colour), 1.0);
   }
 `
 
-// Each pine is a flat painting that always turns to face the viewer.
+// Pines are real shapes, so they turn and shade as the camera moves past them.
 const pineVertex = `
-  varying vec3 world;
+  attribute float leaf;
+  attribute float tone;
+  uniform float time;
   varying vec2 spot;
+  varying vec3 world;
+  varying vec3 facing;
+  varying float needle;
+  varying float shade;
   void main() {
-    vec4 base = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-    float size = length(instanceMatrix[1].xyz);
-    vec3 right = normalize(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]));
-    // Half of them are mirrored, so that neighbours do not look alike.
-    float flip = fract(base.x * 7.31 + base.z * 3.17) > 0.5 ? -1.0 : 1.0;
-    world = base.xyz + right * position.x * size * flip + vec3(0.0, position.y * size, 0.0);
+    mat4 place = modelMatrix * instanceMatrix;
+    vec4 p = place * vec4(position, 1.0);
+    // A slow wind: the higher the needles, the more they sway.
+    vec4 base = place * vec4(0.0, 0.0, 0.0, 1.0);
+    p.x += sin(time * 0.9 + base.x + position.y * 3.0) * 0.012 * position.y * length(instanceMatrix[1].xyz);
+    world = p.xyz;
+    facing = normalize(mat3(place) * normal);
+    needle = leaf;
     spot = uv;
-    gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+    shade = tone;
+    gl_Position = projectionMatrix * viewMatrix * p;
   }
 `
 
 const pineFragment = `
   uniform sampler2D brush;
-  uniform vec3 ink, stone, mist, azurite;
+  uniform vec3 ink, stone, moss, azurite, mist, sun;
   uniform float time, lineart;
   varying vec3 world;
+  varying vec3 facing;
   varying vec2 spot;
+  varying float needle;
+  varying float shade;
   ${NOISE}
+  ${DAYLIGHT}
   void main() {
+    // Far away the needles blur together, so thicken them a little.
     vec4 paint = texture2D(brush, spot);
-    // Far away the strokes blur together, so thicken them a little.
-    float cover = min(1.0, paint.a * 1.5);
-    if (cover < 0.3) discard;
-    // The same family of tones as the rock, only a step darker, so they sit together.
-    vec3 colour = lineart > 0.5
-      ? mix(mix(stone, ink, 0.65), mix(azurite, stone, 0.35), paint.r)
-      : mix(mix(ink, stone, 0.2), mix(stone, azurite, 0.2), paint.r);
-    // And exactly the rock's mist, so near and far fade alike.
+    float cover = needle > 0.5 ? clamp((paint.a * 1.4 - 0.5) / max(fwidth(paint.a), 0.0001) + 0.5, 0.0, 1.0) : 1.0;
+    if (cover < 0.05) discard;
+    vec3 n = normalize(facing);
+    float light = clamp(dot(n, KEY) * 0.65 + 0.35, 0.0, 1.0);
+    // Light from the sun or moon behind, catching the far edges.
+    float back = clamp(dot(n, normalize(vec3(0.6, 0.5, -0.4))), 0.0, 1.0);
+    vec3 colour;
+    if (lineart > 0.5) {
+      vec3 green = mix(mix(moss, ink, 0.6), mix(moss, azurite, 0.45), clamp(light * 0.75 + shade * 0.55 - 0.2, 0.0, 1.0));
+      // Pines stay green under a warm sun, whatever colour the page is.
+      vec3 pineGreen = mix(vec3(0.09, 0.22, 0.19), vec3(0.36, 0.50, 0.33), clamp(light * 0.8 + shade * 0.5 - 0.2, 0.0, 1.0));
+      green = mix(green, pineGreen, 0.65);
+      colour = mix(mix(ink, stone, light * 0.45), green, needle);
+      colour = mix(colour, ink, (1.0 - light) * 0.25);
+      colour = sunlit(colour, n, mix(0.45, 0.28, needle));
+    } else {
+      vec3 green = mix(ink, mix(moss, azurite, 0.6), clamp(light * 0.85 + shade * 0.75 - 0.22, 0.0, 1.0));
+      colour = mix(mix(ink, stone, light * 0.55), green, needle);
+      colour = mix(colour, azurite, back * 0.45);
+    }
+    // Each needle a slightly different tone.
+    colour *= mix(1.0, 0.72 + paint.r * 0.4, needle);
+    // Exactly the rock's mist, so near and far fade alike.
     float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
     float far = 1.0 - exp(-pow(max(0.0, distance(world, cameraPosition) - 28.0) * 0.0105, 1.5));
-    colour = mix(colour, mist, clamp(max(foot * 0.65, far), 0.0, 0.94));
+    colour = mix(colour, haze(world), clamp(max(foot * 0.6, far), 0.0, 0.94));
     gl_FragColor = vec4(grain(colour), cover);
   }
 `
@@ -294,6 +339,8 @@ const skyFragment = `
     colour = mix(colour, vec3(0.92, 0.95, 1.0), stars(d) * night * smoothstep(0.08, 0.3, d.y) * smoothstep(0.06, 0.2, away));
     // Light spreading through the air, close to the disc and far from it.
     colour += sun * (exp(-away * 11.0) * 0.12 + exp(-away * 3.0) * 0.07 * night);
+    // By day the low sun warms the whole side of the sky it sits in.
+    colour = mix(colour, sun, (exp(-away * 2.2) * 0.45 + exp(-away * 8.0) * 0.3) * lineart);
     // The moon has seas; the sun is one flat seal of colour.
     float seas = fbm((d.xy - toSun.xy) * 120.0);
     vec3 disc = sun * (1.0 - night * smoothstep(0.45, 0.7, seas) * 0.22);
@@ -359,7 +406,14 @@ const PEAKS = [
   [-17, -46, 24, 7], [-42, -40, 42, 12], [19, -58, 33, 8], [44, -48, 30, 11],
   [-5, -92, 27, 13], [22, -112, 45, 17], [-38, -104, 54, 19], [62, -100, 48, 20],
   [-72, -78, 40, 17], [76, -68, 44, 16], [4, -145, 38, 30],
-  [-14, 5, 2.8, 2.6], [17, 0, 2.4, 2.3],
+  // low rocks standing in the mist between the viewer and the far peaks
+  [-9, -22, 7.5, 3], [10, -31, 9.5, 3.4], [2, -58, 8, 4],
+]
+
+// x, z, height, radius of the crag, then the size and turn of its great pine.
+const CRAGS = [
+  [-15.5, 7, 6, 3.4, 12.5, 0.6],
+  [16.5, 4, 4, 3, 10.5, 3.9],
 ]
 
 // Returns { setMoving, stop }, or null if WebGL will not start.
@@ -399,21 +453,26 @@ export function startLandscape(canvas, onReady) {
   scene.add(sky)
 
   const rock = shader(landVertex, landFragment, {}, { side: THREE.DoubleSide })
-  const brushes = [texture(paintPine()), texture(paintLeafTree())]
-  const [pines, leaves] = brushes.map((brush) =>
-    shader(pineVertex, pineFragment, { brush: { value: brush } }, {
-      side: THREE.DoubleSide,
-      // Blend the soft edges, but leave the canvas itself solid: a see-through
-      // pixel would let the page shine through as a pale halo.
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.SrcAlphaFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-      blendSrcAlpha: THREE.ZeroFactor,
-      blendDstAlpha: THREE.OneFactor,
-    }))
-  // A sheet standing on its bottom edge, the same shape as the painting.
-  const tree = new THREE.PlaneGeometry(1.6, 2)
-  tree.translate(0, 1, 0)
+  const needles = new THREE.CanvasTexture(paintNeedles())
+  needles.anisotropy = 8
+  // alphaToCoverage smooths the edges of the needles without sorting them.
+  const pine = shader(pineVertex, pineFragment, { brush: { value: needles } }, {
+    side: THREE.DoubleSide,
+    alphaToCoverage: true,
+  })
+  // A few shapes of each kind, shared by every tree: detailed near, simple far.
+  const near = [1, 2, 3].map((seed) => buildPine(seed, 1))
+  const distant = [4, 5, 6].map((seed) => buildPine(seed, 0.22))
+
+  // Share the trees out between the shapes, one instanced mesh for each shape.
+  const forest = (shapes, planted) =>
+    shapes.map((shape, kind) => {
+      const mine = planted.filter((_, i) => i % shapes.length === kind)
+      const mesh = new THREE.InstancedMesh(shape, pine, mine.length)
+      mine.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
+      mesh.frustumCulled = false // the trees sway, and are spread across a whole peak
+      return mesh
+    })
 
   const random = seeded(5)
   const holder = new THREE.Object3D()
@@ -424,29 +483,42 @@ export function startLandscape(canvas, onReady) {
     // Root pines wherever the rock is flat enough to hold them.
     const spots = []
     // A few trees big enough to read, not a fuzz of tiny ones.
-    for (let tries = 0; tries < 600 && spots.length < (height < 5 ? 4 : z < -80 ? 5 : 11); tries++) {
+    for (let tries = 0; tries < 600 && spots.length < (height < 10 ? 5 : z < -80 ? 6 : 13); tries++) {
       const i = Math.floor(random() * at.count)
       const y = at.getY(i)
       if (y > 1.2 && (normal.getY(i) > 0.3 || y > height * 0.9)) spots.push(i)
     }
     const planted = spots.map((i) => {
-      // The two low rocks in front carry the trees you see closest.
-      const size = height < 5 ? 2.2 + random() * 1.6 : 1.6 + random() * 1.3
+      const size = 3.2 + random() * 3
       holder.position.set(at.getX(i), at.getY(i) - 0.3, at.getZ(i))
+      holder.rotation.y = random() * Math.PI * 2
       holder.scale.setScalar(size)
       holder.updateMatrix()
       return holder.matrix.clone()
     })
     const peak = new THREE.Mesh(geometry, rock)
-    // Mostly pines, with a leafy tree now and then.
-    const forests = [pines, leaves].map((material, kind) => {
-      const mine = planted.filter((_, i) => (i % 3 === 2) === (kind === 1))
-      const forest = new THREE.InstancedMesh(tree, material, mine.length)
-      mine.forEach((matrix, i) => forest.setMatrixAt(i, matrix))
-      forest.frustumCulled = false // the shader moves them, so their bounds are unknown
-      return forest
-    })
+    const forests = forest(z > -30 ? near : distant, planted)
     for (const mesh of [peak, ...forests]) {
+      mesh.position.set(x, 0, z)
+      mesh.userData.x = x
+      world.add(mesh)
+    }
+  })
+
+  // Two crags close to the viewer, each holding one great pine that leans in
+  // from the side. Passing in front of the far peaks is what gives the depth.
+  CRAGS.forEach(([x, z, height, radius, size, spin], i) => {
+    const crag = new THREE.Mesh(peakGeometry(height, radius, 91 + i * 17), rock)
+    holder.position.set(0, height - 0.6, 0)
+    holder.rotation.y = spin
+    holder.scale.setScalar(size)
+    holder.updateMatrix()
+    const great = holder.matrix.clone()
+    holder.position.set(x < 0 ? 1.4 : -1.4, height * 0.62, 1.2)
+    holder.rotation.y = spin + 2
+    holder.scale.setScalar(size * 0.45)
+    holder.updateMatrix()
+    for (const mesh of [crag, ...forest([near[i], near[2]], [great, holder.matrix.clone()])]) {
       mesh.position.set(x, 0, z)
       mesh.userData.x = x
       world.add(mesh)
@@ -551,7 +623,7 @@ export function startLandscape(canvas, onReady) {
       object.geometry?.dispose()
       object.material?.dispose()
     })
-    brushes.forEach((brush) => brush.dispose())
+    needles.dispose()
     renderer.dispose()
   }
   return { setMoving, stop }
