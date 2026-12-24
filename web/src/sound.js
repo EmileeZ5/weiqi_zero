@@ -1,11 +1,11 @@
 // The "clack" of a stone on a wooden board, built from scratch with the Web
 // Audio API, so there is no sound file to download or license.
+import { getSettings, saveSetting } from './settings.js'
 
-const KEY = 'weiqi_muted'
 let context = null
 
-export const isMuted = () => localStorage.getItem(KEY) === 'yes'
-export const setMuted = (muted) => localStorage.setItem(KEY, muted ? 'yes' : 'no')
+export const isMuted = () => !getSettings().sound
+export const setMuted = (muted) => saveSetting('sound', !muted)
 
 // A sound that starts at `volume` and dies away over `length` seconds.
 function fading(source, volume, length, filter) {

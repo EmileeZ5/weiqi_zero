@@ -61,7 +61,8 @@ ruff check .
 uvicorn weiqi_zero.server.app:app --reload
 ```
 
-Then open http://127.0.0.1:8000/docs for interactive API docs.
+Interactive API docs are off by default. To develop with them, start the server with
+`WEIQI_DOCS=1` and open http://127.0.0.1:8000/docs.
 
 By default the AI is the plain Monte Carlo search. To play against a trained
 network, set `WEIQI_CHECKPOINT` to a file written by `weiqi_zero.train` (this
@@ -102,6 +103,13 @@ board size, 1000 by default. Set it with `WEIQI_AI_RATING`, for example
 `WEIQI_AI_RATING=1400` for every size or `WEIQI_AI_RATING=9=1400,19=1100` per
 size. The arena prints a rough rating gap after a match; the real number is best
 set from games against known players, so adjust it as ranked games come in.
+
+## Game records
+
+`weiqi_zero/records/` holds the games listed on the Games page: 20 games of
+Honinbo Shusaku (1829-1862), from
+[Andries Brouwer's archive](https://homepages.cwi.nl/~aeb/go/games/games/Shusaku/).
+Add any `.sgf` file there and restart the server to list it.
 
 ## Scenery
 

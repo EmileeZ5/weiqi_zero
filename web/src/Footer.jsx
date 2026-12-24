@@ -1,3 +1,4 @@
+import { t } from './i18n.js'
 const REPO = 'https://github.com/EmileeZ5/weiqi_zero'
 
 function Out({ href, children }) {
@@ -10,8 +11,8 @@ function Out({ href, children }) {
 
 function Column({ title, children }) {
   return (
-    <nav aria-label={title}>
-      <h2>{title}</h2>
+    <nav aria-label={t(title)}>
+      <h2>{t(title)}</h2>
       {children}
     </nav>
   )
@@ -27,7 +28,7 @@ export default function Footer({ onNavigate }) {
         onNavigate?.(view)
       }}
     >
-      {label}
+      {t(label)}
     </a>
   )
 
@@ -36,20 +37,22 @@ export default function Footer({ onNavigate }) {
       <div className="footer-inner">
         <div className="footer-about">
           <p className="footer-name">weiqi_zero</p>
-          <p>The ancient game of Go, with friends near or far.</p>
+          <p>{t('The ancient game of Go, with friends near or far.')}</p>
         </div>
         <Column title="Play">
           {page('play', 'New game')}
-          {page('leaderboard', 'Leaderboard')}
+          {page('puzzles', 'Daily puzzle')}
+          {page('games', 'Game records')}
+          {page('leaderboard', 'Ranked (coming soon)')}
           {page('account', 'Account')}
         </Column>
         <Column title="Learn">
-          <Out href="https://en.wikipedia.org/wiki/Rules_of_Go">Rules</Out>
-          <Out href="https://en.wikipedia.org/wiki/Go_(game)#History">History</Out>
+          <Out href="https://en.wikipedia.org/wiki/Rules_of_Go">{t('Rules')}</Out>
+          <Out href="https://en.wikipedia.org/wiki/Go_(game)#History">{t('History')}</Out>
         </Column>
         <Column title="Project">
           <Out href={REPO}>GitHub</Out>
-          <Out href={`${REPO}/issues`}>Report a problem</Out>
+          <Out href={`${REPO}/issues`}>{t('Report a problem')}</Out>
         </Column>
         <p className="footer-legal">© 2026 Emilee Zhang</p>
       </div>

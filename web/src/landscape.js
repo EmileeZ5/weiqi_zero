@@ -6,13 +6,47 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // ------------------------------------------------------------------ colours
 
 const PALETTES = {
-  day: {
-    skyTop: '#cfd6d3', horizon: '#f1ede1', ink: '#1f2d33', stone: '#8f9a92',
-    moss: '#4c7566', azurite: '#3d627a', mist: '#ece8dc', sun: '#c8563d',
+  'paper-light': {
+    skyTop: '#eee5d2', horizon: '#faf6ee', ink: '#46403a', stone: '#9c9288',
+    moss: '#6d645b', azurite: '#d9d0c1', mist: '#faf6ee', sun: '#c4503a',
   },
-  night: {
-    skyTop: '#04070f', horizon: '#22344c', ink: '#03060b', stone: '#4b6884',
-    moss: '#28575a', azurite: '#1c3553', mist: '#1f3048', sun: '#e8eef8',
+  'original-dark': {
+    skyTop: '#060c1d', horizon: '#2c4a70', ink: '#040915', stone: '#15263f',
+    moss: '#0c1a2e', azurite: '#5a86ad', mist: '#2a466a', sun: '#e8eef8',
+  },
+  'midnight-dark': {
+    skyTop: '#060609', horizon: '#3b301b', ink: '#040405', stone: '#1a160f',
+    moss: '#100e09', azurite: '#a8853c', mist: '#342b19', sun: '#f3d58a',
+  },
+  'jade-dark': {
+    skyTop: '#04100e', horizon: '#24503f', ink: '#030d0a', stone: '#0f2a21',
+    moss: '#0a1f18', azurite: '#4f9a7d', mist: '#22493a', sun: '#e6f0d8',
+  },
+  'original-light': {
+    skyTop: '#dbe8f6', horizon: '#f8fafd', ink: '#3c5a82', stone: '#93acce',
+    moss: '#5d7fa8', azurite: '#cbdaee', mist: '#f8fafd', sun: '#e8a45c',
+  },
+  'midnight-light': {
+    skyTop: '#f4ead3', horizon: '#fdfaf3', ink: '#8a6a24', stone: '#ceb57c',
+    moss: '#a98a43', azurite: '#ecdcb4', mist: '#fdfaf3', sun: '#dc9c2c',
+  },
+  'jade-light': {
+    skyTop: '#dbeee5', horizon: '#f8fcfa', ink: '#2f6350', stone: '#86b6a3',
+    moss: '#4b8a72', azurite: '#c6e2d6', mist: '#f8fcfa', sun: '#e2b866',
+  },
+  'paper-dark': {
+    skyTop: '#100b0a', horizon: '#4c2e25', ink: '#0a0706', stone: '#261914',
+    moss: '#1a100d', azurite: '#a8705a', mist: '#432a21', sun: '#f0c9a0',
+  },
+  // Blossom by moonlight.
+  'blossom-dark': {
+    skyTop: '#140911', horizon: '#572a4b', ink: '#0e050b', stone: '#2e1528',
+    moss: '#3f1d35', azurite: '#c46a92', mist: '#4d2644', sun: '#ffe3ec',
+  },
+  // Pink moss turns the crowns of the pines into blossom.
+  'blossom-light': {
+    skyTop: '#f8e2eb', horizon: '#fef8fa', ink: '#8c4a66', stone: '#d49bb2',
+    moss: '#d86d95', azurite: '#f0ccda', mist: '#fef8fa', sun: '#f2a0ba',
   },
 }
 
@@ -156,7 +190,7 @@ const landVertex = `
 
 const landFragment = `
   uniform vec3 ink, stone, moss, azurite, mist;
-  uniform float time, foliage;
+  uniform float time, foliage, lineart;
   varying vec3 world;
   varying vec3 facing;
   ${NOISE}
@@ -170,17 +204,23 @@ const landFragment = `
     float strokes = fbm(vec2(rock.x * 2.3 + fbm(rock * 0.4) * 2.0, rock.y * 0.28));
     float wash = fbm(rock * 0.22);
 
-    vec3 colour = mix(ink, stone, light * (0.45 + 0.75 * wash));
-    colour = mix(colour, ink, smoothstep(0.5, 0.78, strokes) * 0.7);
-    // Blue-green mineral paint gathers high up and on ledges.
-    colour = mix(colour, azurite, smoothstep(0.42, 0.75, fbm(rock * 0.13 + 7.0)) * 0.65);
     float ledge = smoothstep(0.18, 0.6, n.y + (fbm(rock * 1.6) - 0.5) * 0.7);
-    colour = mix(colour, moss * (0.7 + 0.6 * light), ledge * 0.85);
-    // A dark brush line where the rock turns away from us.
     float rim = 1.0 - abs(dot(n, eye));
-    colour = mix(colour, ink, smoothstep(0.62, 0.95, rim + (strokes - 0.5) * 0.35) * 0.75);
-
-    colour = mix(colour, mix(ink, moss, light * 0.75), foliage);
+    vec3 colour;
+    if (lineart > 0.5) {
+      // By day: a soft watercolour on pale paper. Gentle tones, few hard lines.
+      colour = mix(azurite, stone, clamp((1.0 - light) * 0.9 + (wash - 0.5) * 0.9, 0.0, 1.0));
+      colour = mix(colour, ink, smoothstep(0.55, 0.82, strokes) * 0.28);
+      colour = mix(colour, ink, smoothstep(0.72, 1.0, rim) * 0.4);
+      colour = mix(colour, mix(ink, moss, 0.35 + light * 0.6), foliage);
+    } else {
+      // By night: the rock stays darker than the sky, with moonlight on its edges.
+      colour = mix(ink, stone, clamp(light * 0.7 + (wash - 0.5) * 0.6, 0.0, 1.0));
+      colour = mix(colour, ink, smoothstep(0.5, 0.8, strokes) * 0.5);
+      float moonlit = smoothstep(0.55, 0.95, rim) * clamp(dot(n, normalize(vec3(0.6, 0.55, -0.2))), 0.0, 1.0);
+      colour = mix(colour, azurite, moonlit * 0.7);
+      colour = mix(colour, mix(ink, moss, light), foliage);
+    }
 
     // Mist pools at the foot of every peak, and swallows the far ones.
     float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
@@ -211,7 +251,7 @@ const skyFragment = `
     float cloud = fbm(vec2(d.x * 3.0 + time * 0.006, d.y * 16.0));
     colour = mix(colour, horizon, smoothstep(0.55, 0.85, cloud) * 0.6);
     // A red sun by day, a pale moon by night.
-    float away = distance(d, normalize(vec3(0.30, 0.36, -0.88)));
+    float away = distance(d, normalize(vec3(0.43, 0.40, -0.81)));
     colour = mix(colour, sun, 1.0 - smoothstep(0.022, 0.024, away));
     colour += sun * exp(-away * 11.0) * 0.12;
     gl_FragColor = vec4(grain(colour), 1.0);
@@ -280,13 +320,15 @@ export function startLandscape(canvas, onReady) {
   }
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace
 
-  const dark = window.matchMedia('(prefers-color-scheme: dark)')
+  const palette = () =>
+    PALETTES[`${document.documentElement.dataset.palette}-${document.documentElement.dataset.theme}`] ??
+    PALETTES['paper-light']
   const still = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const shared = { time: { value: 0 } }
-  for (const name of Object.keys(PALETTES.day)) shared[name] = { value: new THREE.Vector3() }
+  const shared = { time: { value: 0 }, lineart: { value: 0 } }
+  for (const name of Object.keys(PALETTES['paper-light'])) shared[name] = { value: new THREE.Vector3() }
   const paint = () => {
-    const palette = PALETTES[dark.matches ? 'night' : 'day']
-    for (const [name, hex] of Object.entries(palette)) shared[name].value.copy(rgb(hex))
+    shared.lineart.value = document.documentElement.dataset.theme === 'light' ? 1 : 0
+    for (const [name, hex] of Object.entries(palette())) shared[name].value.copy(rgb(hex))
   }
   paint()
 
@@ -426,14 +468,15 @@ export function startLandscape(canvas, onReady) {
   }
 
   window.addEventListener('resize', resize)
-  dark.addEventListener('change', recolour)
+  const theme = new MutationObserver(recolour)
+  theme.observe(document.documentElement, { attributeFilter: ['data-palette', 'data-theme'] })
   resize()
   onReady?.()
 
   const stop = () => {
     setMoving(false)
     window.removeEventListener('resize', resize)
-    dark.removeEventListener('change', recolour)
+    theme.disconnect()
     scene.traverse((object) => {
       object.geometry?.dispose()
       object.material?.dispose()

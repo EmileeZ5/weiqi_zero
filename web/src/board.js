@@ -1,4 +1,5 @@
 // Small helpers for drawing the board and describing the game.
+import { locale, t } from './i18n.js'
 
 const KOMI = 7.5
 
@@ -47,15 +48,20 @@ export function canPlay(game) {
 
 export function statusText(game, busy) {
   const seat = seatOf(game)
-  if (game.over) {
-    const result = game.winner === seat ? 'You win' : `${capitalise(game.winner)} wins`
-    const { black, white } = game.score
-    return `Game over. ${result}. Black ${black}, White ${white} (+${KOMI} komi for white).`
+  const name = (colour) => t(capitalise(colour))
+  if (game.over && game.resigned) {
+    return t('{colour} resigned. {winner} wins.', { colour: name(game.resigned), winner: name(game.winner) })
   }
-  if (game.waiting) return 'Waiting for your friend to join…'
-  if (busy) return 'AI is thinking…'
-  if (seat === 'both') return `${capitalise(game.to_play)} to play.`
-  if (seat === null) return `${capitalise(game.to_play)} to play (you are watching).`
-  if (seat === game.to_play) return `Your move (${seat}).`
-  return game.mode === 'online' ? `Waiting for ${game.to_play} to move…` : `Your move (${seat}).`
+  if (game.over) {
+    const result = game.winner === seat ? t('You win') : t('{colour} wins', { colour: name(game.winner) })
+    const { black, white } = game.score
+    return t('Game over. {result}. Black {black}, White {white} (+{komi} komi for white).', { result, black, white, komi: game.komi ?? KOMI })
+  }
+  if (game.waiting) return t('Waiting for your friend to join…')
+  if (busy) return t('AI is thinking…')
+  if (seat === 'both') return t('{colour} to play.', { colour: name(game.to_play) })
+  if (seat === null) return t('{colour} to play (you are watching).', { colour: name(game.to_play) })
+  const own = locale() === 'en' ? seat : name(seat)
+  if (seat === game.to_play || game.mode !== 'online') return t('Your move ({colour}).', { colour: own })
+  return t('Waiting for {colour} to move…', { colour: locale() === 'en' ? game.to_play : name(game.to_play) })
 }

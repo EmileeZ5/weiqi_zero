@@ -13,18 +13,23 @@ import os
 import threading
 import uuid
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from weiqi_zero.engine.board import BLACK, PASS, WHITE, Board
 from weiqi_zero.mcts import Move, mcts_move
+from weiqi_zero.puzzles import PUZZLES, attempt, daily_puzzle, hint
+from weiqi_zero.scoring import count
 from weiqi_zero.server.db import (
     START_RATING,
     AuthToken,
@@ -35,14 +40,31 @@ from weiqi_zero.server.db import (
     make_sessions,
     utcnow,
 )
+from weiqi_zero.server.news import Headline, News, fetch_url
 from weiqi_zero.server.ratings import AI_RATING, new_rating, parse_ai_ratings
 from weiqi_zero.server.security import (
+    Limits,
     LoginLimiter,
     hash_password,
     hash_token,
     new_token,
+    password_problem,
     verify_password,
 )
+from weiqi_zero.server.study import (
+    PuzzleHint,
+    PuzzleList,
+    PuzzleResult,
+    PuzzleTry,
+    RecordSummary,
+    Replay,
+    ReplayMove,
+    SgfUpload,
+    load_records,
+    puzzle_state,
+    replay_view,
+)
+from weiqi_zero.sgf import replay_moves
 
 KOMI = 7.5
 SIZES = (9, 13, 19)
@@ -73,6 +95,7 @@ class NewGame(BaseModel):
     # ai: play the computer. local: two people share one screen.
     # online: share an invite link; a friend joins the other seat.
     mode: Literal["ai", "local", "online"] = "ai"
+    scoring: Literal["chinese", "japanese"] = "chinese"  # how the game is counted
 
 
 class MoveRequest(BaseModel):
@@ -98,6 +121,18 @@ class Score(BaseModel):
     white: int
 
 
+class SideCount(BaseModel):
+    stones: int
+    territory: int
+    captures: int
+    total: int
+
+
+class CountDetail(BaseModel):
+    black: SideCount
+    white: SideCount
+
+
 class GameState(BaseModel):
     id: str
     size: int
@@ -115,6 +150,11 @@ class GameState(BaseModel):
     seat_token: str | None  # only given out once, when a seat is created or taken
     rated: bool  # True when the game belongs to a logged-in player
     rating_change: float | None  # set once a rated game has finished
+    scoring: str  # "chinese" or "japanese"
+    komi: float
+    detail: CountDetail
+    territory: list[list[int]]  # who surrounds each empty point
+    resigned: str | None
 
 
 class Register(BaseModel):
@@ -125,6 +165,20 @@ class Register(BaseModel):
 class Login(BaseModel):
     username: str = Field(max_length=64)
     password: str = Field(max_length=128)
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class PasswordConfirm(BaseModel):
+    password: str = Field(max_length=128)
+
+
+class LoginSession(BaseModel):
+    signed_in_at: str
+    current: bool
 
 
 class Account(BaseModel):
@@ -154,6 +208,28 @@ class GameSummary(BaseModel):
     created_at: str
 
 
+class SizeRecord(BaseModel):
+    size: int
+    played: int
+    wins: int
+
+
+class Profile(BaseModel):
+    """What anyone may see about a player: no password, sessions or tokens."""
+
+    username: str
+    joined: str
+    played: int
+    wins: int
+    sizes: list[SizeRecord]
+    form: list[bool]  # the latest results, newest first (True = won)
+    bio: str
+
+
+class BioChange(BaseModel):
+    bio: str = Field(max_length=160)
+
+
 # ------------------------------------------------------------------ games
 
 
@@ -167,6 +243,8 @@ class Game:
     white_seat: str | None = None
     moves: list = field(default_factory=list)  # [row, col] or None for a pass
     rating_change: float | None = None
+    scoring: str = "chinese"
+    resigned: str | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
 
 
@@ -178,6 +256,44 @@ def replay(size: int, moves: list) -> Board:
         board.play(PASS if move is None else (move[0], move[1]), color)
         color = -color
     return board
+
+
+MAX_BODY = 500_000  # bytes: comfortably more than the largest .sgf we accept
+MAX_CACHED_GAMES = 500
+_LIMITED_POSTS = {"/auth/register": "register", "/games": "game", "/records/replay": "upload"}
+
+
+def _client(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def game_view(record: GameRecord, username: str) -> Replay:
+    """A stored game in the same shape as a game record."""
+    colors = [BLACK if i % 2 == 0 else WHITE for i in range(len(record.moves))]
+    played = SimpleNamespace(
+        size=record.size,
+        black_setup=[],
+        white_setup=[],
+        moves=[
+            (color, None if move is None else (move[0], move[1]))
+            for color, move in zip(colors, record.moves, strict=True)
+        ],
+    )
+    mine = record.human == BLACK
+    return Replay(
+        size=record.size,
+        black=username if mine else "weiqi_zero AI",
+        white="weiqi_zero AI" if mine else username,
+        result=record.winner or "",
+        date=record.created_at.date().isoformat(),
+        event="",
+        black_setup=[],
+        white_setup=[],
+        moves=[
+            ReplayMove(color=_NAMES[s.color], point=s.point, captured=s.captured)
+            for s in replay_moves(played)
+        ],
+    )
 
 
 def _played(move: Move) -> PlayedMove:
@@ -211,8 +327,13 @@ def _state(
 ) -> GameState:
     """`viewer` is the colour of whoever is asking, if they hold a seat."""
     board = game.board
-    black, white = board.score()
-    over = board.is_over()
+    tally = count(board, game.moves, game.scoring)
+    over = board.is_over() or game.resigned is not None
+    winner = None
+    if game.resigned is not None:
+        winner = "white" if game.resigned == "black" else "black"
+    elif over:
+        winner = _NAMES[tally.winner()]
     return GameState(
         id=game_id,
         size=board.size,
@@ -220,8 +341,8 @@ def _state(
         human="both" if game.mode == "local" else _NAMES[game.human],
         to_play=_NAMES[board.to_play],
         over=over,
-        score=Score(black=black, white=white),
-        winner=_NAMES[board.winner(KOMI)] if over else None,
+        score=Score(black=tally.black.total, white=tally.white.total),
+        winner=winner,
         ai_move=None if isinstance(ai_move, str) else _played(ai_move),
         last_move=_last_move(game),
         mode=game.mode,
@@ -230,6 +351,11 @@ def _state(
         seat_token=seat_token,
         rated=game.user_id is not None,
         rating_change=None if game.rating_change is None else round(game.rating_change, 1),
+        scoring=game.scoring,
+        komi=tally.komi,
+        detail=CountDetail(black=asdict(tally.black), white=asdict(tally.white)),
+        territory=tally.territory,
+        resigned=game.resigned,
     )
 
 
@@ -283,6 +409,10 @@ def create_app(
     ai_ratings: dict[int, float] | None = None,
     token_lifetime: timedelta = TOKEN_LIFETIME,
     login_limiter: LoginLimiter | None = None,
+    records_dir: Path | None = None,
+    news_fetch: Callable[[str], bytes] | None = None,
+    limits: Limits | None = None,
+    docs: bool = False,
 ) -> FastAPI:
     """Build the app.
 
@@ -295,6 +425,7 @@ def create_app(
     """
     ai_ratings = ai_ratings or {}
     limiter = login_limiter or LoginLimiter()
+    limits = limits or Limits()
 
     choose_move = ai or mcts_ai
     engine = make_engine(database_url)
@@ -302,8 +433,57 @@ def create_app(
     cache: dict[str, Game] = {}  # games in memory; the database is the source of truth
     cache_lock = threading.Lock()
 
-    app = FastAPI(title="weiqi_zero")
+    # The interactive API pages are a map for attackers, so they are off unless asked for.
+    app = FastAPI(
+        title="weiqi_zero",
+        docs_url="/docs" if docs else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if docs else None,
+    )
     app.state.sessions = sessions
+
+    def refused(request: Request) -> Response | None:
+        """Turn away oversized bodies and floods before doing any work."""
+        if "transfer-encoding" in request.headers:
+            return JSONResponse({"detail": "send the length of the request"}, status_code=411)
+        length = request.headers.get("content-length", "0")
+        if not length.isdigit() or int(length) > MAX_BODY:
+            return JSONResponse({"detail": "that request is too large"}, status_code=413)
+        if request.method == "OPTIONS":
+            return None
+        client = _client(request)
+        rules = ["request"]
+        if request.method == "POST":
+            rules += [
+                rule
+                for path, rule in _LIMITED_POSTS.items()
+                if request.url.path.rstrip("/") == path
+            ]
+        for rule in rules:
+            wait = limits.wait(rule, client)
+            if wait:
+                return JSONResponse(
+                    {"detail": "too many requests, try again later"},
+                    status_code=429,
+                    headers={"Retry-After": str(wait)},
+                )
+        for rule in rules:
+            limits.count(rule, client)
+        return None
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = refused(request) or await call_next(request)
+        if not docs:
+            response.headers["Content-Security-Policy"] = "default-src 'none'"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        if request.url.path.startswith("/auth"):
+            response.headers["Cache-Control"] = "no-store"  # never keep tokens around
+        return response
+
+    # Added last so it wraps everything: even a refusal can be read by our own page.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://localhost:3000"],
@@ -365,13 +545,21 @@ def create_app(
                 human=record.human,
                 user_id=record.user_id,
                 mode=record.mode,
+                scoring=record.scoring,
+                resigned=record.resigned,
                 black_seat=record.black_seat,
                 white_seat=record.white_seat,
                 moves=list(record.moves),
                 rating_change=record.rating_delta,
             )
-            cache[game_id] = game
+            remember(game_id, game)
             return game
+
+    def remember(game_id: str, game: Game) -> None:
+        """Keep a game in memory, dropping the oldest ones (the database has them all)."""
+        cache[game_id] = game
+        while len(cache) > MAX_CACHED_GAMES:
+            del cache[next(iter(cache))]
 
     def authorize(game: Game, user: User | None) -> None:
         if game.user_id is None:
@@ -395,9 +583,13 @@ def create_app(
         """Write the moves to the database, and rate the game when it ends."""
         record = db.get(GameRecord, game_id)
         record.moves = list(game.moves)
-        if game.board.is_over() and not record.over:
+        if (game.board.is_over() or game.resigned) and not record.over:
             record.over = True
-            winner = game.board.winner(KOMI)
+            record.resigned = game.resigned
+            if game.resigned:
+                winner = WHITE if game.resigned == "black" else BLACK
+            else:
+                winner = count(game.board, game.moves, game.scoring).winner()
             record.winner = _NAMES[winner]
             record.finished_at = utcnow()
             if record.user_id is not None:
@@ -425,9 +617,68 @@ def create_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    # ------------------------------------------- game records and puzzles
+
+    records = load_records(records_dir)
+    news = News(news_fetch)  # no fetcher (as in tests) means no headlines
+
+    @app.get("/news", response_model=list[Headline])
+    def list_news() -> list[Headline]:
+        return news.latest()
+
+    @app.get("/records", response_model=list[RecordSummary])
+    def list_records() -> list[RecordSummary]:
+        return [summary for summary, _ in records.values()]
+
+    @app.get("/records/{record_id}", response_model=Replay)
+    def get_record(record_id: str) -> Replay:
+        if record_id not in records:
+            raise HTTPException(status_code=404, detail="no such record")
+        return records[record_id][1]
+
+    @app.post("/records/replay", response_model=Replay)
+    def replay_upload(upload: SgfUpload) -> Replay:
+        """Replay a game file the visitor opened. Nothing is stored."""
+        try:
+            return replay_view(upload.sgf)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+    @app.get("/puzzles", response_model=PuzzleList)
+    def list_puzzles() -> PuzzleList:
+        return PuzzleList(
+            daily=daily_puzzle(date.today()).id,
+            puzzles=[puzzle_state(puzzle) for puzzle in PUZZLES],
+        )
+
+    def find_puzzle(puzzle_id: str):
+        puzzle = next((p for p in PUZZLES if p.id == puzzle_id), None)
+        if puzzle is None:
+            raise HTTPException(status_code=404, detail="no such puzzle")
+        return puzzle
+
+    @app.post("/puzzles/{puzzle_id}/hint", response_model=PuzzleHint)
+    def puzzle_hint(puzzle_id: str, request: PuzzleTry) -> PuzzleHint:
+        puzzle = find_puzzle(puzzle_id)
+        return PuzzleHint(point=hint(puzzle, request.moves[: puzzle.moves + 4]))
+
+    @app.post("/puzzles/{puzzle_id}/try", response_model=PuzzleResult)
+    def try_puzzle(puzzle_id: str, request: PuzzleTry) -> PuzzleResult:
+        puzzle = find_puzzle(puzzle_id)
+        limit = puzzle.moves if puzzle.kind == "capture" else len(request.moves)
+        result = attempt(puzzle, request.moves[:limit])
+        return PuzzleResult(
+            status=result.status,
+            board=result.board.grid.tolist(),
+            reply=result.reply,
+        )
+
     @app.post("/auth/register", status_code=201, response_model=AuthResponse)
     def register(request: Register, db: Session = Depends(get_db)) -> AuthResponse:
         username = request.username.lower()
+        problem = password_problem(username, request.password)
+        if problem:
+            raise HTTPException(status_code=422, detail=problem)
         if db.query(User).filter(User.username == username).first() is not None:
             raise HTTPException(status_code=409, detail="that username is taken")
         user = User(username=username, password_hash=hash_password(request.password))
@@ -443,9 +694,10 @@ def create_app(
     def login(
         request: Login, http_request: Request, db: Session = Depends(get_db)
     ) -> AuthResponse:
-        client = http_request.client.host if http_request.client else "unknown"
+        client = _client(http_request)
         key = f"{client}|{request.username.lower()}"
-        wait = limiter.retry_after(key)
+        # One limit per name, and one across names so passwords cannot be "sprayed".
+        wait = limiter.retry_after(key) or limits.wait("login-failed", client)
         if wait:
             raise HTTPException(
                 status_code=429,
@@ -457,6 +709,7 @@ def create_app(
         valid = verify_password(request.password, stored)
         if user is None or not valid:
             limiter.record_failure(key)
+            limits.count("login-failed", client)
             raise HTTPException(status_code=401, detail="wrong username or password")
         limiter.reset(key)
         return issue_token(db, user)
@@ -477,6 +730,98 @@ def create_app(
     @app.get("/auth/me", response_model=Account)
     def me(user: User = Depends(require_user), db: Session = Depends(get_db)) -> Account:
         return _account(db, user)
+
+    def confirm_password(request: Request, user: User, password: str) -> None:
+        """Ask again before anything sensitive, with the same guessing limit as login."""
+        client = request.client.host if request.client else "unknown"
+        key = f"{client}|{user.username}"
+        wait = limiter.retry_after(key)
+        if wait:
+            raise HTTPException(
+                status_code=429,
+                detail="too many wrong passwords, try again later",
+                headers={"Retry-After": str(wait)},
+            )
+        if not verify_password(password, user.password_hash):
+            limiter.record_failure(key)
+            # 403, not 401: the login itself is still good.
+            raise HTTPException(status_code=403, detail="that password is not right")
+        limiter.reset(key)
+
+    def end_other_sessions(db: Session, user: User, authorization: str | None) -> None:
+        keep = hash_token(_bearer_token(authorization))
+        db.query(AuthToken).filter(
+            AuthToken.user_id == user.id, AuthToken.token_hash != keep
+        ).delete()
+
+    @app.put("/auth/password", status_code=204)
+    def change_password(
+        body: PasswordChange,
+        request: Request,
+        authorization: str | None = Header(default=None),
+        user: User = Depends(require_user),
+        db: Session = Depends(get_db),
+    ) -> Response:
+        """Change the password and sign out everywhere else."""
+        confirm_password(request, user, body.current_password)
+        problem = password_problem(user.username, body.new_password)
+        if problem:
+            raise HTTPException(status_code=422, detail=problem)
+        user.password_hash = hash_password(body.new_password)
+        end_other_sessions(db, user, authorization)
+        db.commit()
+        return Response(status_code=204)
+
+    @app.get("/auth/sessions", response_model=list[LoginSession])
+    def list_sessions(
+        authorization: str | None = Header(default=None),
+        user: User = Depends(require_user),
+        db: Session = Depends(get_db),
+    ) -> list[LoginSession]:
+        current = hash_token(_bearer_token(authorization))
+        rows = (
+            db.query(AuthToken)
+            .filter(AuthToken.user_id == user.id)
+            .order_by(AuthToken.created_at.desc())
+            .all()
+        )
+        return [
+            LoginSession(
+                signed_in_at=row.created_at.replace(tzinfo=UTC).isoformat(),
+                current=row.token_hash == current,
+            )
+            for row in rows
+            if not _expired(row, token_lifetime)
+        ]
+
+    @app.post("/auth/sessions/end-others", status_code=204)
+    def end_others(
+        authorization: str | None = Header(default=None),
+        user: User = Depends(require_user),
+        db: Session = Depends(get_db),
+    ) -> Response:
+        end_other_sessions(db, user, authorization)
+        db.commit()
+        return Response(status_code=204)
+
+    @app.post("/auth/account/delete", status_code=204)
+    def delete_account(
+        body: PasswordConfirm,
+        request: Request,
+        user: User = Depends(require_user),
+        db: Session = Depends(get_db),
+    ) -> Response:
+        """Remove the account and everything stored about it."""
+        confirm_password(request, user, body.password)
+        with cache_lock:
+            for game_id, game in list(cache.items()):
+                if game.user_id == user.id:
+                    del cache[game_id]
+        for table in (GameRecord, Rating, AuthToken):
+            db.query(table).filter(table.user_id == user.id).delete()
+        db.query(User).filter(User.id == user.id).delete()
+        db.commit()
+        return Response(status_code=204)
 
     @app.get("/users/me/games", response_model=list[GameSummary])
     def my_games(
@@ -502,6 +847,70 @@ def create_app(
             )
             for r in records
         ]
+
+    @app.put("/users/me/bio", status_code=204)
+    def change_bio(
+        body: BioChange, user: User = Depends(require_user), db: Session = Depends(get_db)
+    ) -> Response:
+        """A line about yourself, shown on your public profile."""
+        text = " ".join(body.bio.split())  # one line, no stray spacing
+        db.query(User).filter(User.id == user.id).update({"bio": text})
+        db.commit()
+        return Response(status_code=204)
+
+    @app.get("/users/me/games/{game_id}", response_model=Replay)
+    def review_game(
+        game_id: str, user: User = Depends(require_user), db: Session = Depends(get_db)
+    ) -> Replay:
+        """One of your own games, ready to step through."""
+        record = db.get(GameRecord, game_id)
+        if record is None or record.user_id != user.id:
+            raise HTTPException(status_code=404, detail="no such game")
+        return game_view(record, user.username)
+
+    @app.get("/users", response_model=list[str])
+    def find_players(
+        q: str = Query("", max_length=32), db: Session = Depends(get_db)
+    ) -> list[str]:
+        """Usernames starting with what was typed."""
+        start = q.strip().lower()
+        if not start:
+            return []
+        rows = (
+            db.query(User.username)
+            # autoescape: a typed % or _ means that character, not "anything"
+            .filter(User.username.startswith(start, autoescape=True))
+            .order_by(User.username)
+            .limit(10)
+            .all()
+        )
+        return [name for (name,) in rows]
+
+    @app.get("/users/{username}", response_model=Profile)
+    def profile(username: str, db: Session = Depends(get_db)) -> Profile:
+        user = db.query(User).filter(User.username == username.lower()).first()
+        if user is None:
+            raise HTTPException(status_code=404, detail="no such player")
+        finished = (
+            db.query(GameRecord.size, GameRecord.human, GameRecord.winner)
+            .filter(GameRecord.user_id == user.id, GameRecord.mode == "ai", GameRecord.over)
+            .order_by(GameRecord.finished_at.desc())
+            .all()
+        )
+        sizes = []
+        for size in SIZES:
+            games = [g for g in finished if g.size == size]
+            wins = sum(g.winner == _NAMES[g.human] for g in games)
+            sizes.append(SizeRecord(size=size, played=len(games), wins=wins))
+        return Profile(
+            username=user.username,
+            joined=user.created_at.date().isoformat(),
+            played=sum(s.played for s in sizes),
+            wins=sum(s.wins for s in sizes),
+            sizes=sizes,
+            form=[g.winner == _NAMES[g.human] for g in finished[:10]],
+            bio=user.bio,
+        )
 
     @app.get("/leaderboard", response_model=list[LeaderboardRow])
     def leaderboard(
@@ -536,6 +945,7 @@ def create_app(
             human=BLACK if request.mode == "local" else _COLORS[request.color],
             user_id=owner,
             mode=request.mode,
+            scoring=request.scoring,
         )
         seat_token = None
         if request.mode == "online":
@@ -555,11 +965,12 @@ def create_app(
                 black_seat=game.black_seat,
                 white_seat=game.white_seat,
                 moves=[],
+                scoring=game.scoring,
             )
         )
         db.commit()
         with cache_lock:
-            cache[game_id] = game
+            remember(game_id, game)
         with game.lock:
             ai_move = apply_ai_turn(game)  # the AI opens when the human is white
             save(db, game_id, game)
@@ -612,7 +1023,7 @@ def create_app(
             viewer = _seat_color(game, x_seat_token)
             if game.mode == "online" and viewer is None:
                 raise HTTPException(status_code=403, detail="you are not a player in this game")
-            if board.is_over():
+            if board.is_over() or game.resigned:
                 raise HTTPException(status_code=409, detail="the game is over")
             if _waiting(game):
                 raise HTTPException(status_code=409, detail="waiting for your friend to join")
@@ -631,6 +1042,32 @@ def create_app(
             ai_move = apply_ai_turn(game)
             save(db, game_id, game)
             return _state(game_id, game, ai_move, viewer=viewer)
+
+    @app.post("/games/{game_id}/resign", response_model=GameState)
+    def resign(
+        game_id: str,
+        user: User | None = Depends(current_user),
+        x_seat_token: str | None = Header(default=None),
+        db: Session = Depends(get_db),
+    ) -> GameState:
+        """Give the game up. On a shared screen, whoever's turn it is resigns."""
+        game = load_game(db, game_id)
+        authorize(game, user)
+        with game.lock:
+            viewer = _seat_color(game, x_seat_token)
+            if game.mode == "online" and viewer is None:
+                raise HTTPException(status_code=403, detail="you are not a player in this game")
+            if game.board.is_over() or game.resigned:
+                raise HTTPException(status_code=409, detail="the game is over")
+            if _waiting(game):
+                raise HTTPException(status_code=409, detail="waiting for your friend to join")
+            if game.mode == "local":
+                loser = game.board.to_play
+            else:
+                loser = viewer if game.mode == "online" else game.human
+            game.resigned = _NAMES[loser]
+            save(db, game_id, game)
+            return _state(game_id, game, viewer=viewer)
 
     return app
 
@@ -658,4 +1095,6 @@ app = create_app(
     ai=default_ai_from_env(),
     database_url=os.environ.get("WEIQI_DATABASE_URL", "sqlite:///weiqi_zero.db"),
     ai_ratings=parse_ai_ratings(os.environ.get("WEIQI_AI_RATING", "")),
+    news_fetch=fetch_url,
+    docs=os.environ.get("WEIQI_DOCS") == "1",  # for development only
 )

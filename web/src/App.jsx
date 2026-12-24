@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import AccountPage from './AccountPage.jsx'
 import AuthPanel from './AuthPanel.jsx'
 import Footer from './Footer.jsx'
 import GamePage from './GamePage.jsx'
+import Games from './Games.jsx'
 import Home from './Home.jsx'
+import PlayPage from './PlayPage.jsx'
+import ProfilePage from './ProfilePage.jsx'
 import Leaderboard from './Leaderboard.jsx'
+import Puzzles from './Puzzles.jsx'
 import Scenery from './Scenery.jsx'
+import SearchPage from './SearchPage.jsx'
+import Sidebar from './Sidebar.jsx'
+import { useSettings } from './settings.js'
 import * as api from './api.js'
+import { forgetCurrent, getCurrent, keepCurrent } from './current.js'
+import { t } from './i18n.js'
 import { getSeat, setSeat } from './seats.js'
 import { getToken, setToken } from './session.js'
 
@@ -33,8 +43,16 @@ function sameGame(a, b) {
   )
 }
 
-export default function App({ pollMs = 2000 }) {
-  const [view, setView] = useState('play') // 'play' | 'leaderboard' | 'account'
+export default function App({ pollMs = 2000, replyMs = 650 }) {
+  const settings = useSettings()
+  const [puzzleId, setPuzzleId] = useState(null) // puzzle to open straight away
+  const [recordId, setRecordId] = useState(null) // game record to open straight away
+  const [startMode, setStartMode] = useState('local') // picked on the home screen
+  const [player, setPlayer] = useState(null) // whose profile is open
+  // An invite link or a refresh goes straight to its game.
+  const [view, setView] = useState(() =>
+    new URLSearchParams(window.location.search).has('game') ? 'play' : 'home',
+  ) // 'home' | 'play' | 'puzzles' | 'games' | 'leaderboard' | 'account'
   const [user, setUser] = useState(null) // { username, ratings } or null for a guest
 
   const [game, setGame] = useState(null)
@@ -42,6 +60,25 @@ export default function App({ pollMs = 2000 }) {
   const [error, setError] = useState(null)
   const [pending, setPending] = useState(null)
   const busyRef = useRef(false)
+
+  // The unfinished game this browser can go back to.
+  useEffect(() => {
+    if (game) keepCurrent(game)
+  }, [game])
+  const unfinished = game ? null : getCurrent()
+
+  async function resume() {
+    setError(null)
+    try {
+      const state = await api.getGame(unfinished, getSeat(unfinished))
+      setGame(withoutToken(state))
+      showGameInUrl(state.id)
+      setView('play')
+    } catch (e) {
+      if (e.status === 404) forgetCurrent()
+      setError(e.message)
+    }
+  }
 
   // If we have a saved login, check it is still good.
   useEffect(() => {
@@ -65,6 +102,7 @@ export default function App({ pollMs = 2000 }) {
       .catch((e) => {
         setError(e.message)
         showGameInUrl(null)
+        setView('home')
       })
   }, [])
 
@@ -97,13 +135,20 @@ export default function App({ pollMs = 2000 }) {
     const data = await (mode === 'register' ? api.register : api.login)(username, password)
     setToken(data.token)
     setUser({ username: data.username, ratings: data.ratings })
-    setView('play')
+    if (mode === 'register') openProfile(data.username) // meet your new page
+    else setView('home')
+  }
+
+  const openProfile = (name) => {
+    setPlayer(name)
+    setView('profile')
   }
 
   function leave() {
     setGame(null)
     setError(null)
     showGameInUrl(null)
+    setView('home')
   }
 
   async function logOut() {
@@ -118,12 +163,13 @@ export default function App({ pollMs = 2000 }) {
   }
 
   // Run a request that returns a game, show a busy state meanwhile, report errors.
-  const run = useCallback(async (request) => {
+  // `pause` is the shortest time before an answer from the computer is shown.
+  const run = useCallback(async (request, pause = 0) => {
     busyRef.current = true
     setBusy(true)
     setError(null)
     try {
-      const state = await request()
+      const [state] = await Promise.all([request(), new Promise((done) => setTimeout(done, pause))])
       if (state.seat_token) setSeat(state.id, state.seat_token)
       setGame(withoutToken(state))
       showGameInUrl(state.id)
@@ -137,13 +183,24 @@ export default function App({ pollMs = 2000 }) {
     }
   }, [])
 
-  const start = (mode, size, color) => run(() => api.createGame(size, color, mode))
+  const start = (mode, size, color) =>
+    run(async () => {
+      const state = await api.createGame(size, color, mode)
+      setView('play')
+      return state
+    })
   const join = () => run(() => api.joinGame(game.id))
 
   function play(row, col) {
     if (busy) return
     if (game.mode === 'ai') setPending({ row, col })
-    run(() => api.playMove(game.id, { row, col }, getSeat(game.id)))
+    const pause = game.mode === 'ai' ? replyMs : 0
+    run(() => api.playMove(game.id, { row, col }, getSeat(game.id)), pause)
+  }
+
+  function resign() {
+    if (busy) return
+    run(() => api.resignGame(game.id, getSeat(game.id)))
   }
 
   function pass() {
@@ -151,51 +208,79 @@ export default function App({ pollMs = 2000 }) {
     run(() => api.playMove(game.id, { is_pass: true }, getSeat(game.id)))
   }
 
-  const nav = (name, label) => (
-    <button
-      className={view === name ? 'tab active' : 'tab'}
-      onClick={() => setView(name)}
-    >
-      {label}
-    </button>
-  )
-
   return (
-    <>
+    <div className="app" data-view={view}>
+      {/* The scenery only moves on the home screen. */}
+      <Scenery moving={view === 'home' && settings.background} />
+      <Sidebar
+        view={view}
+        user={user}
+        onNavigate={(next) => {
+          setPuzzleId(null)
+          setRecordId(null)
+          setStartMode('local')
+          setView(next)
+        }}
+        onProfile={() => openProfile(user.username)}
+      />
       <div className="page">
-        {/* The scenery only moves on the home screen. */}
-        <Scenery moving={view === 'play' && !game} />
-        <header className="top">
-          <button className="brand" onClick={() => setView('play')} aria-label="weiqi_zero home">
-            <span className="logo" aria-hidden="true">
-              <i className="logo-black" />
-              <i className="logo-white" />
-            </span>
-            <h1>weiqi_zero</h1>
-          </button>
-          <nav>
-            {nav('play', 'Play')}
-            {nav('leaderboard', 'Leaderboard')}
-            {user ? (
-              <>
-                <span className="who">
-                  {user.username} · rating {user.ratings[game ? game.size : 9]}
-                </span>
-                <button className="secondary" onClick={logOut}>Log out</button>
-            </>
-          ) : (
-            nav('account', 'Log in / Register')
-          )}
-        </nav>
-      </header>
-
       <main>
+        {unfinished && (view === 'home' || view === 'play') && (
+          <div className="card resume">
+            <span>{t('You have a game in progress.')}</span>
+            <button onClick={resume}>{t('Resume game')}</button>
+          </div>
+        )}
         {view === 'account' && !user && <AuthPanel onSubmit={authenticate} />}
 
-        {view === 'leaderboard' && <Leaderboard me={user?.username} />}
+        {view === 'account' && user && (
+          <AccountPage
+            user={user}
+            onLogOut={logOut}
+            onDeleted={() => {
+              setToken(null)
+              setUser(null)
+              setGame(null)
+              showGameInUrl(null)
+              setView('home')
+            }}
+          />
+        )}
+
+        {view === 'puzzles' && <Puzzles initialId={puzzleId} />}
+
+        {view === 'games' && <Games initialId={recordId} />}
+
+        {view === 'leaderboard' && <Leaderboard />}
+
+        {view === 'search' && <SearchPage onPlayer={openProfile} />}
+
+        {view === 'profile' && player && (
+          <ProfilePage name={player} me={user?.username} onAccount={() => setView('account')} onLogOut={logOut} />
+        )}
 
         {view === 'play' && !game && (
-          <Home onStart={start} busy={busy} error={error} signedIn={Boolean(user)} />
+          <PlayPage initialMode={startMode} onStart={start} busy={busy} error={error} />
+        )}
+
+        {view === 'home' && (
+          <Home
+            onPlay={(mode) => {
+              setStartMode(mode)
+              setGame(null)
+              showGameInUrl(null)
+              setView('play')
+            }}
+            onRecord={(id) => {
+              setRecordId(id)
+              setView('games')
+            }}
+            onPuzzle={(id) => {
+              setPuzzleId(id)
+              setView('puzzles')
+            }}
+            error={error}
+          />
         )}
 
         {view === 'play' && game && (
@@ -208,6 +293,7 @@ export default function App({ pollMs = 2000 }) {
             onPass={pass}
             onLeave={leave}
             onJoin={join}
+            onResign={resign}
           />
         )}
       </main>
@@ -219,6 +305,6 @@ export default function App({ pollMs = 2000 }) {
         document.documentElement.scrollTop = 0
       }}
     />
-    </>
+    </div>
   )
 }

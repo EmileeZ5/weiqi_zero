@@ -17,7 +17,7 @@ describe('Footer', () => {
   it('switches page without reloading', async () => {
     const onNavigate = vi.fn()
     render(<Footer onNavigate={onNavigate} />)
-    await userEvent.click(screen.getByRole('link', { name: 'Leaderboard' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Ranked (coming soon)' }))
     expect(onNavigate).toHaveBeenCalledWith('leaderboard')
   })
 

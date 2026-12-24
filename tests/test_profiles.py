@@ -1,0 +1,62 @@
+"""Tests for public player profiles and reviewing your own games."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from weiqi_zero.engine.board import PASS
+from weiqi_zero.server.app import create_app
+
+
+@pytest.fixture
+def client():
+    return TestClient(create_app(ai=lambda board: PASS))
+
+
+def sign_up(client, name="alice"):
+    body = {"username": name, "password": "long enough pw"}
+    token = client.post("/auth/register", json=body).json()["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def finish_a_game(client, headers):
+    game = client.post("/games", json={"size": 9}, headers=headers).json()
+    client.post(f"/games/{game['id']}/move", json={"row": 4, "col": 4}, headers=headers)
+    client.post(f"/games/{game['id']}/move", json={"is_pass": True}, headers=headers)
+    return game["id"]
+
+
+def test_a_profile_counts_finished_games_and_shows_nothing_secret(client):
+    finish_a_game(client, sign_up(client))
+    profile = client.get("/users/Alice").json()
+    assert set(profile) == {"username", "joined", "played", "wins", "sizes", "form", "bio"}
+    assert (profile["username"], profile["played"]) == ("alice", 1)
+    assert len(profile["form"]) == 1
+    assert client.get("/users/nobody").status_code == 404
+
+
+def test_only_the_owner_can_review_a_game(client):
+    headers = sign_up(client)
+    game_id = finish_a_game(client, headers)
+    replay = client.get(f"/users/me/games/{game_id}", headers=headers).json()
+    assert replay["moves"][0]["point"] == [4, 4]
+    assert replay["black"] == "alice"
+    assert client.get(f"/users/me/games/{game_id}").status_code == 401
+    other = sign_up(client, "bob")
+    assert client.get(f"/users/me/games/{game_id}", headers=other).status_code == 404
+
+
+def test_search_finds_names_by_their_start_and_wildcards_are_plain_text(client):
+    for name in ("amy", "amber", "bob", "a_z"):
+        sign_up(client, name)
+    assert client.get("/users", params={"q": "AM"}).json() == ["amber", "amy"]
+    assert client.get("/users", params={"q": "%"}).json() == []
+    assert client.get("/users", params={"q": "a_"}).json() == ["a_z"]
+    assert client.get("/users").json() == []
+
+
+def test_you_can_write_a_bio_only_when_logged_in(client):
+    headers = sign_up(client)
+    assert client.put("/users/me/bio", json={"bio": "  I play  Go "}, headers=headers).status_code == 204
+    assert client.get("/users/alice").json()["bio"] == "I play Go"
+    assert client.put("/users/me/bio", json={"bio": "x"}).status_code == 401
+    assert client.put("/users/me/bio", json={"bio": "x" * 161}, headers=headers).status_code == 422

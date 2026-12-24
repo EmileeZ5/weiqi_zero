@@ -1,5 +1,7 @@
 // Talks to the FastAPI server in weiqi_zero/server/app.py.
+import { getSettings } from './settings.js'
 import { getToken } from './session.js'
+import { t } from './i18n.js'
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
@@ -13,7 +15,7 @@ async function request(path, options = {}, seatToken = null) {
   try {
     response = await fetch(BASE + path, { ...options, headers })
   } catch {
-    throw new Error('Could not reach the server. Is it running?')
+    throw new Error(t('Could not reach the server. Is it running?'))
   }
   if (!response.ok) {
     let detail = response.statusText
@@ -24,7 +26,7 @@ async function request(path, options = {}, seatToken = null) {
     } catch {
       // keep the status text
     }
-    const error = new Error(detail)
+    const error = new Error(t(detail))
     error.status = response.status
     throw error
   }
@@ -39,7 +41,11 @@ const post = (path, body, seatToken = null) =>
   )
 
 // mode is 'ai' (default), 'local' (two people, one screen) or 'online' (invite a friend)
-export const createGame = (size, color, mode = 'ai') => post('/games', { size, color, mode })
+export const createGame = (size, color, mode = 'ai') =>
+  post('/games', { size, color, mode, scoring: getSettings().scoring })
+
+export const resignGame = (id, seatToken = null) =>
+  request(`/games/${id}/resign`, { method: 'POST' }, seatToken)
 
 export const getGame = (id, seatToken = null) => request(`/games/${id}`, {}, seatToken)
 
@@ -55,3 +61,34 @@ export const login = (username, password) => post('/auth/login', { username, pas
 export const logout = () => post('/auth/logout')
 export const getMe = () => request('/auth/me')
 export const getLeaderboard = (size) => request(`/leaderboard?size=${size}`)
+
+// Account security
+export const changePassword = (current_password, new_password) =>
+  request('/auth/password', {
+    method: 'PUT',
+    body: JSON.stringify({ current_password, new_password }),
+  })
+export const getSessions = () => request('/auth/sessions')
+export const endOtherSessions = () => post('/auth/sessions/end-others')
+export const deleteAccount = (password) => post('/auth/account/delete', { password })
+export const getMyGames = () => request('/users/me/games')
+
+// Players
+export const changeBio = (bio) => request('/users/me/bio', { method: 'PUT', body: JSON.stringify({ bio }) })
+
+export const findPlayers = (start) => request(`/users?q=${encodeURIComponent(start)}`)
+
+export const getProfile = (username) => request(`/users/${encodeURIComponent(username)}`)
+
+export const getMyReplay = (id) => request(`/users/me/games/${encodeURIComponent(id)}`)
+
+// Home screen
+export const getNews = () => request('/news')
+
+// Game records and puzzles
+export const getRecords = () => request('/records')
+export const getRecord = (id) => request(`/records/${encodeURIComponent(id)}`)
+export const replayRecord = (sgf) => post('/records/replay', { sgf })
+export const getPuzzles = () => request('/puzzles')
+export const tryPuzzle = (id, moves) => post(`/puzzles/${id}/try`, { moves })
+export const getPuzzleHint = (id, moves) => post(`/puzzles/${id}/hint`, { moves })

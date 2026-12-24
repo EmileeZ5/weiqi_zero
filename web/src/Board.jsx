@@ -1,19 +1,29 @@
 import { useState } from 'react'
 import { columnLabel, starPoints } from './board.js'
 import { useStoneEffects } from './useStoneEffects.js'
+import { t } from './i18n.js'
 
 const CELL = 40
 
 // Draws the grid, stones and click targets as one SVG.
 // `ghost` is the colour of the preview stone shown under the mouse (or null).
 // `pending` is the stone the player just placed while the AI thinks.
-export default function Board({ game, onPlay, disabled, pending, ghost }) {
+export default function Board({ game, onPlay, disabled, pending, ghost, marked, crop, territory }) {
   const { size, board } = game
   const lastMove = game.last_move ?? game.ai_move
   const [hover, setHover] = useState(null)
   const pos = (i) => (i + 1) * CELL
   const span = (size + 1) * CELL
   const indices = [...Array(size).keys()]
+  // Show only part of the board. An edge of the real board keeps its labels.
+  let viewBox = `0 0 ${span} ${span}`
+  if (crop) {
+    const start = (first) => (first === 0 ? 0 : pos(first) - CELL / 2)
+    const end = (last) => (last === size - 1 ? span : pos(last) + CELL / 2)
+    const x = start(crop.left)
+    const y = start(crop.top)
+    viewBox = `${x} ${y} ${end(crop.left + crop.span - 1) - x} ${end(crop.top + crop.span - 1) - y}`
+  }
   const pendingFill = ghost === 'white' ? 'url(#stone-white-fill)' : 'url(#stone-black-fill)'
   // The board as the player sees it, including a stone still waiting for the server.
   const shown = pending
@@ -26,7 +36,7 @@ export default function Board({ game, onPlay, disabled, pending, ghost }) {
   const { fresh, captured } = useStoneEffects(shown)
 
   return (
-    <svg className="board" viewBox={`0 0 ${span} ${span}`} role="group" aria-label="Go board">
+    <svg className="board" viewBox={viewBox} role="group" aria-label={t('Go board')}>
       <defs>
         <radialGradient id="stone-black-fill" cx="35%" cy="30%" r="75%">
           <stop offset="0%" stopColor="#5a5a5a" />
@@ -85,12 +95,6 @@ export default function Board({ game, onPlay, disabled, pending, ghost }) {
         />
       )}
 
-      {[...fresh].map((point) => {
-        const [r, c] = point.split(',').map(Number)
-        return shown[r]?.[c] ? (
-          <circle key={`ripple-${point}`} cx={pos(c)} cy={pos(r)} r={CELL * 0.47} className="ripple" />
-        ) : null
-      })}
       {captured.map(({ row, col, value }) => (
         <circle
           key={`captured-${row}-${col}`}
@@ -100,6 +104,30 @@ export default function Board({ game, onPlay, disabled, pending, ghost }) {
           className={`dissolving ${value === 1 ? 'stone-black' : 'stone-white'}`}
         />
       ))}
+
+      {/* Who surrounds each empty point, sweeping across the board. */}
+      {territory?.flatMap((row, r) =>
+        row.map((owner, c) =>
+          owner === 0 ? null : (
+            <rect
+              key={`area-${r}-${c}`}
+              data-testid="territory"
+              className={owner === 1 ? 'area-black' : 'area-white'}
+              style={{ animationDelay: `${(r + c) * 0.05}s` }}
+              x={pos(c) - CELL * 0.17}
+              y={pos(r) - CELL * 0.17}
+              width={CELL * 0.34}
+              height={CELL * 0.34}
+              rx={3}
+              pointerEvents="none"
+            />
+          ),
+        ),
+      )}
+
+      {marked && board[marked[0]][marked[1]] !== 0 && (
+        <circle className="marked" cx={pos(marked[1])} cy={pos(marked[0])} r={CELL * 0.24} />
+      )}
 
       {!disabled && ghost && hover && board[hover[0]][hover[1]] === 0 && (
         <circle

@@ -16,6 +16,20 @@ vi.mock('./api.js', () => ({
   logout: vi.fn(),
   getMe: vi.fn(),
   getLeaderboard: vi.fn(),
+  getProfile: vi.fn(),
+  changeBio: vi.fn(),
+  findPlayers: vi.fn(),
+  resignGame: vi.fn(),
+  getMyReplay: vi.fn(),
+  getPuzzles: vi.fn(),
+  getNews: vi.fn(),
+  getRecords: vi.fn(),
+  getRecord: vi.fn(),
+  changePassword: vi.fn(),
+  getSessions: vi.fn(),
+  endOtherSessions: vi.fn(),
+  deleteAccount: vi.fn(),
+  getMyGames: vi.fn(),
 }))
 
 function makeGame(size = 9, overrides = {}) {
@@ -40,9 +54,19 @@ function makeGame(size = 9, overrides = {}) {
   }
 }
 
-const card = (name) => screen.getByRole('region', { name })
-const startAi = () =>
-  userEvent.click(within(card(/play the computer/i)).getByRole('button', { name: /start game/i }))
+// Pick a way to play on the home screen, then work inside the panel that opens.
+const choose = (name) => userEvent.click(screen.getByRole('button', { name }))
+const panel = () => within(screen.getByRole('region', { name: /new game/i }))
+const atHome = () => screen.getByRole('button', { name: /play the computer/i })
+const startAi = async () => {
+  await choose(/play the computer/i)
+  await userEvent.click(panel().getByRole('button', { name: /start game/i }))
+}
+
+const showsProfile = () => {
+  api.getProfile.mockResolvedValue({ username: 'alice', joined: '2026-01-05', played: 0, wins: 0, sizes: [], form: [], bio: '' })
+  api.getMyGames.mockResolvedValue([])
+}
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -54,9 +78,9 @@ beforeEach(() => {
 
 test('the home screen offers three ways to play', () => {
   render(<App />)
-  expect(card(/two players, one computer/i)).toBeTruthy()
-  expect(card(/play a friend online/i)).toBeTruthy()
-  expect(card(/play the computer/i)).toBeTruthy()
+  for (const name of [/two players, one computer/i, /play a friend online/i, /play the computer/i]) {
+    expect(screen.getByRole('button', { name })).toBeTruthy()
+  }
 })
 
 // ------------------------------------------------------- against the AI
@@ -64,7 +88,8 @@ test('the home screen offers three ways to play', () => {
 test('starting a game against the computer asks for the chosen size and colour', async () => {
   api.createGame.mockResolvedValue(makeGame(13))
   render(<App />)
-  const ai = within(card(/play the computer/i))
+  await choose(/play the computer/i)
+  const ai = panel()
   await userEvent.click(ai.getByRole('radio', { name: /13/ }))
   await userEvent.click(ai.getByRole('button', { name: /start game/i }))
   expect(api.createGame).toHaveBeenCalledWith(13, 'black', 'ai')
@@ -122,7 +147,7 @@ test('leaving a game goes back to the home screen', async () => {
   render(<App />)
   await startAi()
   await userEvent.click(await screen.findByRole('button', { name: /leave game/i }))
-  expect(card(/play the computer/i)).toBeTruthy()
+  expect(atHome()).toBeTruthy()
   expect(window.location.search).toBe('')
 })
 
@@ -137,8 +162,9 @@ test('two players on one computer: both colours play from the same board', async
   api.playMove.mockResolvedValue(afterBlack)
 
   render(<App />)
+  await choose(/two players, one computer/i)
   await userEvent.click(
-    within(card(/two players, one computer/i)).getByRole('button', { name: /start local game/i }),
+    panel().getByRole('button', { name: /start local game/i }),
   )
   expect(api.createGame).toHaveBeenCalledWith(9, 'black', 'local')
   expect(await screen.findByText(/black to play/i)).toBeTruthy()
@@ -159,8 +185,9 @@ test('creating an online game shows an invite link and remembers your seat', asy
     makeGame(9, { mode: 'online', waiting: true, you: 'black' }),
   )
   render(<App pollMs={10_000} />)
+  await choose(/play a friend online/i)
   await userEvent.click(
-    within(card(/play a friend online/i)).getByRole('button', { name: /create invite link/i }),
+    panel().getByRole('button', { name: /create invite link/i }),
   )
   expect(api.createGame).toHaveBeenCalledWith(9, 'black', 'online')
   const link = await screen.findByLabelText(/invite link/i)
@@ -254,7 +281,7 @@ test('a bad invite link shows the error on the home screen', async () => {
   window.history.replaceState(null, '', '/?game=nope')
   render(<App />)
   expect((await screen.findByRole('alert')).textContent).toMatch(/no such game/)
-  expect(card(/play the computer/i)).toBeTruthy()
+  expect(atHome()).toBeTruthy()
   expect(window.location.search).toBe('')
 })
 
@@ -276,7 +303,7 @@ const account = (overrides = {}) => ({
 async function logIn(name = 'alice', password = 'long enough pw') {
   await userEvent.click(screen.getByRole('button', { name: /log in \/ register/i }))
   await userEvent.type(screen.getByLabelText(/username/i), name)
-  await userEvent.type(screen.getByLabelText(/password/i), password)
+  await userEvent.type(screen.getByLabelText('Password'), password)
   await userEvent.click(screen.getByRole('button', { name: /^log in$/i }))
 }
 
@@ -291,7 +318,7 @@ test('logging in shows the name and rating and keeps the token', async () => {
   await logIn()
   expect(api.login).toHaveBeenCalledWith('alice', 'long enough pw')
   expect(await screen.findByText(/alice/)).toBeTruthy()
-  expect(screen.getByText(/rating 1200/i)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'View profile' })).toBeTruthy()
   expect(getToken()).toBe('tok123')
 })
 
@@ -305,14 +332,17 @@ test('a failed login shows the error and stays logged out', async () => {
 
 test('registering calls the register endpoint', async () => {
   api.register.mockResolvedValue({ ...account({ username: 'newbie' }), token: 'tok9' })
+  showsProfile()
   render(<App />)
   await userEvent.click(screen.getByRole('button', { name: /log in \/ register/i }))
   await userEvent.click(screen.getByRole('button', { name: /create an account/i }))
   await userEvent.type(screen.getByLabelText(/username/i), 'newbie')
-  await userEvent.type(screen.getByLabelText(/password/i), 'long enough pw')
+  await userEvent.type(screen.getByLabelText('Password'), 'long enough pw')
+  await userEvent.type(screen.getByLabelText('Repeat password'), 'long enough pw')
   await userEvent.click(screen.getByRole('button', { name: /^register$/i }))
   expect(api.register).toHaveBeenCalledWith('newbie', 'long enough pw')
-  expect(await screen.findByText(/newbie/)).toBeTruthy()
+  // a new account lands on its own profile
+  await waitFor(() => expect(api.getProfile).toHaveBeenCalledWith('newbie'))
 })
 
 test('a saved token logs you in when the page loads', async () => {
@@ -344,47 +374,125 @@ test('logging out forgets the token and returns to guest', async () => {
   setToken('saved')
   api.getMe.mockResolvedValue(account())
   api.logout.mockResolvedValue(null)
+  showsProfile()
   render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'View profile' }))
   await userEvent.click(await screen.findByRole('button', { name: /log out/i }))
   expect(api.logout).toHaveBeenCalled()
   expect(getToken()).toBeNull()
   expect(await screen.findByRole('button', { name: /log in \/ register/i })).toBeTruthy()
 })
 
-test('a finished rated game shows the rating change and refreshes the rating', async () => {
-  setToken('saved')
-  api.getMe.mockResolvedValueOnce(account())
-  api.createGame.mockResolvedValue(
-    makeGame(9, { over: true, winner: 'black', rated: true, rating_change: 7.7 }),
-  )
-  api.getMe.mockResolvedValue(account({ ratings: { 9: 1208, 13: 1200, 19: 1200 } }))
+test('ranked play is shown as coming soon, and search finds players', async () => {
+  api.findPlayers.mockResolvedValue(['zed'])
+  api.getProfile.mockResolvedValue({
+    username: 'zed', joined: '2026-01-05', played: 3, wins: 2, sizes: [{ size: 9, played: 3, wins: 2 }],
+  })
   render(<App />)
-  await screen.findByText(/alice/)
-  await userEvent.click(within(card(/play the computer/i)).getByRole('button', { name: /start game/i }))
-  expect(await screen.findByText(/\+7\.7/)).toBeTruthy()
-  expect(await screen.findByText(/rating 1208/i)).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: /ranked/i }))
+  expect(screen.getByText('Coming soon')).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Search' }))
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Username' }), 'ze')
+  await userEvent.click(await screen.findByRole('button', { name: 'zed' }))
+  expect(await screen.findByRole('heading', { name: 'zed' })).toBeTruthy()
+  expect(screen.getByText('2 won of 3')).toBeTruthy()
+  expect(api.getProfile).toHaveBeenCalledWith('zed')
 })
 
-test('a finished guest game suggests logging in', async () => {
-  api.createGame.mockResolvedValue(makeGame(9, { over: true, winner: 'white' }))
+test('settings are remembered and applied to the page', async () => {
   render(<App />)
-  await userEvent.click(within(card(/play the computer/i)).getByRole('button', { name: /start game/i }))
-  expect(await screen.findByText(/log in to get a rating/i)).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  await userEvent.click(screen.getByRole('switch', { name: 'Board coordinates' }))
+  expect(document.documentElement.dataset.coordinates).toBe('off')
+  expect(window.localStorage.getItem('weiqi_settings')).toContain('"coordinates":false')
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-test('the leaderboard lists players and reloads for another size', async () => {
-  api.getLeaderboard.mockResolvedValue([
-    { rank: 1, username: 'zed', rating: 1300, games: 5 },
-    { rank: 2, username: 'amy', rating: 1250, games: 3 },
+test('the stone switch turns dark mode on and remembers it', async () => {
+  render(<App />)
+  const theme = screen.getByRole('switch', { name: 'Dark mode' })
+  await userEvent.click(theme)
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(window.localStorage.getItem('weiqi_settings')).toContain('"theme":"dark"')
+  await userEvent.click(theme)
+  expect(document.documentElement.dataset.theme).toBe('light')
+})
+
+test('the account page changes the password and can delete the account', async () => {
+  setToken('tok')
+  api.getMe.mockResolvedValue(account())
+  api.getSessions.mockResolvedValue([{ signed_in_at: '2026-12-01T10:00:00Z', current: true }])
+  api.getMyGames.mockResolvedValue([])
+  api.changePassword.mockResolvedValue(null)
+  api.deleteAccount.mockResolvedValue(null)
+  showsProfile()
+  render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'View profile' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Account and security' }))
+
+  await userEvent.type(screen.getByLabelText('Current password'), 'old password!')
+  await userEvent.type(screen.getByLabelText('New password'), 'new password!')
+  await userEvent.type(screen.getByLabelText('Repeat new password'), 'new password!')
+  await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+  expect(api.changePassword).toHaveBeenCalledWith('old password!', 'new password!')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Delete account…' }))
+  await userEvent.type(screen.getByLabelText('Enter your password to confirm'), 'new password!')
+  await userEvent.click(screen.getByRole('button', { name: 'Delete for good' }))
+  expect(api.deleteAccount).toHaveBeenCalledWith('new password!')
+  expect(getToken()).toBeNull()
+  expect(screen.getByRole('button', { name: /log in \/ register/i })).toBeTruthy()
+})
+
+test('the Play screen starts a game from its panel', async () => {
+  api.createGame.mockResolvedValue(makeGame(9, { mode: 'local', human: 'both', you: 'both' }))
+  render(<App />)
+  await userEvent.click(screen.getByRole('button', { name: 'Play' }))
+  await userEvent.click(screen.getByRole('tab', { name: /one computer/i }))
+  await userEvent.click(screen.getByRole('button', { name: /start local game/i }))
+  expect(api.createGame).toHaveBeenCalledWith(9, 'black', 'local')
+})
+
+test('a theme picked in Settings keeps its colours in light and dark', async () => {
+  render(<App />)
+  await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  await userEvent.click(screen.getByRole('radio', { name: 'Cherry blossom' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+  const { dataset } = document.documentElement
+  const theme = screen.getByRole('switch', { name: 'Dark mode' })
+  expect([dataset.palette, dataset.theme]).toEqual(['blossom', 'light'])
+  await userEvent.click(theme)
+  expect([dataset.palette, dataset.theme]).toEqual(['blossom', 'dark'])
+})
+
+test('sound is changed in Settings, not from the side menu', () => {
+  render(<App />)
+  expect(screen.queryByRole('button', { name: /mute/i })).toBeNull()
+})
+
+test('the home screen lists news headlines that open on their own sites', async () => {
+  api.getNews.mockResolvedValue([
+    { title: 'Cup final', link: 'https://example.org/cup', source: 'EGF', date: '2026-12-01' },
   ])
   render(<App />)
-  await userEvent.click(screen.getByRole('button', { name: /leaderboard/i }))
-  expect(await screen.findByText('zed')).toBeTruthy()
-  expect(screen.getByText('1250')).toBeTruthy()
-  expect(api.getLeaderboard).toHaveBeenCalledWith(9)
+  const link = await screen.findByRole('link', { name: 'Cup final' })
+  expect(link.getAttribute('target')).toBe('_blank')
+})
 
-  api.getLeaderboard.mockResolvedValue([])
-  await userEvent.selectOptions(screen.getByLabelText(/board size/i), '13')
-  expect(api.getLeaderboard).toHaveBeenCalledWith(13)
-  expect(await screen.findByText(/no rated games yet/i)).toBeTruthy()
+test('an unfinished game can be resumed after leaving, and the score shown', async () => {
+  const side = { stones: 0, territory: 0, captures: 0, total: 0 }
+  const game = makeGame(9, {
+    detail: { black: side, white: side }, komi: 7.5, scoring: 'chinese',
+    territory: Array.from({ length: 9 }, () => Array(9).fill(0)),
+  })
+  api.createGame.mockResolvedValue(game)
+  api.getGame.mockResolvedValue(game)
+  render(<App />)
+  await startAi()
+  await userEvent.click(await screen.findByRole('button', { name: 'Show score' }))
+  expect(screen.getByText('Komi')).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Leave game' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Resume game' }))
+  expect(await screen.findByRole('button', { name: 'Resign' })).toBeTruthy()
 })
