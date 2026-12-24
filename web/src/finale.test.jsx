@@ -11,7 +11,7 @@ const live = {
   detail: { black: side(3), white: side(2) }, score: { black: 3, white: 2 },
 }
 const ended = { ...live, over: true, winner: 'white' }
-const page = (game) => <GamePage game={game} onLeave={() => {}} />
+const page = (game) => <GamePage game={game} />
 
 beforeEach(() => {
   window.localStorage.clear()

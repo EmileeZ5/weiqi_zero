@@ -25,7 +25,8 @@ export function toSgf(replay) {
 // The game on the board right now, in the shape of a replay.
 export function gameToReplay(game, today = new Date()) {
   let result = ''
-  if (game.over && game.winner) {
+  if (game.over && game.drawn) result = 'Draw'
+  else if (game.over && game.winner) {
     const by = game.resigned
       ? game.timed_out ? 'T' : 'R'
       : Math.abs(game.detail.black.total - game.detail.white.total - game.komi)

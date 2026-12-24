@@ -49,6 +49,7 @@ export function canPlay(game) {
 export function statusText(game, busy) {
   const seat = seatOf(game)
   const name = (colour) => t(capitalise(colour))
+  if (game.over && game.drawn) return t('Game over. The players agreed a draw.')
   if (game.over && game.resigned) {
     if (game.timed_out) {
       return t('{colour} ran out of time. {winner} wins.', { colour: name(game.resigned), winner: name(game.winner) })

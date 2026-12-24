@@ -5,6 +5,12 @@ from fastapi.testclient import TestClient
 
 from weiqi_zero.engine.board import PASS
 from weiqi_zero.server.app import create_app
+from weiqi_zero.server.security import Limits
+
+
+class OpenDoors(Limits):
+    def wait(self, rule, client):
+        return 0
 
 
 @pytest.fixture
@@ -75,3 +81,10 @@ def test_the_most_active_players_are_those_who_finished_the_most_games(client):
     listed = client.get("/players/active").json()
     assert [(p["username"], p["played"]) for p in listed] == [("busy", 2), ("once", 1)]
     assert set(listed[0]) == {"username", "played", "wins"}
+
+
+def test_the_active_list_holds_at_most_fifty_players():
+    client = TestClient(create_app(ai=lambda board: PASS, limits=OpenDoors()))
+    for n in range(52):
+        finish_a_game(client, sign_up(client, f"player{n:02}"))
+    assert len(client.get("/players/active").json()) == 50

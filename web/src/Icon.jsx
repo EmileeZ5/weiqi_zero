@@ -15,6 +15,8 @@ const PATHS = {
   muted: <path d="M4 9.500v5h3.500L12 19V5L7.500 9.500H4Zm12 0 5 5m0-5-5 5" />,
   home: <path d="M4 11.500 12 4.500l8 7M6 10v10h4.500v-5.500h3V20H18V10" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
+  resign: <path d="M6 21V4m0 1h11l-2.500 4 2.500 4H6" />,
+  draw: <><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none" /></>,
   user: <><circle cx="12" cy="8.500" r="3.500" /><path d="M5 20c.8-3.700 3.600-5.500 7-5.500s6.200 1.800 7 5.500" /></>,
 }
 

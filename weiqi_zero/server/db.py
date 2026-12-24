@@ -85,6 +85,7 @@ class GameRecord(Base):
     rating_delta: Mapped[float | None]
     scoring: Mapped[str] = mapped_column(String(8), default="chinese")
     resigned: Mapped[str | None] = mapped_column(String(5))  # who gave up, if anyone
+    drawn: Mapped[bool] = mapped_column(default=False)
     komi: Mapped[float | None]  # None: the usual komi for the counting rules
     score_check: Mapped[bool] = mapped_column(default=True)  # may the score be seen mid-game?
     level: Mapped[str] = mapped_column(String(6), default="medium")  # the computer's strength
@@ -115,6 +116,7 @@ _NEW_COLUMNS = {
         "white_left": "FLOAT",
         "turn_since": "FLOAT",
         "timed_out": "BOOLEAN NOT NULL DEFAULT 0",
+        "drawn": "BOOLEAN NOT NULL DEFAULT 0",
     }
 }
 

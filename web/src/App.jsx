@@ -46,6 +46,7 @@ function sameGame(a, b) {
     a.to_play === b.to_play &&
     a.over === b.over &&
     a.resigned === b.resigned &&
+    a.draw_offer === b.draw_offer &&
     a.clock?.running === b.clock?.running &&
     a.waiting === b.waiting &&
     a.you === b.you &&
@@ -276,6 +277,12 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
     run(() => api.resignGame(game.id, getSeat(game.id)))
   }
 
+  function draw(accept = true) {
+    if (busy) return
+    const call = accept ? api.offerDraw : api.declineDraw
+    run(() => call(game.id, getSeat(game.id)))
+  }
+
   function pass() {
     if (busy) return
     run(() => api.playMove(game.id, { is_pass: true }, getSeat(game.id)))
@@ -292,6 +299,8 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
           setPuzzleId(null)
           setRecordId(null)
           setStartMode('local')
+          // Going home puts the game away; the home screen offers it back.
+          if (next === 'home') return leave()
           if (next === 'play' && game?.over) closeGame()
           setView(next)
         }}
@@ -385,10 +394,10 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             error={error}
             onPlay={play}
             onPass={pass}
-            onLeave={leave}
             onNewGame={playAnother}
             onJoin={join}
             onResign={resign}
+            onDraw={draw}
             onFlag={flag}
             username={user?.username}
             onProfile={() => openProfile(user?.username ?? null)}

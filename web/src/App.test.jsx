@@ -145,11 +145,11 @@ test('a finished game shows the result and disables the board', async () => {
   expect(screen.getByRole('button', { name: /new game/i })).toBeTruthy()
 })
 
-test('leaving a game goes back to the home screen', async () => {
+test('the logo leaves a game and goes back to the home screen', async () => {
   api.createGame.mockResolvedValue(makeGame())
   render(<App />)
   await startAi()
-  await userEvent.click(await screen.findByRole('button', { name: /leave game/i }))
+  await userEvent.click(await screen.findByRole('button', { name: 'weiqi_zero home' }))
   expect(atHome()).toBeTruthy()
   expect(window.location.search).toBe('')
 })
@@ -495,7 +495,7 @@ test('an unfinished game can be resumed after leaving, and the score shown', asy
   await startAi()
   await userEvent.click(await screen.findByRole('button', { name: 'Show score' }))
   expect(screen.getByText('Komi')).toBeTruthy()
-  await userEvent.click(screen.getByRole('button', { name: 'Leave game' }))
+  await userEvent.click(screen.getByRole('button', { name: 'weiqi_zero home' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Resume game' }))
   expect(await screen.findByRole('button', { name: 'Resign' })).toBeTruthy()
 })
@@ -515,7 +515,7 @@ test('an answer that arrives after you left the game does not pull you back into
   render(<App />)
   await startAi()
   await userEvent.click(await screen.findByLabelText('point 4,4'))
-  await userEvent.click(screen.getByRole('button', { name: 'Leave game' }))
+  await userEvent.click(screen.getByRole('button', { name: 'weiqi_zero home' }))
   await act(async () => answer(makeGame(9, { mode: 'local', you: 'both', human: 'both' })))
   expect(window.location.search).toBe('')
   expect(screen.getByRole('button', { name: 'Resume game' })).toBeTruthy()

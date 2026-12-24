@@ -256,20 +256,56 @@ const skyVertex = `
 `
 
 const skyFragment = `
-  uniform vec3 skyTop, horizon, sun;
-  uniform float time;
+  uniform vec3 skyTop, horizon, sun, stone, ink, mist, azurite;
+  uniform float time, lineart;
   varying vec3 direction;
   ${NOISE}
+
+  // A far mountain range painted onto the sky: a ragged top, fading into mist below.
+  vec3 range(vec3 behind, vec3 d, float base, float height, float grainy, float seed, float depth) {
+    float around = atan(d.x, -d.z);
+    float shape = fbm(vec2(around * grainy + seed, seed));
+    float top = base + pow(shape, 2.2) * height + (noise(vec2(around * 60.0, seed)) - 0.5) * 0.006;
+    float inside = smoothstep(top + 0.0015, top - 0.0015, d.y);
+    vec3 rock = mix(horizon, lineart > 0.5 ? stone : ink, depth);
+    // The higher part of each slope is darkest; its foot dissolves.
+    float foot = smoothstep(top - height * 0.75, -0.01, d.y);
+    return mix(behind, mix(rock, mist, foot * 0.75), inside);
+  }
+
+  // One small star in some of the cells of a grid laid over the sky.
+  float stars(vec3 d) {
+    vec2 at = vec2(atan(d.x, -d.z) * 90.0, d.y * 90.0);
+    vec2 cell = floor(at);
+    if (hash(cell) < 0.93) return 0.0;
+    vec2 spot = vec2(hash(cell + 3.1), hash(cell + 7.7)) * 0.6 + 0.2;
+    float point = 1.0 - smoothstep(0.03, 0.13, distance(fract(at), spot));
+    float twinkle = 0.7 + 0.3 * sin(time * (0.6 + hash(cell + 1.3)) + hash(cell) * 40.0);
+    return point * twinkle * (0.35 + 0.65 * hash(cell + 9.2));
+  }
+
   void main() {
     vec3 d = normalize(direction);
     vec3 colour = mix(horizon, skyTop, smoothstep(0.0, 0.42, d.y));
-    // Thin brushed cloud.
-    float cloud = fbm(vec2(d.x * 3.0 + time * 0.006, d.y * 16.0));
-    colour = mix(colour, horizon, smoothstep(0.55, 0.85, cloud) * 0.6);
     // A red sun by day, a pale moon by night.
-    float away = distance(d, normalize(vec3(0.43, 0.40, -0.81)));
-    colour = mix(colour, sun, 1.0 - smoothstep(0.022, 0.024, away));
-    colour += sun * exp(-away * 11.0) * 0.12;
+    vec3 toSun = normalize(vec3(0.27, 0.39, -0.88));
+    float away = distance(d, toSun);
+    float night = 1.0 - lineart;
+    colour = mix(colour, vec3(0.92, 0.95, 1.0), stars(d) * night * smoothstep(0.08, 0.3, d.y) * smoothstep(0.06, 0.2, away));
+    // Light spreading through the air, close to the disc and far from it.
+    colour += sun * (exp(-away * 11.0) * 0.12 + exp(-away * 3.0) * 0.07 * night);
+    // The moon has seas; the sun is one flat seal of colour.
+    float seas = fbm((d.xy - toSun.xy) * 120.0);
+    vec3 disc = sun * (1.0 - night * smoothstep(0.45, 0.7, seas) * 0.22);
+    colour = mix(colour, disc, 1.0 - smoothstep(0.026, 0.028, away));
+    // Thin brushed cloud, drifting across the disc.
+    float cloud = fbm(vec2(d.x * 3.0 + time * 0.006, d.y * 16.0));
+    colour = mix(colour, horizon, smoothstep(0.55, 0.85, cloud) * 0.55);
+    // Two ranges beyond the peaks, the farther one paler.
+    colour = range(colour, d, 0.07, 0.42, 3.2, 4.0, mix(0.55, 0.3, lineart));
+    colour = range(colour, d, 0.02, 0.28, 5.5, 11.0, mix(0.9, 0.55, lineart));
+    // A band of brighter air lying along the horizon.
+    colour = mix(colour, mist, exp(-abs(d.y) * 38.0) * 0.6);
     gl_FragColor = vec4(grain(colour), 1.0);
   }
 `
@@ -464,7 +500,7 @@ export function startLandscape(canvas, onReady) {
   let frame = 0
   const resize = () => {
     const [width, height] = [window.innerWidth, window.innerHeight]
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()

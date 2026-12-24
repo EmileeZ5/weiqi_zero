@@ -1719,3 +1719,11 @@ h1, h2, h3, .figures dd { letter-spacing: -0.022em; }
 .app main .card.resume button { min-height: 32px; padding: 4px 14px; }
 .app:has(.resume) { --resume: 54px; }
 .app main .play-panel .opponents button[aria-selected='true'] .mode-icon { background: none; }
+
+/* Draw and resign carry a small picture; an offered draw asks to be answered. */
+.app main .side .actions button:has(.icon) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.app main .side .actions .icon { width: 18px; height: 18px; flex: none; }
+.app main .side .draw-offer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.app main .side .draw-offer p { flex-basis: 100%; margin: 0; font-weight: 600; }
+.app main .side .draw-offer button { flex: 1; }
+.app main .dot.dot-draw { background: linear-gradient(90deg, #111 50%, #fff 50%); }

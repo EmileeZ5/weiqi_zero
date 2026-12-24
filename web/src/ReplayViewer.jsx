@@ -100,7 +100,8 @@ export default function ReplayViewer({ replay, onClose, closeLabel = 'Back to al
         <p className="hint">
           {t('Captured: Black {black}, White {white}', frame.captures)}
         </p>
-        <SaveGame replay={replay} linkId={replay.id} />
+        {/* One of your own games with no result yet is still being played. */}
+        {!(replay.id && !replay.result) && <SaveGame replay={replay} linkId={replay.id} />}
         <button className="link" onClick={onClose}>{t(closeLabel)}</button>
       </aside>
     </div>

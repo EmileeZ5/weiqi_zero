@@ -202,6 +202,8 @@ class GameState(BaseModel):
     timed_out: bool  # the game was lost on time
     moves: list[tuple[int, int] | None]  # every move so far, None for a pass
     resigned: str | None
+    drawn: bool
+    draw_offer: str | None  # who is offering a draw, if anyone
 
 
 class Register(BaseModel):
@@ -317,7 +319,14 @@ class Game:
     timed_out: bool = False
     timer: Callable[[], float] = time.time
     resigned: str | None = None
+    drawn: bool = False
+    draw_offer: int | None = None  # the colour offering; forgotten if the server restarts
     lock: threading.Lock = field(default_factory=threading.Lock)
+
+    @property
+    def over(self) -> bool:
+        """Two passes, a resignation or an agreed draw."""
+        return self.board.is_over() or self.resigned is not None or self.drawn
 
 
 def time_left(game: Game, color: int) -> float:
@@ -361,6 +370,8 @@ def _result(record: GameRecord) -> str:
     """The short form game records use: "W+R" is White by resignation."""
     if not record.winner:
         return ""
+    if record.drawn:
+        return "Draw"
     if record.resigned:
         how = "T" if record.timed_out else "R"
     else:
@@ -432,12 +443,14 @@ def _state(
 ) -> GameState:
     """`viewer` is the colour of whoever is asking, if they hold a seat."""
     board = game.board
-    over = board.is_over() or game.resigned is not None
+    over = game.over
     # Hidden here, on the server, so the page never receives what it may not show.
     hidden = not over and not game.score_check
     tally = count(board, game.moves, game.scoring, game.komi, estimate=not over)
     winner = None
-    if game.resigned is not None:
+    if game.drawn:
+        winner = "draw"
+    elif game.resigned is not None:
         winner = "white" if game.resigned == "black" else "black"
     elif over:
         winner = _NAMES[tally.winner()]
@@ -470,6 +483,8 @@ def _state(
         timed_out=game.timed_out,
         moves=[None if m is None else (m[0], m[1]) for m in game.moves],
         resigned=game.resigned,
+        drawn=game.drawn,
+        draw_offer=None if game.draw_offer is None else _NAMES[game.draw_offer],
     )
 
 
@@ -682,6 +697,7 @@ def create_app(
                 timed_out=record.timed_out,
                 timer=timer,
                 resigned=record.resigned,
+                drawn=record.drawn,
                 black_seat=record.black_seat,
                 white_seat=record.white_seat,
                 moves=list(record.moves),
@@ -706,7 +722,7 @@ def create_app(
 
     def tick(db: Session, game_id: str, game: Game) -> None:
         """End the game if the player to move has run out of time. Holds the lock."""
-        if game.turn_since is None or game.resigned or game.board.is_over():
+        if game.turn_since is None or game.over:
             return
         color = game.board.to_play
         if time_left(game, color) > 0:
@@ -757,14 +773,17 @@ def create_app(
             record.black_left, record.white_left = game.left[BLACK], game.left[WHITE]
             record.turn_since = game.turn_since
             record.timed_out = game.timed_out
-        if (game.board.is_over() or game.resigned) and not record.over:
+        if game.over and not record.over:
             record.over = True
             record.resigned = game.resigned
-            if game.resigned:
+            record.drawn = game.drawn
+            if game.drawn:
+                winner = None
+            elif game.resigned:
                 winner = WHITE if game.resigned == "black" else BLACK
             else:
                 winner = count(game.board, game.moves, game.scoring, game.komi).winner()
-            record.winner = _NAMES[winner]
+            record.winner = "draw" if winner is None else _NAMES[winner]
             record.finished_at = utcnow()
             if record.user_id is not None:
                 rating = (
@@ -808,7 +827,7 @@ def create_app(
         game is shared. It holds the moves, not the players' names.
         """
         game = load_game(db, game_id)
-        if not (game.board.is_over() or game.resigned):
+        if not game.over:
             raise HTTPException(status_code=409, detail="the game is not over")
         return game_view(db.get(GameRecord, game_id), None)
 
@@ -1082,7 +1101,7 @@ def create_app(
 
     @app.get("/players/active", response_model=list[ActivePlayer])
     def active_players(db: Session = Depends(get_db)) -> list[ActivePlayer]:
-        """The ten players with the most finished games against the computer."""
+        """The fifty players with the most finished games against the computer."""
         finished = (
             db.query(User.username, GameRecord.human, GameRecord.winner)
             .join(GameRecord, GameRecord.user_id == User.id)
@@ -1094,7 +1113,7 @@ def create_app(
         for name, human, winner in finished:
             played[name] = played.get(name, 0) + 1
             wins[name] = wins.get(name, 0) + (winner == _NAMES[human])
-        busiest = sorted(played, key=lambda name: (-played[name], name))[:10]
+        busiest = sorted(played, key=lambda name: (-played[name], name))[:50]
         return [ActivePlayer(username=n, played=played[n], wins=wins[n]) for n in busiest]
 
     @app.get("/users/{username}", response_model=Profile)
@@ -1264,7 +1283,7 @@ def create_app(
             tick(db, game_id, game)
             if game.timed_out:
                 return _state(game_id, game, viewer=viewer)  # the move came too late
-            if board.is_over() or game.resigned:
+            if game.over:
                 raise HTTPException(status_code=409, detail="the game is over")
             if _waiting(game):
                 raise HTTPException(status_code=409, detail="waiting for your friend to join")
@@ -1280,6 +1299,8 @@ def create_app(
             except ValueError as error:
                 raise HTTPException(status_code=400, detail=str(error)) from error
             game.moves.append(None if request.is_pass else [request.row, request.col])
+            if game.draw_offer not in (None, color):
+                game.draw_offer = None  # playing on turns the offer down
             press_clock(game, color)
             try:
                 ai_move = apply_ai_turn(game)
@@ -1288,7 +1309,7 @@ def create_app(
                 raise
             if game.left is not None:
                 # The computer's thinking costs nobody time.
-                game.turn_since = None if board.is_over() else game.timer()
+                game.turn_since = None if game.over else game.timer()
             save(db, game_id, game)
             return _state(game_id, game, ai_move, viewer=viewer)
 
@@ -1306,7 +1327,7 @@ def create_app(
             viewer = _seat_color(game, x_seat_token)
             if game.mode == "online" and viewer is None:
                 raise HTTPException(status_code=403, detail="you are not a player in this game")
-            if game.board.is_over() or game.resigned:
+            if game.over:
                 raise HTTPException(status_code=409, detail="the game is over")
             if _waiting(game):
                 raise HTTPException(status_code=409, detail="waiting for your friend to join")
@@ -1319,6 +1340,56 @@ def create_app(
                 game.resigned = _NAMES[loser]
                 game.turn_since = None
             save(db, game_id, game)
+            return _state(game_id, game, viewer=viewer)
+
+    def drawer(game: Game, token: str | None) -> int | None:
+        """Who is talking about a draw (None on a shared screen: both of them)."""
+        if game.mode == "ai":
+            raise HTTPException(status_code=409, detail="the computer does not agree draws")
+        viewer = _seat_color(game, token)
+        if game.mode == "online" and viewer is None:
+            raise HTTPException(status_code=403, detail="you are not a player in this game")
+        if game.over:
+            raise HTTPException(status_code=409, detail="the game is over")
+        if _waiting(game):
+            raise HTTPException(status_code=409, detail="waiting for your friend to join")
+        return viewer
+
+    @app.post("/games/{game_id}/draw", response_model=GameState)
+    def offer_draw(
+        game_id: str,
+        user: User | None = Depends(current_user),
+        x_seat_token: str | None = Header(default=None),
+        db: Session = Depends(get_db),
+    ) -> GameState:
+        """Offer a draw, or accept the other player's offer. On a shared screen
+        both players are there, so it ends the game.
+        """
+        game = load_game(db, game_id)
+        authorize(game, user)
+        with game.lock:
+            viewer = drawer(game, x_seat_token)
+            tick(db, game_id, game)
+            if not game.timed_out:
+                if game.mode == "online" and game.draw_offer in (None, viewer):
+                    game.draw_offer = viewer
+                else:
+                    game.drawn, game.draw_offer, game.turn_since = True, None, None
+                    save(db, game_id, game)
+            return _state(game_id, game, viewer=viewer)
+
+    @app.post("/games/{game_id}/draw/decline", response_model=GameState)
+    def decline_draw(
+        game_id: str,
+        user: User | None = Depends(current_user),
+        x_seat_token: str | None = Header(default=None),
+        db: Session = Depends(get_db),
+    ) -> GameState:
+        game = load_game(db, game_id)
+        authorize(game, user)
+        with game.lock:
+            viewer = drawer(game, x_seat_token)
+            game.draw_offer = None
             return _state(game_id, game, viewer=viewer)
 
     return app

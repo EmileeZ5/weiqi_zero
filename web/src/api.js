@@ -51,6 +51,12 @@ export const createGame = (size, color, mode = 'ai', rules = {}) =>
 export const resignGame = (id, seatToken = null) =>
   request(`/games/${id}/resign`, { method: 'POST' }, seatToken)
 
+export const offerDraw = (id, seatToken = null) =>
+  request(`/games/${id}/draw`, { method: 'POST' }, seatToken)
+
+export const declineDraw = (id, seatToken = null) =>
+  request(`/games/${id}/draw/decline`, { method: 'POST' }, seatToken)
+
 export const getGame = (id, seatToken = null) => request(`/games/${id}`, {}, seatToken)
 
 // An invite link does this: take the free seat. The reply holds your seat_token.

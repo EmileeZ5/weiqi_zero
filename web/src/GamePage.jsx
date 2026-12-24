@@ -3,6 +3,7 @@ import Board from './Board.jsx'
 import Clock from './Clock.jsx'
 import Count from './Count.jsx'
 import Finale from './Finale.jsx'
+import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
 import SaveGame from './SaveGame.jsx'
 import { canPlay, capitalise, columnLabel, inviteUrl, seatOf, statusText } from './board.js'
@@ -146,10 +147,10 @@ function RulesLine({ game }) {
 }
 
 // Shows a game: the board between the two players, and the controls beside it.
-export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onNewGame, onJoin, onResign, onReview, onFlag, onProfile, username }) {
+export default function GamePage({ game, busy, pending, error, onPlay, onPass, onNewGame, onJoin, onResign, onDraw, onReview, onFlag, onProfile, username }) {
   const [showScore, setShowScore] = useState(false)
   const [viewing, setViewing] = useState(null) // an earlier move, or null for the live board
-  const counted = Boolean(game.detail) && !game.resigned
+  const counted = Boolean(game.detail) && !game.resigned && !game.drawn
   const finished = game.over && counted
   const seat = seatOf(game)
   const joinOffer = game.mode === 'online' && game.you === null && game.waiting
@@ -181,6 +182,12 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
   const top = bottom === 'black' ? 'white' : 'black'
   const bar = (colour) => <PlayerBar colour={colour} game={game} username={username} captured={captured[colour]} busy={busy} onFlag={onFlag} onProfile={onProfile} />
   const playing = !game.over && !joinOffer && seat !== null && !game.waiting
+  // A draw is agreed between two people; the computer does not take one.
+  const offered = game.draw_offer && game.draw_offer !== seat // your friend is asking
+  const askDraw = () => {
+    if (game.mode === 'local' && !window.confirm(t('Do both players agree to a draw?'))) return
+    onDraw()
+  }
 
   return (
     <div className="game-layout playing">
@@ -239,16 +246,31 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
 
         {error && <p role="alert" className="error">{error}</p>}
 
+        {playing && offered && (
+          <div className="draw-offer" role="status">
+            <p>{t('Your friend offers a draw.')}</p>
+            <button onClick={() => onDraw()} disabled={busy}>{t('Accept')}</button>
+            <button className="secondary" onClick={() => onDraw(false)} disabled={busy}>{t('Decline')}</button>
+          </div>
+        )}
+
         {/* The one or two things you are most likely to do next. */}
         <div className="actions">
           {playing && (
             <>
               <button onClick={onPass} disabled={!playable} title={t('Two passes in a row end the game.')}>{t('Pass')}</button>
+              {game.mode !== 'ai' && !offered && (
+                <button className="secondary" disabled={busy || game.draw_offer === seat} onClick={askDraw}>
+                  <Icon name="draw" />
+                  {t(game.draw_offer === seat ? 'Draw offered' : 'Draw')}
+                </button>
+              )}
               <button
                 className="secondary danger"
                 disabled={busy}
                 onClick={() => window.confirm(t('Resign this game?')) && onResign()}
               >
+                <Icon name="resign" />
                 {t('Resign')}
               </button>
             </>
@@ -266,10 +288,9 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
           {game.over && !finale && (
             <button onClick={() => setFinale(true)}>{t('Show the count again')}</button>
           )}
-          {!joinOffer && moves.length > 0 && (
-            <SaveGame replay={gameToReplay(game)} linkId={game.over ? game.id : null} />
+          {game.over && !joinOffer && moves.length > 0 && (
+            <SaveGame replay={gameToReplay(game)} linkId={game.id} />
           )}
-          {!game.over && <button onClick={onLeave}>{t('Leave game')}</button>}
         </div>
       </aside>
     </div>

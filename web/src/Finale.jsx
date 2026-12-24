@@ -29,7 +29,7 @@ function Climbing({ value, on, still }) {
 export default function Finale({ game, onClose }) {
   const { animations } = useSettings()
   const still = !animations || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-  const counted = !game.resigned && Boolean(game.detail)
+  const counted = !game.resigned && !game.drawn && Boolean(game.detail)
   const [step, setStep] = useState(still || !counted ? STEPS.length : 0)
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function Finale({ game, onClose }) {
   const white = counted ? game.detail.white.total : 0
   const lead = Math.abs(black - white - game.komi)
   const done = step >= STEPS.length
-  const winner = t(capitalise(game.winner))
+  const winner = counted ? t(capitalise(game.winner)) : ''
 
   const side = (colour, total, on, extra) => (
     <div className={`finale-side${done && game.winner === colour ? ' ahead' : ''}`}>
