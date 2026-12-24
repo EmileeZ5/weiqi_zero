@@ -1,15 +1,22 @@
 import { useState } from 'react'
+import { t } from './i18n.js'
 
 // Log in or register. `onSubmit(mode, username, password)` should throw on failure.
-export default function AuthPanel({ onSubmit }) {
-  const [mode, setMode] = useState('login')
+export default function AuthPanel({ onSubmit, initialMode = 'login' }) {
+  const [mode, setMode] = useState(initialMode)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const [show, setShow] = useState(false)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
   async function submit(event) {
     event.preventDefault()
+    if (mode === 'register' && password !== again) {
+      setError(t('The passwords do not match.'))
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -23,9 +30,9 @@ export default function AuthPanel({ onSubmit }) {
   const registering = mode === 'register'
   return (
     <form className="card form" onSubmit={submit}>
-      <h2>{registering ? 'Create an account' : 'Log in'}</h2>
+      <h2>{t(registering ? 'Create an account' : 'Log in')}</h2>
       <label>
-        Username
+        {t('Username')}
         <input
           value={username}
           onChange={(e) => setUsername(e.target.value)}
@@ -34,9 +41,10 @@ export default function AuthPanel({ onSubmit }) {
         />
       </label>
       <label>
-        Password
+        {t('Password')}
         <input
-          type="password"
+          type={show ? 'text' : 'password'}
+          maxLength={128}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={registering ? 'new-password' : 'current-password'}
@@ -44,10 +52,26 @@ export default function AuthPanel({ onSubmit }) {
         />
       </label>
       {registering && (
-        <p className="hint">3 to 32 letters, numbers or underscores. Password: at least 8 characters.</p>
+        <label>
+          {t('Repeat password')}
+          <input
+            type={show ? 'text' : 'password'}
+            value={again}
+            onChange={(e) => setAgain(e.target.value)}
+            autoComplete="new-password"
+            required
+          />
+        </label>
+      )}
+      <label className="inline">
+        <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
+        {t('Show password')}
+      </label>
+      {registering && (
+        <p className="hint">{t('3 to 32 letters, numbers or underscores. Password: at least 8 characters.')}</p>
       )}
       <button type="submit" disabled={busy}>
-        {busy ? 'Please wait…' : registering ? 'Register' : 'Log in'}
+        {t(busy ? 'Please wait…' : registering ? 'Register' : 'Log in')}
       </button>
       <button
         type="button"
@@ -57,7 +81,7 @@ export default function AuthPanel({ onSubmit }) {
           setError(null)
         }}
       >
-        {registering ? 'I already have an account' : 'Create an account'}
+        {t(registering ? 'I already have an account' : 'Create an account')}
       </button>
       {error && <p role="alert" className="error">{error}</p>}
     </form>

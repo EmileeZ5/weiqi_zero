@@ -2,28 +2,36 @@
 
 [![CI](https://github.com/EmileeZ5/weiqi_zero/actions/workflows/ci.yml/badge.svg)](https://github.com/EmileeZ5/weiqi_zero/actions/workflows/ci.yml)
 
-An AlphaZero style Go (weiqi) engine for a 9x9 board, trained entirely by self play.
-Built in Python as a learning project, one small tested piece at a time.
+A Go (weiqi) website with its own AlphaZero style engine. You can play a friend on one
+screen or from a link, play a network that learned 9x9 only by playing itself, and work
+through 252 life-and-death problems. Built as a first-year learning project.
 
-> **Status: work in progress.** The rules engine is done. Search, the neural
-> network and self play training are next.
+![Home page](docs/screenshots/home.jpg)
 
-## What works so far
+| Playing | The count at the end |
+|---|---|
+| ![A game in progress](docs/screenshots/game.jpg) | ![Ending count](docs/screenshots/count.jpg) |
+| **Puzzles** | **Profiles** |
+| ![A life-and-death problem](docs/screenshots/puzzle.jpg) | ![A player profile](docs/screenshots/profile.jpg) |
 
-- A 9x9 board stored as a NumPy grid (`EMPTY = 0`, `BLACK = 1`, `WHITE = -1`)
-- Groups (flood fill), liberties and captures
-- Legal move checking: occupied or off-board points, **suicide**, and **simple ko**
-- A rejected move always leaves the board unchanged
-- Passing, game end after two passes, and area scoring with komi 7.5
-- Boards of any size (9, 13 and 19 are used by the server)
-- Monte Carlo tree search with random playouts (`weiqi_zero/mcts.py`)
-- Network-guided search (PUCT) that uses the policy/value net instead of playouts (`weiqi_zero/puct.py`)
-- Self-play and a training loop (`weiqi_zero/selfplay.py`, `weiqi_zero/train.py`)
-- A FastAPI server to play against the engine, with accounts, saved games and Elo ratings (`weiqi_zero/server/`)
-- A React web app (`web/`) with three ways to play, on 9x9, 13x13 or 19x19:
-  two people on one computer, a friend online through an invite link (no account
-  needed), or the computer. Logged-in players get an Elo rating and a leaderboard
-- Tested and linted with ruff, run by GitHub Actions on every push and pull request
+## What it does
+
+- **Three ways to play:** two people on one screen, an invite link (no account needed), or the
+  computer, on 9x9, 13x13 or 19x19. Clocks, resume, resign, Chinese or Japanese counting.
+- **A home-grown AI:** Monte Carlo tree search guided by a small policy and value network,
+  trained by self play. After 200 training rounds it beat plain tree search 29 games to 11.
+  Easy, Medium and Hard on 9x9; the bigger boards are beginner strength.
+- **Puzzles with proven answers:** an exhaustive life-and-death solver (bitboards, Benson's
+  algorithm) checks every problem, including ones adapted from the 1822 Gokyo Shumyo.
+- **Keeping games:** replay them, share a link, or download SGF. Player profiles and search.
+- **Security:** Argon2, hashed session tokens, rate and size limits, security headers, tested
+  with hostile input, random games and junk requests.
+- **Interface:** English, 中文, 日本語 and 한국어; light and dark themes; a three.js ink
+  landscape; works on phones.
+
+Built with Python, NumPy, PyTorch, FastAPI, SQLAlchemy, React and three.js.
+
+Ranked play is not open yet.
 
 ## Example
 
@@ -61,7 +69,8 @@ ruff check .
 uvicorn weiqi_zero.server.app:app --reload
 ```
 
-Then open http://127.0.0.1:8000/docs for interactive API docs.
+Interactive API docs are off by default. To develop with them, start the server with
+`WEIQI_DOCS=1` and open http://127.0.0.1:8000/docs.
 
 By default the AI is the plain Monte Carlo search. To play against a trained
 network, set `WEIQI_CHECKPOINT` to a file written by `weiqi_zero.train` (this
@@ -102,6 +111,32 @@ board size, 1000 by default. Set it with `WEIQI_AI_RATING`, for example
 `WEIQI_AI_RATING=1400` for every size or `WEIQI_AI_RATING=9=1400,19=1100` per
 size. The arena prints a rough rating gap after a match; the real number is best
 set from games against known players, so adjust it as ranked games come in.
+
+### Settings for a public server
+
+| Variable | What it does |
+|---|---|
+| `WEIQI_ALLOWED_ORIGINS` | comma separated web addresses allowed to call the API (default: localhost) |
+| `WEIQI_DATABASE_URL` | where games and accounts are kept |
+| `WEIQI_CHECKPOINT` | the trained network for Medium and Hard |
+| `WEIQI_KATAGO_MODEL` | a [KataGo](https://github.com/lightvector/KataGo) network file: KataGo then plays every level and board size instead |
+| `WEIQI_KATAGO`, `WEIQI_KATAGO_CONFIG` | the program and its config, if not `katago` and the config beside the model |
+
+Behind a proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`, or
+all visitors share one rate limit. Run a single server process.
+
+## Game records
+
+`weiqi_zero/records/` holds the games listed on the Games page: 20 games of
+Honinbo Shusaku (1829-1862), from
+[Andries Brouwer's archive](https://homepages.cwi.nl/~aeb/go/games/games/Shusaku/).
+Add any `.sgf` file there and restart the server to list it.
+
+## Scenery
+
+The background is a 3D ink-wash landscape drawn with [three.js](https://threejs.org)
+(MIT licence). The peaks, pines and mist are all generated by code in
+`web/src/landscape.js`, so there are no image files.
 
 ## Run the web app
 
@@ -170,20 +205,11 @@ tests/
 
 ## Roadmap
 
-- [x] Board, groups, liberties, captures
-- [x] Suicide and ko rules
-- [x] Scoring and game end
-- [x] Monte Carlo tree search (MCTS)
-- [x] Backend API (FastAPI)
-- [x] Neural network: board encoding and policy/value net (PyTorch)
-- [x] Network-guided search (PUCT)
-- [x] Self play and training loop
-- [ ] Train a strong 9x9 network (needs hours of compute)
-- [x] Web UI (React): play against the engine
-- [x] Accounts, saved games and ranking (backend)
-- [x] Login, rating and leaderboard in the web app
-- [x] Two players: one computer, or online by invite link
-- [x] New look for the web app
+- [x] Rules, scoring, tree search, network and self play
+- [x] Web app, accounts, puzzles and game records
+- [ ] A stronger 9x9 network
+- [ ] Put it online
+- [ ] Ranked play between people
 
 ## Notes
 
@@ -193,3 +219,10 @@ not detected yet.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Credits
+
+Background piano music recorded by Kevin MacLeod ([incompetech.com](https://incompetech.com)):
+"Gymnopedie No. 1" and "No. 2" (Erik Satie), "Prelude in C" (J. S. Bach) and "Fresh Air". Licensed under
+[Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+The MIT license of this project does not cover these recordings.

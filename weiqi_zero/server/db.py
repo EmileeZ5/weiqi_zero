@@ -36,6 +36,8 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(32), unique=True)  # stored lower-case
     password_hash: Mapped[str] = mapped_column(String(255))
+    bio: Mapped[str] = mapped_column(String(160), default="")
+    avatar: Mapped[int] = mapped_column(default=0)  # which kitten; 0: their initial
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
@@ -82,6 +84,17 @@ class GameRecord(Base):
     over: Mapped[bool] = mapped_column(default=False)
     winner: Mapped[str | None] = mapped_column(String(5))
     rating_delta: Mapped[float | None]
+    scoring: Mapped[str] = mapped_column(String(8), default="chinese")
+    resigned: Mapped[str | None] = mapped_column(String(5))  # who gave up, if anyone
+    drawn: Mapped[bool] = mapped_column(default=False)
+    komi: Mapped[float | None]  # None: the usual komi for the counting rules
+    score_check: Mapped[bool] = mapped_column(default=True)  # may the score be seen mid-game?
+    level: Mapped[str] = mapped_column(String(6), default="medium")  # the computer's strength
+    increment: Mapped[int] = mapped_column(default=0)  # seconds given back per move
+    black_left: Mapped[float | None]  # seconds left; None: a game without a clock
+    white_left: Mapped[float | None]
+    turn_since: Mapped[float | None]  # epoch seconds when the running clock started
+    timed_out: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     finished_at: Mapped[datetime | None]
 
@@ -89,10 +102,25 @@ class GameRecord(Base):
 # Columns added after the first release. create_all only makes missing tables, so
 # a database made by an older version gets these added in place.
 _NEW_COLUMNS = {
+    "users": {
+        "bio": "VARCHAR(160) NOT NULL DEFAULT ''",
+        "avatar": "INTEGER NOT NULL DEFAULT 0",
+    },
     "games": {
         "mode": "VARCHAR(8) NOT NULL DEFAULT 'ai'",
         "black_seat": "VARCHAR(64)",
         "white_seat": "VARCHAR(64)",
+        "scoring": "VARCHAR(8) NOT NULL DEFAULT 'chinese'",
+        "resigned": "VARCHAR(5)",
+        "komi": "FLOAT",
+        "score_check": "BOOLEAN NOT NULL DEFAULT 1",
+        "level": "VARCHAR(6) NOT NULL DEFAULT 'medium'",
+        "increment": "INTEGER NOT NULL DEFAULT 0",
+        "black_left": "FLOAT",
+        "white_left": "FLOAT",
+        "turn_since": "FLOAT",
+        "timed_out": "BOOLEAN NOT NULL DEFAULT 0",
+        "drawn": "BOOLEAN NOT NULL DEFAULT 0",
     }
 }
 

@@ -27,6 +27,27 @@ def verify_password(password: str, hashed: str) -> bool:
         return False
 
 
+# A few of the passwords attackers try first.
+_COMMON = {
+    "password", "password1", "password123", "12345678", "123456789",
+    "1234567890", "qwerty123", "qwertyuiop", "iloveyou", "11111111",
+    "abc12345", "letmein1", "sunshine1", "football1", "welcome1",
+    "trustno1", "weiqi123",
+}
+
+
+def password_problem(username: str, password: str) -> str | None:
+    """Why this password is too easy to guess, or None if it is acceptable."""
+    lowered = password.lower()
+    if lowered in _COMMON:
+        return "that password is too common"
+    if username.lower() in lowered:
+        return "the password must not contain your username"
+    if len(set(lowered)) < 4:
+        return "use more different characters in the password"
+    return None
+
+
 def new_token() -> str:
     return secrets.token_urlsafe(32)
 
@@ -83,8 +104,32 @@ class LoginLimiter:
                 for old in list(self._failures):  # drop keys whose failures all aged out
                     self._recent(old)
             self._recent(key)
+            # Still full? Forget the oldest, so a flood cannot grow memory without end.
+            while key not in self._failures and len(self._failures) >= self.MAX_KEYS:
+                del self._failures[next(iter(self._failures))]
             self._failures.setdefault(key, []).append(self.clock())
 
     def reset(self, key: str) -> None:
         with self._lock:
             self._failures.pop(key, None)
+
+
+class Limits:
+    """How often one address may do things. The counts live in memory."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self.rules = {
+            "request": LoginLimiter(600, 60, clock),  # everything
+            "register": LoginLimiter(10, 3600, clock),  # new accounts
+            "game": LoginLimiter(60, 600, clock),  # new games (each is stored)
+            "upload": LoginLimiter(30, 60, clock),  # .sgf files to replay
+            "login-failed": LoginLimiter(20, 900, clock),  # across all usernames
+            "login": LoginLimiter(30, 300, clock),  # each try costs a password hash
+            "puzzle": LoginLimiter(120, 60, clock),
+        }
+
+    def wait(self, rule: str, client: str) -> int:
+        return self.rules[rule].retry_after(client)
+
+    def count(self, rule: str, client: str) -> None:
+        self.rules[rule].record_failure(client)

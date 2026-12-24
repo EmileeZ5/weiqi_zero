@@ -1,9 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import AccountPage from './AccountPage.jsx'
 import AuthPanel from './AuthPanel.jsx'
+import Footer from './Footer.jsx'
 import GamePage from './GamePage.jsx'
+import Games from './Games.jsx'
 import Home from './Home.jsx'
+import PlayPage from './PlayPage.jsx'
+import ReplayViewer from './ReplayViewer.jsx'
+import ProfilePage from './ProfilePage.jsx'
 import Leaderboard from './Leaderboard.jsx'
+import Puzzles from './Puzzles.jsx'
+import Scenery from './Scenery.jsx'
+import SearchPage from './SearchPage.jsx'
+import Sidebar from './Sidebar.jsx'
+import { useSettings } from './settings.js'
 import * as api from './api.js'
+import { forgetCurrent, getCurrent, keepCurrent } from './current.js'
+import { t } from './i18n.js'
 import { getSeat, setSeat } from './seats.js'
 import { getToken, setToken } from './session.js'
 
@@ -12,6 +25,13 @@ function showGameInUrl(id) {
   const url = new URL(window.location.href)
   if (id) url.searchParams.set('game', id)
   else url.searchParams.delete('game')
+  window.history.replaceState(null, '', url)
+}
+
+function forgetReplayUrl() {
+  const url = new URL(window.location.href)
+  if (!url.searchParams.has('replay')) return
+  url.searchParams.delete('replay')
   window.history.replaceState(null, '', url)
 }
 
@@ -25,21 +45,96 @@ function sameGame(a, b) {
   return (
     a.to_play === b.to_play &&
     a.over === b.over &&
+    a.resigned === b.resigned &&
+    a.draw_offer === b.draw_offer &&
+    a.clock?.running === b.clock?.running &&
     a.waiting === b.waiting &&
     a.you === b.you &&
     a.board.flat().join() === b.board.flat().join()
   )
 }
 
-export default function App({ pollMs = 2000 }) {
-  const [view, setView] = useState('play') // 'play' | 'leaderboard' | 'account'
+export default function App({ pollMs = 2000, replyMs = 650 }) {
+  const settings = useSettings()
+  const [puzzleId, setPuzzleId] = useState(null) // puzzle to open straight away
+  const [recordId, setRecordId] = useState(null) // game record to open straight away
+  const [startMode, setStartMode] = useState('local') // picked on the home screen
+  const [reviewing, setReviewing] = useState(null) // the replay of a game just played
+  const [authMode, setAuthMode] = useState('login')
+  const [player, setPlayer] = useState(null) // whose profile is open
+  // An invite link or a refresh goes straight to its game.
+  const [view, setView] = useState(() =>
+    new URLSearchParams(window.location.search).has('game') ? 'play' : 'home',
+  ) // 'home' | 'play' | 'puzzles' | 'games' | 'leaderboard' | 'account' | 'review'
   const [user, setUser] = useState(null) // { username, ratings } or null for a guest
+  // Who the computer is, and on which board sizes it has difficulty levels.
+  const [computer, setComputer] = useState({ name: 'weiqi_zero AI', level_sizes: [9] })
 
   const [game, setGame] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [pending, setPending] = useState(null)
   const busyRef = useRef(false)
+  const table = useRef(0) // goes up when a game is left, so late answers are dropped
+
+  // The unfinished game this browser can go back to.
+  useEffect(() => {
+    if (game) keepCurrent(game)
+  }, [game])
+  const unfinished = game ? null : getCurrent()
+
+  async function resume() {
+    setError(null)
+    try {
+      const state = await api.getGame(unfinished, getSeat(unfinished))
+      setGame(withoutToken(state))
+      showGameInUrl(state.id)
+      setView('play')
+    } catch (e) {
+      if (e.status === 404) forgetCurrent()
+      setError(e.message)
+    }
+  }
+
+  // Pressing Play never starts a second game: it takes you back to the one you
+  // are in. Only when there is none does it open the new-game panel.
+  async function goPlay() {
+    setError(null)
+    if (game) {
+      if (game.over) closeGame()
+      setView('play')
+      return
+    }
+    const id = getCurrent()
+    if (!id) return setView('play')
+    const mine = table.current
+    try {
+      const state = await api.getGame(id, getSeat(id))
+      if (mine !== table.current) return
+      if (state.over) {
+        forgetCurrent()
+      } else {
+        setGame(withoutToken(state))
+        showGameInUrl(state.id)
+      }
+      setView('play')
+    } catch (e) {
+      if (e.status !== 404) return setError(e.message)
+      forgetCurrent()
+      setView('play')
+    }
+  }
+
+  // Nobody has joined yet, so the invite can simply be dropped.
+  function cancelInvite() {
+    forgetCurrent()
+    setStartMode('online')
+    closeGame()
+  }
+
+  useEffect(() => {
+    api.getOpponent()?.then(setComputer).catch(() => {})
+  }, [])
 
   // If we have a saved login, check it is still good.
   useEffect(() => {
@@ -53,6 +148,13 @@ export default function App({ pollMs = 2000 }) {
       })
   }, [])
 
+  // The server turned the saved login down (expired, or signed out elsewhere).
+  useEffect(() => {
+    const forget = () => setUser(null)
+    window.addEventListener('weiqi:signed-out', forget)
+    return () => window.removeEventListener('weiqi:signed-out', forget)
+  }, [])
+
   // Opened with ?game=ID (an invite link, or a refresh): load that game.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('game')
@@ -63,8 +165,30 @@ export default function App({ pollMs = 2000 }) {
       .catch((e) => {
         setError(e.message)
         showGameInUrl(null)
+        setView('home')
       })
   }, [])
+
+  // Opened with ?replay=ID, a shared link to a finished game.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('replay')
+    if (!id) return
+    api
+      .getGameReplay(id)
+      .then((found) => {
+        setReviewing(found)
+        setView('review')
+      })
+      .catch((e) => {
+        setError(e.message)
+        forgetReplayUrl()
+      })
+  }, [])
+
+  // The shared link stays in the address bar only while its game is on screen.
+  useEffect(() => {
+    if (view !== 'home' && view !== 'review') forgetReplayUrl()
+  }, [view])
 
   const refreshUser = () => {
     api.getMe().then(setUser).catch(() => {})
@@ -91,17 +215,52 @@ export default function App({ pollMs = 2000 }) {
     return () => clearInterval(timer)
   }, [gameId, isOnline, isOver, pollMs])
 
+  // A clock looks empty: the server decides whether it really is.
+  const flag = useCallback(() => {
+    if (!gameId) return
+    api
+      .getGame(gameId, getSeat(gameId))
+      .then((latest) =>
+        setGame((current) => (current?.id === latest.id ? withoutToken(latest) : current)),
+      )
+      .catch((e) => setError(e.message))
+  }, [gameId])
+
   async function authenticate(mode, username, password) {
     const data = await (mode === 'register' ? api.register : api.login)(username, password)
     setToken(data.token)
-    setUser({ username: data.username, ratings: data.ratings })
-    setView('play')
+    setUser({ username: data.username, ratings: data.ratings, avatar: data.avatar })
+    if (mode === 'register') openProfile(data.username) // meet your new page
+    else setView('home')
+  }
+
+  const openProfile = (name) => {
+    setPlayer(name)
+    setView('profile')
+  }
+
+  // Put the game away. Anything still on its way from the server is out of date.
+  const closeGame = () => {
+    table.current += 1
+    busyRef.current = false
+    setBusy(false)
+    setPending(null)
+    setGame(null)
+    showGameInUrl(null)
   }
 
   function leave() {
-    setGame(null)
+    closeGame()
     setError(null)
-    showGameInUrl(null)
+    setView('home')
+  }
+
+  // Finished with this game: straight back to choosing the next one.
+  function playAnother() {
+    setStartMode(game.mode)
+    closeGame()
+    setError(null)
+    setView('play')
   }
 
   async function logOut() {
@@ -116,32 +275,54 @@ export default function App({ pollMs = 2000 }) {
   }
 
   // Run a request that returns a game, show a busy state meanwhile, report errors.
-  const run = useCallback(async (request) => {
+  // `pause` is the shortest time before an answer from the computer is shown.
+  const run = useCallback(async (request, pause = 0) => {
     busyRef.current = true
     setBusy(true)
     setError(null)
+    const mine = table.current
     try {
-      const state = await request()
+      const [state] = await Promise.all([request(), new Promise((done) => setTimeout(done, pause))])
       if (state.seat_token) setSeat(state.id, state.seat_token)
+      if (mine !== table.current) return
       setGame(withoutToken(state))
       showGameInUrl(state.id)
       if (state.over && state.rated) refreshUser()
     } catch (e) {
-      setError(e.message)
+      if (mine === table.current) setError(e.message)
     } finally {
-      busyRef.current = false
-      setBusy(false)
-      setPending(null)
+      if (mine === table.current) {
+        busyRef.current = false
+        setBusy(false)
+        setPending(null)
+      }
     }
   }, [])
 
-  const start = (mode, size, color) => run(() => api.createGame(size, color, mode))
+  const start = (mode, size, color, rules) =>
+    run(async () => {
+      const state = await api.createGame(size, color, mode, rules)
+      setView('play')
+      return state
+    })
   const join = () => run(() => api.joinGame(game.id))
 
   function play(row, col) {
     if (busy) return
     if (game.mode === 'ai') setPending({ row, col })
-    run(() => api.playMove(game.id, { row, col }, getSeat(game.id)))
+    const pause = game.mode === 'ai' ? replyMs : 0
+    run(() => api.playMove(game.id, { row, col }, getSeat(game.id)), pause)
+  }
+
+  function resign() {
+    if (busy) return
+    run(() => api.resignGame(game.id, getSeat(game.id)))
+  }
+
+  function draw(accept = true) {
+    if (busy) return
+    const call = accept ? api.offerDraw : api.declineDraw
+    run(() => call(game.id, getSeat(game.id)))
   }
 
   function pass() {
@@ -149,49 +330,103 @@ export default function App({ pollMs = 2000 }) {
     run(() => api.playMove(game.id, { is_pass: true }, getSeat(game.id)))
   }
 
-  const nav = (name, label) => (
-    <button
-      className={view === name ? 'tab active' : 'tab'}
-      onClick={() => setView(name)}
-    >
-      {label}
-    </button>
-  )
-
   return (
-    <div className="page">
-      <header className="top">
-        <button className="brand" onClick={() => setView('play')} aria-label="weiqi_zero home">
-          <span className="logo" aria-hidden="true">
-            <i className="logo-black" />
-            <i className="logo-white" />
-          </span>
-          <h1>weiqi_zero</h1>
-        </button>
-        <nav>
-          {nav('play', 'Play')}
-          {nav('leaderboard', 'Leaderboard')}
-          {user ? (
-            <>
-              <span className="who">
-                {user.username} · rating {user.ratings[game ? game.size : 9]}
-              </span>
-              <button className="secondary" onClick={logOut}>Log out</button>
-            </>
-          ) : (
-            nav('account', 'Log in / Register')
-          )}
-        </nav>
-      </header>
-
+    <div className="app" data-view={view}>
+      {/* The scenery only moves on the home screen. */}
+      <Scenery moving={view === 'home' && settings.background} />
+      <Sidebar
+        view={view}
+        user={user}
+        onNavigate={(next) => {
+          setPuzzleId(null)
+          setRecordId(null)
+          setStartMode('local')
+          // Going home puts the game away; the home screen offers it back.
+          if (next === 'home') return leave()
+          if (next === 'play') return goPlay()
+          setView(next)
+        }}
+        onProfile={() => openProfile(user?.username ?? null)}
+      />
+      <div className="page">
       <main>
-        {view === 'account' && !user && <AuthPanel onSubmit={authenticate} />}
+        {unfinished && (view === 'home' || view === 'play') && (
+          <div className="card resume">
+            <span>{t('You have a game in progress.')}</span>
+            <button onClick={resume}>{t('Resume game')}</button>
+          </div>
+        )}
+        {view === 'account' && !user && <AuthPanel initialMode={authMode} onSubmit={authenticate} />}
 
-        {view === 'leaderboard' && <Leaderboard me={user?.username} />}
+        {view === 'account' && user && (
+          <AccountPage
+            user={user}
+            onLogOut={logOut}
+            onDeleted={() => {
+              setToken(null)
+              setUser(null)
+              closeGame()
+              setView('home')
+            }}
+          />
+        )}
+
+        {view === 'puzzles' && <Puzzles initialId={puzzleId} />}
+
+        {view === 'games' && <Games initialId={recordId} />}
+
+        {view === 'leaderboard' && <Leaderboard />}
+
+        {view === 'search' && <SearchPage onPlayer={openProfile} />}
+
+        {view === 'profile' && (
+          <ProfilePage
+            name={player ?? user?.username}
+            me={user?.username}
+            onAvatar={(avatar) => setUser((u) => ({ ...u, avatar }))}
+            onAccount={() => setView('account')}
+            onLogOut={logOut}
+            onSignUp={() => {
+              setAuthMode('register')
+              setView('account')
+            }}
+            onLogIn={() => {
+              setAuthMode('login')
+              setView('account')
+            }}
+          />
+        )}
 
         {view === 'play' && !game && (
-          <Home onStart={start} busy={busy} error={error} signedIn={Boolean(user)} />
+          <PlayPage initialMode={startMode} onStart={start} busy={busy} error={error} computer={computer} />
         )}
+
+        {view === 'home' && (
+          <Home
+            onPlay={(mode) => {
+              setStartMode(mode)
+              goPlay()
+            }}
+            onRecord={(id) => {
+              setRecordId(id)
+              setView('games')
+            }}
+            onPuzzle={(id) => {
+              setPuzzleId(id)
+              setView('puzzles')
+            }}
+            error={error}
+          />
+        )}
+
+        {view === 'review' && reviewing && <ReplayViewer
+            replay={reviewing}
+            closeLabel={game ? 'Back to the game' : undefined}
+            onClose={() => {
+              forgetReplayUrl()
+              setView(game ? 'play' : 'home')
+            }}
+          />}
 
         {view === 'play' && game && (
           <GamePage
@@ -201,11 +436,39 @@ export default function App({ pollMs = 2000 }) {
             error={error}
             onPlay={play}
             onPass={pass}
-            onLeave={leave}
+            onNewGame={playAnother}
             onJoin={join}
+            onResign={resign}
+            onCancelInvite={cancelInvite}
+            onDraw={draw}
+            onFlag={flag}
+            username={user?.username}
+            avatar={user?.avatar}
+            computer={computer.name}
+            onProfile={() => openProfile(user?.username ?? null)}
+            onReview={() =>
+              api
+                .getGameReplay(game.id)
+                .then((found) => {
+                  setReviewing(found)
+                  setView('review')
+                })
+                .catch((e) => setError(e.message))
+            }
           />
         )}
       </main>
+
+    </div>
+    {/* Nothing below the board on the play screen, so it never needs to scroll. */}
+    {view !== 'play' && (
+      <Footer
+        onNavigate={(next) => {
+          setView(next)
+          document.documentElement.scrollTop = 0
+        }}
+      />
+    )}
     </div>
   )
 }

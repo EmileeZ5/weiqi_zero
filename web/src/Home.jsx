@@ -1,98 +1,69 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import HomeFeed from './HomeFeed.jsx'
+import LiveBoard from './LiveBoard.jsx'
+import { tiltLeave, tiltMove } from './tilt.js'
+import { getPuzzles, getRecord, getRecords } from './api.js'
+import { ICONS } from './choices.jsx'
+import { solvedIds, streak } from './progress.js'
+import { t } from './i18n.js'
 
-const SIZES = [
-  [9, '9 × 9 (quick)'],
-  [13, '13 × 13'],
-  [19, '19 × 19 (full)'],
+const MODES = [
+  ['local', 'Two players, one computer'],
+  ['online', 'Play a friend online'],
+  ['ai', 'Play the computer'],
 ]
 
-function SizeSelect({ id, value, onChange }) {
-  return (
-    <label htmlFor={id}>
-      Board size
-      <select id={id} value={value} onChange={(e) => onChange(Number(e.target.value))}>
-        {SIZES.map(([n, label]) => (
-          <option key={n} value={n}>{label}</option>
-        ))}
-      </select>
-    </label>
-  )
-}
+const dayNumber = () => Math.floor(Date.now() / 86_400_000)
 
-function ColourSelect({ id, value, onChange, label = 'You play' }) {
-  return (
-    <label htmlFor={id}>
-      {label}
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="black">Black (moves first)</option>
-        <option value="white">White</option>
-      </select>
-    </label>
-  )
-}
+// How to play beside a famous game in motion, then today's puzzle, progress and news.
+export default function Home({ onPlay, onPuzzle, onRecord, error }) {
+  const [puzzles, setPuzzles] = useState(null)
+  const [game, setGame] = useState() // undefined while loading, null if there is none
 
-// The start screen: three ways to play. `onStart(mode, size, color)` creates the game.
-export default function Home({ onStart, busy, error, signedIn }) {
-  const [localSize, setLocalSize] = useState(9)
-  const [onlineSize, setOnlineSize] = useState(9)
-  const [onlineColor, setOnlineColor] = useState('black')
-  const [aiSize, setAiSize] = useState(9)
-  const [aiColor, setAiColor] = useState('black')
+  useEffect(() => {
+    // The home screen still works if the puzzles cannot be fetched.
+    getPuzzles()?.then(setPuzzles).catch(() => {})
+    getRecords()
+      ?.then(async (records) => {
+        if (records.length === 0) return setGame(null)
+        const { id } = records[dayNumber() % records.length]
+        setGame({ ...(await getRecord(id)), id })
+      })
+      .catch(() => setGame(null))
+  }, [])
 
   return (
-    <>
-      <section className="hero">
-        <h2>Play Go with anyone.</h2>
-        <p>
-          Share a screen with a friend, send them a link to play online, or
-          practice against the computer. No account needed.
+    <div className="home" onPointerMove={tiltMove} onPointerOut={tiltLeave}>
+      <section className={game === null ? 'hero' : 'hero split'}>
+        <div className="pitch">
+        <p className="eyebrow">
+          <span lang="zh">圍棋</span> · Weiqi
         </p>
+        <h2>{t('Play Go with anyone.')}</h2>
+        <p>{t('Share a screen, send a friend a link, or challenge the computer. No account needed.')}</p>
+        <div className="starts">
+          {MODES.map(([mode, label]) => (
+            <button key={mode} className="tilt" onClick={() => onPlay(mode)}>
+              <svg className="mode-icon" viewBox="0 0 24 24" aria-hidden="true">{ICONS[mode]}</svg>
+              {t(label)}
+            </button>
+          ))}
+        </div>
+        </div>
+        {game && <LiveBoard replay={game} onOpen={() => onRecord(game.id)} />}
+        {/* Holds the board's place, so the page does not jump when it arrives. */}
+        {game === undefined && (
+          <div className="card live live-waiting" aria-hidden="true"><i /><span /></div>
+        )}
       </section>
 
-      <div className="modes">
-        <section className="card mode" aria-labelledby="mode-local">
-          <span className="mode-icon" aria-hidden="true">◐</span>
-          <h3 id="mode-local">Two players, one computer</h3>
-          <p>Pass and play. Take turns on the same screen, like a real board.</p>
-          <div className="fields">
-            <SizeSelect id="local-size" value={localSize} onChange={setLocalSize} />
-          </div>
-          <button onClick={() => onStart('local', localSize, 'black')} disabled={busy}>
-            Start local game
-          </button>
-        </section>
-
-        <section className="card mode" aria-labelledby="mode-online">
-          <span className="mode-icon" aria-hidden="true">⌁</span>
-          <h3 id="mode-online">Play a friend online</h3>
-          <p>Get a link, send it to a friend, and play from different places.</p>
-          <div className="fields">
-            <SizeSelect id="online-size" value={onlineSize} onChange={setOnlineSize} />
-            <ColourSelect id="online-color" value={onlineColor} onChange={setOnlineColor} />
-          </div>
-          <button onClick={() => onStart('online', onlineSize, onlineColor)} disabled={busy}>
-            Create invite link
-          </button>
-        </section>
-
-        <section className="card mode" aria-labelledby="mode-ai">
-          <span className="mode-icon" aria-hidden="true">◉</span>
-          <h3 id="mode-ai">Play the computer</h3>
-          <p>
-            Practice against the AI.{' '}
-            {signedIn ? 'Your games are rated.' : 'Log in to get a rating.'}
-          </p>
-          <div className="fields">
-            <SizeSelect id="ai-size" value={aiSize} onChange={setAiSize} />
-            <ColourSelect id="ai-color" value={aiColor} onChange={setAiColor} />
-          </div>
-          <button onClick={() => onStart('ai', aiSize, aiColor)} disabled={busy}>
-            {busy ? 'Starting…' : 'Start game'}
-          </button>
-        </section>
-      </div>
-
       {error && <p role="alert" className="error">{error}</p>}
-    </>
+
+      <HomeFeed
+        daily={puzzles?.puzzles.find((p) => p.id === puzzles.daily)}
+        onPuzzle={onPuzzle}
+        progress={puzzles && { solved: solvedIds().length, total: puzzles.puzzles.length, streak: streak() }}
+      />
+    </div>
   )
 }

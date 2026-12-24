@@ -1,0 +1,175 @@
+"""Play using KataGo (https://github.com/lightvector/KataGo), a separate program.
+
+It is spoken to in GTP, the text protocol Go programs share: one command in,
+one answer out. Turn it on by pointing WEIQI_KATAGO_MODEL at a network file.
+"""
+
+from __future__ import annotations
+
+import atexit
+import os
+import random
+import subprocess
+import tempfile
+import threading
+from collections.abc import Callable
+from pathlib import Path
+
+from weiqi_zero.engine.board import BLACK, EMPTY, PASS, WHITE, Board
+
+COLUMNS = "ABCDEFGHJKLMNOPQRST"  # no I, as on a real board
+HARD_VISITS = 200
+# How each easier level picks: the higher the temperature the looser the choice,
+# and `slips` is how often it just plays somewhere near the other stones.
+EASIER = {"easy": (1.8, 0.35), "medium": (1.0, 0.08)}
+
+Move = tuple[int, int] | None
+
+
+def gtp_point(point: tuple[int, int], size: int) -> str:
+    row, col = point
+    return f"{COLUMNS[col]}{size - row}"
+
+
+def _colour(colour: int) -> str:
+    return "B" if colour == BLACK else "W"
+
+
+class Process:
+    """A running KataGo. Calling it sends one command and returns the answer."""
+
+    def __init__(self, command: list[str]) -> None:
+        self.command = command
+        self.process: subprocess.Popen | None = None
+        atexit.register(self.close)
+
+    def __call__(self, line: str) -> str:
+        if self.process is None or self.process.poll() is not None:
+            self.process = subprocess.Popen(
+                self.command,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+            )
+        self.process.stdin.write(line + "\n")
+        self.process.stdin.flush()
+        answer: list[str] = []
+        while True:
+            got = self.process.stdout.readline()
+            if not got:
+                raise RuntimeError("KataGo stopped")
+            if got.strip() == "" and answer:
+                break
+            if got.strip():
+                answer.append(got.rstrip("\n"))
+        if not answer[0].startswith("="):
+            raise RuntimeError(f"KataGo refused {line!r}: {answer[0]}")
+        return "\n".join(answer)[1:].strip()
+
+    def close(self) -> None:
+        if self.process and self.process.poll() is None:
+            self.process.kill()
+
+
+class KataGo:
+    def __init__(self, send: Callable[[str], str], rng: random.Random | None = None) -> None:
+        self.send = send
+        self.rng = rng or random.Random()
+        self.lock = threading.Lock()  # one conversation at a time
+
+    def best(self, board: Board) -> Move:
+        """The move KataGo likes after searching."""
+        with self.lock:
+            self._set_up(board)
+            answer = self.send(f"genmove {_colour(board.to_play)}").strip().upper()
+        if answer in ("PASS", "RESIGN"):
+            return PASS
+        move = (board.size - int(answer[1:]), COLUMNS.index(answer[0]))
+        legal = board.legal_moves()
+        return move if move in legal else self.rng.choice(legal)
+
+    def instinct(self, board: Board, temperature: float, slips: float) -> Move:
+        """A move from the network's first glance, loosened to make it weaker."""
+        legal = [m for m in board.legal_moves() if m is not PASS and not _own_eye(board, m)]
+        if not legal:
+            return PASS
+        with self.lock:
+            self._set_up(board)
+            lines = self.send("kata-raw-nn 0").splitlines()
+        start = lines.index("policy") + 1
+        rows = [line.split() for line in lines[start : start + board.size]]
+        weights = [_number(rows[r][c]) for r, c in legal]
+        passing = _number(lines[start + board.size].split()[1])
+        if passing > max(weights):
+            return PASS
+        if self.rng.random() < slips:
+            near = [m for m in legal if any(board[n] != EMPTY for n in board.neighbors(m))]
+            return self.rng.choice(near or legal)
+        loosened = [w ** (1 / temperature) for w in weights]
+        if not sum(loosened):
+            return self.rng.choice(legal)
+        return self.rng.choices(legal, weights=loosened)[0]
+
+    def _set_up(self, board: Board) -> None:
+        """Show KataGo the position. The last move is replayed rather than
+        drawn, so that it knows about a ko.
+        """
+        self.send(f"boardsize {board.size}")
+        self.send("clear_board")
+        self.send("kata-set-rules chinese")
+        self.send("komi 7.5")
+        colour = -board.to_play
+        last = None
+        if board.previous is not None and not board.passes:
+            placed = (board.grid == colour) & (board.previous == EMPTY)
+            if placed.sum() == 1:
+                rows, cols = placed.nonzero()
+                last = (int(rows[0]), int(cols[0]))
+        grid = board.previous if last else board.grid
+        stones = [
+            f"{_colour(c)} {gtp_point((r, k), board.size)}"
+            for c in (BLACK, WHITE)
+            for r in range(board.size)
+            for k in range(board.size)
+            if grid[r, k] == c
+        ]
+        if stones:
+            self.send("set_position " + " ".join(stones))
+        if last:
+            self.send(f"play {_colour(colour)} {gtp_point(last, board.size)}")
+
+
+def _number(text: str) -> float:
+    return 0.0 if text.upper() == "NAN" else max(float(text), 0.0)
+
+
+def _own_eye(board: Board, point: tuple[int, int]) -> bool:
+    return all(board[n] == board.to_play for n in board.neighbors(point))
+
+
+def levels(katago: KataGo) -> dict[str, Callable[[Board], Move]]:
+    easier = {
+        name: (lambda board, t=t, s=s: katago.instinct(board, t, s))
+        for name, (t, s) in EASIER.items()
+    }
+    return {**easier, "hard": katago.best}
+
+
+def from_env() -> KataGo | None:
+    """KataGo as set up by WEIQI_KATAGO_MODEL (and, if needed, WEIQI_KATAGO and
+    WEIQI_KATAGO_CONFIG), or None when no model is named.
+    """
+    model = os.environ.get("WEIQI_KATAGO_MODEL")
+    if not model:
+        return None
+    config = os.environ.get("WEIQI_KATAGO_CONFIG") or str(
+        Path(model).parent / "configs" / "gtp_example.cfg"
+    )
+    settings = (
+        f"maxVisits={HARD_VISITS},ponderingEnabled=false,allowResignation=false,"
+        f"logToStderr=false,logAllGTPCommunication=false,logDir={tempfile.gettempdir()}/katago"
+    )
+    program = os.environ.get("WEIQI_KATAGO", "katago")
+    command = [program, "gtp", "-model", model, "-config", config, "-override-config", settings]
+    return KataGo(Process(command))
