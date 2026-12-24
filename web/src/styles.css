@@ -1504,3 +1504,39 @@ button.strip-who:hover { background: var(--hairline); }
 .tools button { flex: 1; min-width: 0; white-space: nowrap; padding: 4px 4px; }
 .verdict { margin: 0; }
 .game-layout:not(.playing) .side .actions button { flex: 1 1 40%; min-height: 44px; border-radius: 12px; }
+
+/* ------------------------------------------- a roomier menu and side panel */
+.app { --rail: 112px; }
+.sidebar .item { height: 68px; font-size: 0.86rem; }
+.sidebar .item > svg { width: 28px; }
+.sidebar .item > svg, .sidebar .item > .avatar, .sidebar .item > .stones { height: 30px; }
+.sidebar .item > .avatar { width: 30px; }
+/* A window that is wide but short keeps every entry on screen. */
+@media (max-height: 820px) { .sidebar .item { height: 56px; } .sidebar .brand { height: 76px; } .sidebar nav { gap: 2px; } }
+@media (max-width: 900px) { .app { --rail: 0px; } }
+
+@media (min-width: 901px) {
+  .game-layout, .game-layout.playing { grid-template-columns: minmax(0, calc(100vh - 100px)) minmax(330px, 420px); justify-content: center; gap: 24px; }
+  .game-layout.playing { grid-template-columns: minmax(0, calc(100vh - 170px)) minmax(330px, 420px); }
+  .game-layout > .side { padding: 24px; gap: 18px; font-size: 1.05rem; }
+  .game-layout > .side .status { font-size: 1.35rem; }
+  .game-layout > .side .goal { font-size: 1.9rem; }
+  .game-layout > .side :is(.eyebrow, .rules-line) { font-size: 0.92rem; }
+  .game-layout > .side .verdict { font-size: 1.15rem; padding: 16px 18px; }
+  .game-layout > .side .actions button { min-height: 54px; font-size: 1.05rem; }
+  .game-layout > .side .tools button { min-height: 40px; font-size: 0.98rem; }
+  .playing .move-list { min-height: 170px; font-size: 1.05rem; }
+  .playing .stepper button { min-height: 44px; }
+}
+/* On a smaller window the board comes first: a narrower panel leaves it more room. */
+@media (min-width: 901px) and (max-width: 1299px) {
+  .game-layout { grid-template-columns: minmax(0, calc(100vh - 100px)) 300px; gap: 18px; }
+  .game-layout.playing { grid-template-columns: minmax(0, calc(100vh - 170px)) 300px; gap: 18px; }
+  .game-layout > .side { padding: 18px; }
+  .game-layout > .side .goal { font-size: 1.6rem; }
+  .game-layout > .side .tools button { font-size: 0.86rem; }
+}
+/* Nothing inside the panel may be wider than the panel. */
+.game-layout > .side { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.game-layout > .side .tools { flex-wrap: wrap; }
+.game-layout > .side .tools button { flex: 1 1 auto; }
