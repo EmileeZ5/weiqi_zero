@@ -8,7 +8,7 @@ const CELL = 40
 // Draws the grid, stones and click targets as one SVG.
 // `ghost` is the colour of the preview stone shown under the mouse (or null).
 // `pending` is the stone the player just placed while the AI thinks.
-export default function Board({ game, onPlay, disabled, pending, ghost, marked, crop, territory }) {
+export default function Board({ game, onPlay, disabled, pending, ghost, marked, crop, territory, suggest }) {
   const { size, board } = game
   const lastMove = game.last_move ?? game.ai_move
   const [hover, setHover] = useState(null)
@@ -123,6 +123,10 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
             />
           ),
         ),
+      )}
+
+      {suggest && board[suggest[0]][suggest[1]] === 0 && (
+        <circle data-testid="suggestion" className="suggest" cx={pos(suggest[1])} cy={pos(suggest[0])} r={CELL * 0.36} />
       )}
 
       {marked && board[marked[0]][marked[1]] !== 0 && (

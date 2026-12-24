@@ -13,6 +13,7 @@ vi.mock('./api.js', () => ({
   getPuzzles: vi.fn(),
   tryPuzzle: vi.fn(),
   getPuzzleHint: vi.fn(),
+  getAnalysisStatus: vi.fn(),
 }))
 
 const replay = {

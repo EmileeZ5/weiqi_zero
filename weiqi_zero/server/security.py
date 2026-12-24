@@ -123,6 +123,7 @@ class Limits:
             "register": LoginLimiter(10, 3600, clock),  # new accounts
             "game": LoginLimiter(60, 600, clock),  # new games (each is stored)
             "upload": LoginLimiter(30, 60, clock),  # .sgf files to replay
+            "analysis": LoginLimiter(20, 600, clock),  # engine reviews are costly
             "login-failed": LoginLimiter(20, 900, clock),  # across all usernames
         }
 

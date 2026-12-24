@@ -30,6 +30,13 @@ from weiqi_zero.engine.board import BLACK, PASS, WHITE, Board
 from weiqi_zero.mcts import Move, mcts_move
 from weiqi_zero.puzzles import PUZZLES, attempt, daily_puzzle, hint
 from weiqi_zero.scoring import count
+from weiqi_zero.server.analysis import (
+    Analyser,
+    Analysis,
+    AnalysisRequest,
+    KataGo,
+    judge,
+)
 from weiqi_zero.server.db import (
     START_RATING,
     AuthToken,
@@ -260,14 +267,14 @@ def replay(size: int, moves: list) -> Board:
 
 MAX_BODY = 500_000  # bytes: comfortably more than the largest .sgf we accept
 MAX_CACHED_GAMES = 500
-_LIMITED_POSTS = {"/auth/register": "register", "/games": "game", "/records/replay": "upload"}
+_LIMITED_POSTS = {"/auth/register": "register", "/games": "game", "/records/replay": "upload", "/analysis": "analysis"}
 
 
 def _client(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def game_view(record: GameRecord, username: str) -> Replay:
+def game_view(record: GameRecord, username: str | None) -> Replay:
     """A stored game in the same shape as a game record."""
     colors = [BLACK if i % 2 == 0 else WHITE for i in range(len(record.moves))]
     played = SimpleNamespace(
@@ -282,9 +289,10 @@ def game_view(record: GameRecord, username: str) -> Replay:
     mine = record.human == BLACK
     return Replay(
         size=record.size,
-        black=username if mine else "weiqi_zero AI",
-        white="weiqi_zero AI" if mine else username,
-        result=record.winner or "",
+        black=("Black" if username is None else username if mine else "weiqi_zero AI"),
+        white=("White" if username is None else "weiqi_zero AI" if mine else username),
+        # The short form game records use: "W+R" is White by resignation.
+        result="" if not record.winner else record.winner[0].upper() + ("+R" if record.resigned else "+"),
         date=record.created_at.date().isoformat(),
         event="",
         black_setup=[],
@@ -413,6 +421,7 @@ def create_app(
     news_fetch: Callable[[str], bytes] | None = None,
     limits: Limits | None = None,
     docs: bool = False,
+    analyser: Analyser | None = None,
 ) -> FastAPI:
     """Build the app.
 
@@ -621,6 +630,59 @@ def create_app(
 
     records = load_records(records_dir)
     news = News(news_fetch)  # no fetcher (as in tests) means no headlines
+
+    reviews: dict[str, Analysis] = {}  # finished reviews, so a game is only analysed once
+
+    @app.get("/analysis")
+    def analysis_status() -> dict[str, bool]:
+        return {"available": analyser is not None}
+
+    @app.post("/analysis", response_model=Analysis)
+    def analyse(body: AnalysisRequest) -> Analysis:
+        """Review a game move by move with the analysis engine."""
+        if analyser is None:
+            raise HTTPException(status_code=503, detail="analysis is not available")
+        key = body.model_dump_json()
+        if key in reviews:
+            return reviews[key]
+        stones = [*body.black_setup, *body.white_setup]
+        played = [move.point for move in body.moves if move.point is not None]
+        if not all(0 <= n < body.size for point in [*stones, *played] for n in point):
+            raise HTTPException(status_code=422, detail="that game is not legal")
+        moves = [(BLACK if m.color == "black" else WHITE, m.point) for m in body.moves]
+        game = SimpleNamespace(
+            size=body.size,
+            black_setup=body.black_setup,
+            white_setup=body.white_setup,
+            moves=moves,
+        )
+        try:
+            replay_moves(game)  # never hand the engine an impossible game
+        except ValueError:
+            raise HTTPException(status_code=422, detail="that game is not legal") from None
+        try:
+            positions = analyser(
+                body.size, moves, body.black_setup, body.white_setup, body.rules
+            )
+        except RuntimeError:
+            raise HTTPException(status_code=503, detail="analysis is not available") from None
+        reviews[key] = result = judge(moves, positions)
+        while len(reviews) > 50:
+            del reviews[next(iter(reviews))]
+        return result
+
+    @app.get("/games/{game_id}/replay", response_model=Replay)
+    def game_replay(
+        game_id: str,
+        user: User | None = Depends(current_user),
+        db: Session = Depends(get_db),
+    ) -> Replay:
+        """A finished game, to step through and analyse."""
+        game = load_game(db, game_id)
+        authorize(game, user)
+        if not (game.board.is_over() or game.resigned):
+            raise HTTPException(status_code=409, detail="the game is not over")
+        return game_view(db.get(GameRecord, game_id), None)
 
     @app.get("/news", response_model=list[Headline])
     def list_news() -> list[Headline]:
@@ -1097,4 +1159,5 @@ app = create_app(
     ai_ratings=parse_ai_ratings(os.environ.get("WEIQI_AI_RATING", "")),
     news_fetch=fetch_url,
     docs=os.environ.get("WEIQI_DOCS") == "1",  # for development only
+    analyser=KataGo.from_env(),
 )

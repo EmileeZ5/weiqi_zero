@@ -8,6 +8,20 @@ Built in Python as a learning project, one small tested piece at a time.
 > **Status: work in progress.** The rules engine is done. Search, the neural
 > network and self play training are next.
 
+## Highlights
+
+- **Game review:** KataGo reads every position; the site draws the win-probability graph,
+  grades each move and marks the better one on the board. Optional: install with
+  `brew install katago` (the site works without it).
+- **Puzzles with proven answers:** an exhaustive life-and-death solver (bitboards, Benson's
+  algorithm) checks every problem, including ones adapted from the 1822 Gokyo Shumyo.
+- **Playing:** one screen, invite link or against the computer; resume, resign, Chinese or
+  Japanese counting with an animated count.
+- **Accounts:** Argon2, session management, rate limits, size limits and security headers,
+  each with a test that attacks it.
+- **Interface:** English, 中文, 日本語 and 한국어; five themes in light and dark; a three.js
+  ink landscape; works on phones.
+
 ## What works so far
 
 - A 9x9 board stored as a NumPy grid (`EMPTY = 0`, `BLACK = 1`, `WHITE = -1`)

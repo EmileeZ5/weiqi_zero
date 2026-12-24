@@ -46,7 +46,7 @@ function InviteBox({ game }) {
 }
 
 // Shows a game: the board, whose turn it is, and what you can do.
-export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onJoin, onResign }) {
+export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onJoin, onResign, onReview }) {
   const [showScore, setShowScore] = useState(false)
   const counted = Boolean(game.detail) && !game.resigned
   const finished = game.over && counted
@@ -113,6 +113,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
               {t('Resign')}
             </button>
           )}
+          {game.over && onReview && seat !== null && <button onClick={onReview}>{t('Review game')}</button>}
           <button className="secondary" onClick={onLeave}>
             {t(game.over ? 'New game' : 'Leave game')}
           </button>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Board from './Board.jsx'
+import Review from './Review.jsx'
 import { replayFrames } from './replay.js'
 import { t } from './i18n.js'
 
@@ -12,6 +13,10 @@ export default function ReplayViewer({ replay, onClose }) {
   const [move, setMove] = useState(0)
   const [playing, setPlaying] = useState(false)
   const frame = frames[Math.min(move, total)]
+  const [review, setReview] = useState(null)
+  // The move the engine would have played instead of the one on screen.
+  const shownVerdict = review && move > 0 ? review.verdicts[move - 1] : null
+  const better = shownVerdict && shownVerdict.label !== 'best' ? review.positions[move - 1].best : null
 
   const go = (next) => {
     setPlaying(false)
@@ -47,7 +52,7 @@ export default function ReplayViewer({ replay, onClose }) {
   return (
     <div className="game-layout">
       <div className="board-wrap">
-        <Board game={{ size: replay.size, board: frame.board, last_move: frame.last }} disabled />
+        <Board game={{ size: replay.size, board: frame.board, last_move: frame.last }} disabled suggest={better} />
       </div>
       <aside className="card side">
         <h2 className="status">
@@ -96,6 +101,7 @@ export default function ReplayViewer({ replay, onClose }) {
           {control(t('Next move'), '›', () => go((n) => n + 1))}
           {control(t('Last move'), '⏭︎', () => go(() => total))}
         </div>
+        <Review replay={replay} move={Math.min(move, total)} onJump={(n) => go(() => n)} result={review} onResult={setReview} />
         <p className="hint">
           {t('Captured: Black {black}, White {white}', frame.captures)}
         </p>

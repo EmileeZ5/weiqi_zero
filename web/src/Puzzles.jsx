@@ -218,6 +218,9 @@ export default function Puzzles({ initialId = null }) {
           <p className="eyebrow">{puzzle.title.startsWith(puzzle.level) ? puzzleName(puzzle.title) : `${t(puzzle.level)} · ${puzzleName(puzzle.title)}`}</p>
           <h2 className="goal">{goal.title}</h2>
           <p className="hint">{goal.detail}</p>
+          {puzzle.title.startsWith('Gokyo') && (
+            <p className="hint">{t('Adapted from Gokyo Shumyo (1822): a wall was added and the answer checked by computer.')}</p>
+          )}
         </div>
         <div role="status" className={`verdict ${status}`}>
           <strong>{t(title)}</strong>

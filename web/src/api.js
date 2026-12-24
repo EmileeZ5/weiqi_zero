@@ -73,6 +73,20 @@ export const endOtherSessions = () => post('/auth/sessions/end-others')
 export const deleteAccount = (password) => post('/auth/account/delete', { password })
 export const getMyGames = () => request('/users/me/games')
 
+// Game review
+export const getAnalysisStatus = () => request('/analysis')
+
+export const analyse = (replay) =>
+  post('/analysis', {
+    size: replay.size,
+    moves: replay.moves.map(({ color, point }) => ({ color, point })),
+    black_setup: replay.black_setup ?? [],
+    white_setup: replay.white_setup ?? [],
+    rules: getSettings().scoring,
+  })
+
+export const getGameReplay = (id) => request(`/games/${encodeURIComponent(id)}/replay`)
+
 // Players
 export const changeBio = (bio) => request('/users/me/bio', { method: 'PUT', body: JSON.stringify({ bio }) })
 

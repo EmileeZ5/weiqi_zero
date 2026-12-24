@@ -6,6 +6,7 @@ import GamePage from './GamePage.jsx'
 import Games from './Games.jsx'
 import Home from './Home.jsx'
 import PlayPage from './PlayPage.jsx'
+import ReplayViewer from './ReplayViewer.jsx'
 import ProfilePage from './ProfilePage.jsx'
 import Leaderboard from './Leaderboard.jsx'
 import Puzzles from './Puzzles.jsx'
@@ -48,6 +49,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
   const [puzzleId, setPuzzleId] = useState(null) // puzzle to open straight away
   const [recordId, setRecordId] = useState(null) // game record to open straight away
   const [startMode, setStartMode] = useState('local') // picked on the home screen
+  const [reviewing, setReviewing] = useState(null) // the replay of a game just played
   const [player, setPlayer] = useState(null) // whose profile is open
   // An invite link or a refresh goes straight to its game.
   const [view, setView] = useState(() =>
@@ -283,6 +285,8 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
           />
         )}
 
+        {view === 'review' && reviewing && <ReplayViewer replay={reviewing} onClose={() => setView('play')} />}
+
         {view === 'play' && game && (
           <GamePage
             game={game}
@@ -294,6 +298,15 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             onLeave={leave}
             onJoin={join}
             onResign={resign}
+            onReview={() =>
+              api
+                .getGameReplay(game.id)
+                .then((found) => {
+                  setReviewing(found)
+                  setView('review')
+                })
+                .catch((e) => setError(e.message))
+            }
           />
         )}
       </main>
