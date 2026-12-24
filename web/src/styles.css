@@ -1381,3 +1381,24 @@ button.strip-who:hover { background: var(--hairline); }
   .page { padding: 8px 14px 32px; }
   .app main .card:not(.hero-card, .tile) { padding: 18px; }
 }
+
+/* One grid for the home page: the same two columns in every row, so edges line up. */
+.app[data-view='home'] .hero.split,
+.app[data-view='home'] :is(.today-pair, .news-row:not(.alone)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
+  gap: var(--gap);
+}
+.app[data-view='home'] .hero.split { padding: 0; }
+.app[data-view='home'] .feed { margin-top: var(--gap); gap: var(--gap); }
+.app[data-view='home'] .hero.split .starts { gap: 10px; }
+.app[data-view='home'] .today-pair .card { height: auto; min-height: 144px; }
+/* Nothing floats on its own: it pushed neighbours out of line. */
+.home .starts button, .home .today-pair .card, .home .live { animation: none; }
+@media (max-width: 900px) {
+  .app[data-view='home'] .hero.split,
+  .app[data-view='home'] :is(.today-pair, .news-row:not(.alone)) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The menu starts under the logo; only the bottom group is pushed down. */
+.sidebar nav { margin: 8px 0 auto; }
