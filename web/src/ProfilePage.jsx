@@ -131,7 +131,7 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
           <Seal name={profile.username[0].toUpperCase()} />
           <div className="who">
             <h2>{profile.username}</h2>
-            <p className="hint">{t('Joined {date}', { date: day(profile.joined) })} · {t('Unranked: ranked play is coming soon')}</p>
+            <p className="hint">{t('Joined {date}', { date: day(profile.joined) })}</p>
             {draft === null ? (
               <div className="bio">
                 {profile.bio && <p>{profile.bio}</p>}

@@ -16,11 +16,9 @@ const goalOf = (puzzle) =>
   puzzle.kind === 'kill'
     ? {
         title: t('Kill the White group'),
-        detail: t('Capture it, or leave it no way to make two eyes. Winning by ko does not count.'),
       }
     : {
         title: t('Capture the marked stone'),
-        detail: t('Moves: {n}. White may answer in any way.', { n: puzzle.moves }),
       }
 
 // One short line after each move.
@@ -95,7 +93,6 @@ export default function Puzzles({ initialId = null }) {
           <div>
             <p className="eyebrow">{t('Today’s puzzle · {level}', { level: t(today.level) })}</p>
             <h2>{goalOf(today).title}</h2>
-            <p className="hint">{goalOf(today).detail}</p>
             <button onClick={() => open(today.id)}>{t('Solve it')}</button>
           </div>
           <MiniBoard board={today.board} />

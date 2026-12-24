@@ -5,9 +5,9 @@ import Logo from './Logo.jsx'
 import { t } from './i18n.js'
 
 const MODES = [
-  ['local', 'Two players, one computer', 'Take turns on the same screen, like a real board.'],
-  ['online', 'Play a friend online', 'Send a link and play from anywhere.'],
-  ['ai', 'Play the computer', 'Practise against the AI. Ranked play is coming soon.'],
+  ['local', 'Two players, one computer', 'Same screen'],
+  ['online', 'Play a friend online', 'Friend online'],
+  ['ai', 'Play the computer', 'Computer'],
 ]
 
 const emptyBoard = (size) => Array.from({ length: size }, () => Array(size).fill(0))
@@ -19,9 +19,6 @@ const SCORE_CHECK = [[true, 'Any time'], [false, 'Only at the end']]
 // Minutes each, and seconds added after every move.
 const CLOCKS = [['none', 'No clock'], ['3+2', '3 + 2'], ['5+5', '5 + 5'], ['10+5', '10 + 5'], ['20+10', '20 + 10']]
 
-const RULE_NOTES = { chinese: 'Stones and territory', japanese: 'Territory and captures' }
-const SIZE_NOTES = { 9: 'Quick', 13: 'Medium', 19: 'Full board' }
-const CLOCK_NOTES = { none: 'Relaxed', '3+2': 'Blitz', '5+5': 'Rapid', '10+5': 'Standard', '20+10': 'Long' }
 
 // Who will sit on each side of the board with these choices.
 const seatName = (mode, color, side) => {
@@ -87,7 +84,7 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
         <section className="card play-panel" aria-label={t('New game')}>
           <h2>{t('Play Go')}</h2>
           <div className="opponents" role="tablist" aria-label={t('Opponent')}>
-            {MODES.map(([name, title, text]) => (
+            {MODES.map(([name, title, short]) => (
               <button
                 key={name}
                 id={`tab-${name}`}
@@ -95,38 +92,30 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
                 aria-selected={mode === name}
                 aria-controls="new-game"
                 aria-label={t(title)}
-                aria-describedby={`about-${name}`}
                 onClick={() => setMode(name)}
               >
-                <span className="mode-tile"><svg className="mode-icon" viewBox="0 0 24 24" aria-hidden="true">{ICONS[name]}</svg></span>
-                <span className="mode-words">
-                  <strong>{t(title)}</strong>
-                  <small id={`about-${name}`}>{t(text)}</small>
-                </span>
+                <svg className="mode-icon" viewBox="0 0 24 24" aria-hidden="true">{ICONS[name]}</svg>
+                {t(short)}
               </button>
             ))}
           </div>
           <div id="new-game" role="tabpanel" aria-labelledby={`tab-${mode}`}>
-            <Segmented name="size" legend="Board size" options={SIZES} value={size} onChange={setSize} notes={SIZE_NOTES} />
+            <Segmented name="size" legend="Board size" options={SIZES} value={size} onChange={setSize} />
             {mode === 'ai' && size === 9 && (
               <Segmented name="level" legend="Difficulty" options={LEVELS} value={level} onChange={setLevel} />
-            )}
-            {mode === 'ai' && size !== 9 && (
-              <p className="rules-line">{t('On big boards the computer plays at beginner strength.')}</p>
             )}
             {mode !== 'local' && (
               <Segmented name="color" legend="You play" options={COLOURS} value={color} onChange={setColor} />
             )}
-            <Segmented name="clock" legend="Clock (minutes + seconds a move)" options={CLOCKS} value={clock} onChange={setClock} notes={CLOCK_NOTES} />
-            <Segmented name="scoring" legend="Counting rules (the same for both players)" options={RULES} value={scoring} onChange={setScoring} notes={RULE_NOTES} />
+            <Segmented name="clock" legend="Clock" options={CLOCKS} value={clock} onChange={setClock} />
             <details className="rules">
               <summary>
                 <span>{t('Game rules')}</span>
-                <small>{t('Komi')} {komi === 'usual' ? t('Usual') : komi}</small>
+                <small>{t(scoring === 'japanese' ? 'Japanese' : 'Chinese')} · {t('Komi')} {komi === 'usual' ? t('Usual') : komi}</small>
               </summary>
+              <Segmented name="scoring" legend="Counting rules" options={RULES} value={scoring} onChange={setScoring} />
               <Segmented name="komi" legend="Komi" options={KOMIS} value={komi} onChange={setKomi} />
               <Segmented name="score-check" legend="Checking the score" options={SCORE_CHECK} value={scoreCheck} onChange={setScoreCheck} />
-              {mode === 'online' && <p className="rules-line">{t('Your friend sees these rules before joining.')}</p>}
             </details>
             <button
               className="start"

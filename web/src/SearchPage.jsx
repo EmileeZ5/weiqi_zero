@@ -57,7 +57,6 @@ export default function SearchPage({ onPlayer }) {
       <article className="card ledger">
       <section className="ledger-section search-ledger">
         <h2>{t('Find a player')}</h2>
-        <p className="hint">{t('Type the first letters of a username.')}</p>
         <input
           type="search"
           className="find-box"

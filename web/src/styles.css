@@ -1704,3 +1704,18 @@ h1, h2, h3, .figures dd { letter-spacing: -0.022em; }
   .app main .home .pitch > * { margin-inline: auto; }
   .app main .home .pitch .starts { width: min(100%, 380px); gap: 12px; }
 }
+
+/* Fewer words on screen: rows are one line each now. */
+.search-ledger h2 { margin-bottom: 16px; }
+.play-panel .segmented span { min-height: 40px; }
+.opponents button { min-height: 56px; }
+
+/* The opponent is one row of three. */
+.app main .play-panel .opponents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.app main .play-panel .opponents button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 66px; padding: 8px 4px; text-align: center; font-size: 0.85rem; line-height: 1.2; }
+.app main .play-panel .opponents .mode-icon { width: 22px; height: 22px; }
+.app main .play-panel .opponents button[aria-selected='true'] .mode-icon { color: var(--accent); }
+.app main .card.resume { width: fit-content; margin: 0 auto 8px; padding: 6px 6px 6px 16px; gap: 16px; border-radius: 999px; font-size: 0.9rem; }
+.app main .card.resume button { min-height: 32px; padding: 4px 14px; }
+.app:has(.resume) { --resume: 54px; }
+.app main .play-panel .opponents button[aria-selected='true'] .mode-icon { background: none; }
