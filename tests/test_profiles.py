@@ -60,3 +60,14 @@ def test_you_can_write_a_bio_only_when_logged_in(client):
     assert client.get("/users/alice").json()["bio"] == "I play Go"
     assert client.put("/users/me/bio", json={"bio": "x"}).status_code == 401
     assert client.put("/users/me/bio", json={"bio": "x" * 161}, headers=headers).status_code == 422
+
+
+def test_the_most_active_players_are_those_who_finished_the_most_games(client):
+    sign_up(client, "idle")
+    finish_a_game(client, sign_up(client, "once"))
+    busy = sign_up(client, "busy")
+    finish_a_game(client, busy)
+    finish_a_game(client, busy)
+    listed = client.get("/players/active").json()
+    assert [(p["username"], p["played"]) for p in listed] == [("busy", 2), ("once", 1)]
+    assert set(listed[0]) == {"username", "played", "wins"}

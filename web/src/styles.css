@@ -1318,3 +1318,66 @@ button.strip-who:hover { background: var(--hairline); }
   .preview { display: none; }
   .play-screen { min-height: 0; }
 }
+
+/* ---------------------------------------- light mode with colour, not bleach */
+
+:root[data-palette='original'][data-theme='light'] {
+  --bg: #dde6f3;
+  --text: #0e1a33;
+  --muted: #3d4c6b;
+  --accent: #1f5aa6;
+  --primary: #23508f;
+  --primary-text: #ffffff;
+  --glass: rgba(246, 249, 254, 0.86);
+  --glass-solid: #eef3fb;
+  --well: rgba(35, 80, 143, 0.11);
+  --lift: rgba(255, 255, 255, 0.9);
+  --hairline: rgba(20, 50, 100, 0.16);
+  --sky-top: #a9c6ea;
+  --sky-low: #cfdcef;
+}
+
+/* Quieter edges on glass: no bright streaks in the corners. */
+:root[data-theme='dark'] { --rim-bright: rgba(214, 230, 255, 0.2); --rim-dim: rgba(214, 230, 255, 0.09); }
+:root[data-theme='light'] { --rim-bright: rgba(255, 255, 255, 0.6); --rim-dim: rgba(40, 70, 120, 0.1); }
+
+/* A faint Go grid across the top of a profile, in the theme's own colour. */
+.banner {
+  height: 108px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 25px, var(--hairline) 25px 26px),
+    repeating-linear-gradient(90deg, transparent 0 25px, var(--hairline) 25px 26px),
+    linear-gradient(120deg, color-mix(in srgb, var(--accent) 34%, var(--glass-solid)), var(--glass-solid));
+}
+
+/* ------------------------------------------------------------------- search */
+
+.recent { margin-top: 16px; }
+.recent h3, .account .players + p { margin-bottom: 8px; }
+.players { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.players th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; padding: 0 8px 8px; }
+.players td { padding: 6px 8px; border-top: 1px solid var(--hairline); }
+.players .found { background: none; border: 0; box-shadow: none; padding: 4px 0; color: var(--text); display: flex; align-items: center; gap: 10px; }
+.level-row { grid-template-columns: 110px minmax(0, 1fr) 64px; }
+
+/* ------------------------------------------------ one spacing rule for all pages
+   Every page is the same width, starts the same distance from the top, and keeps
+   the same gap between cards. */
+
+.app { --gap: 20px; --width: 1080px; }
+.page { padding: 32px 24px 48px; }
+.app main :is(.home, .play-screen, .account, .profile, .library, .puzzle-home) { width: 100%; max-width: var(--width); margin: 0 auto; }
+.app main :is(.account, .profile, .library, .puzzle-home, .columns, .account-grid, .today-pair, .news-row, .table) { gap: var(--gap); }
+.app main :is(.account, .profile, .puzzle-home) > .card { margin: 0; }
+.app main .card { border-radius: 20px; }
+.app main .card:not(.hero-card, .tile) { padding: 24px; }
+.app main .card.folders { padding: 14px; }
+.app[data-view='home'] .hero.split { max-width: var(--width); margin: 0 auto; padding: 24px 0 0; gap: 48px; }
+.app[data-view='home'] .feed { max-width: var(--width); margin: 40px auto 0; gap: var(--gap); }
+.app main .chips[role='tablist'] { margin: 0; }
+.site-footer { margin-top: 0; }
+@media (max-width: 900px) {
+  .app { --gap: 14px; }
+  .page { padding: 8px 14px 32px; }
+  .app main .card:not(.hero-card, .tile) { padding: 18px; }
+}

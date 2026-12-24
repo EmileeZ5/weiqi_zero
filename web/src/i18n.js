@@ -379,6 +379,11 @@ const WORDS = [
   ['Rapid', '快棋', '速め', '속기'],
   ['Standard', '标准', '標準', '표준'],
   ['Long', '慢棋', '長考', '장고'],
+  ['Puzzle progress', '题目进度', '問題の進み具合', '문제 진행 상황'],
+  ['Type the first letters of a username.', '输入用户名的开头几个字母。', 'ユーザー名の最初の文字を入力してください。', '사용자 이름의 앞 글자를 입력하세요.'],
+  ['Recently viewed', '最近查看', '最近見た対局者', '최근 본 기사'],
+  ['Most active players', '最活跃的棋手', 'よく打っている人', '가장 활발한 기사'],
+  ['Nobody has finished a game yet. Create an account and be the first.', '还没有人下完过对局。注册账号，成为第一个吧。', 'まだ誰も対局を終えていません。アカウントを作って一番乗りしましょう。', '아직 대국을 마친 사람이 없습니다. 계정을 만들고 첫 번째가 되어 보세요.'],
   // answers from the server
   ['too many requests, try again later', '请求过于频繁，请稍后再试', '操作が多すぎます。後でお試しください', '요청이 너무 많습니다. 잠시 후 다시 하세요'],
   ['Could not reach the server. Is it running?', '无法连接服务器。', 'サーバーに接続できません。', '서버에 연결할 수 없습니다.'],

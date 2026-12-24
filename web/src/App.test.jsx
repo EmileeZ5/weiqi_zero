@@ -7,6 +7,7 @@ import { getSeat, setSeat } from './seats.js'
 import { getToken, setToken } from './session.js'
 
 vi.mock('./api.js', () => ({
+  getActivePlayers: vi.fn(),
   createGame: vi.fn(),
   getGame: vi.fn(),
   joinGame: vi.fn(),

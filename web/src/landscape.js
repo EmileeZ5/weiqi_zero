@@ -23,8 +23,8 @@ const PALETTES = {
     moss: '#0a1f18', azurite: '#4f9a7d', mist: '#22493a', sun: '#e6f0d8',
   },
   'original-light': {
-    skyTop: '#dbe8f6', horizon: '#f8fafd', ink: '#3c5a82', stone: '#93acce',
-    moss: '#5d7fa8', azurite: '#cbdaee', mist: '#f8fafd', sun: '#e8a45c',
+    skyTop: '#a9c6ea', horizon: '#dbe7f6', ink: '#1f3a63', stone: '#5f80aa',
+    moss: '#3f5f8a', azurite: '#a3bbda', mist: '#cfdcef', sun: '#e8994a',
   },
   'midnight-light': {
     skyTop: '#f4ead3', horizon: '#fdfaf3', ink: '#8a6a24', stone: '#ceb57c',
@@ -238,7 +238,7 @@ const pineFragment = `
     // The same family of tones as the rock, only a step darker, so they sit together.
     vec3 colour = lineart > 0.5
       ? mix(mix(stone, ink, 0.65), mix(azurite, stone, 0.35), paint.r)
-      : mix(mix(ink, stone, 0.15), mix(stone, azurite, 0.65), paint.r);
+      : mix(mix(ink, stone, 0.2), mix(stone, azurite, 0.2), paint.r);
     // And exactly the rock's mist, so near and far fade alike.
     float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
     float far = 1.0 - exp(-pow(max(0.0, distance(world, cameraPosition) - 28.0) * 0.0105, 1.5));

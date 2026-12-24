@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PuzzleProgress from './PuzzleProgress.jsx'
 import ReplayViewer from './ReplayViewer.jsx'
 import { changeBio, getMyGames, getMyReplay, getProfile } from './api.js'
 import { capitalise } from './board.js'
@@ -66,6 +67,7 @@ function GuestProfile({ onSignUp, onLogIn }) {
           <div><dt>{t('Win rate')}</dt><dd>–</dd></div>
         </dl>
       </section>
+      <PuzzleProgress />
       <section className="card">
         <h3>{t('Awards')}</h3>
         <Awards facts={facts} own />
@@ -192,6 +194,8 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
           </section>
         </div>
       )}
+
+      {tab === 'overview' && mine && <PuzzleProgress />}
 
       {tab === 'games' && (
         <section className="card">

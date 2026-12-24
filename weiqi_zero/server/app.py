@@ -252,6 +252,12 @@ class Profile(BaseModel):
     bio: str
 
 
+class ActivePlayer(BaseModel):
+    username: str
+    played: int
+    wins: int
+
+
 class BioChange(BaseModel):
     bio: str = Field(max_length=160)
 
@@ -1041,6 +1047,23 @@ def create_app(
             .all()
         )
         return [name for (name,) in rows]
+
+    @app.get("/players/active", response_model=list[ActivePlayer])
+    def active_players(db: Session = Depends(get_db)) -> list[ActivePlayer]:
+        """The ten players with the most finished games against the computer."""
+        finished = (
+            db.query(User.username, GameRecord.human, GameRecord.winner)
+            .join(GameRecord, GameRecord.user_id == User.id)
+            .filter(GameRecord.mode == "ai", GameRecord.over)
+            .all()
+        )
+        played: dict[str, int] = {}
+        wins: dict[str, int] = {}
+        for name, human, winner in finished:
+            played[name] = played.get(name, 0) + 1
+            wins[name] = wins.get(name, 0) + (winner == _NAMES[human])
+        busiest = sorted(played, key=lambda name: (-played[name], name))[:10]
+        return [ActivePlayer(username=n, played=played[n], wins=wins[n]) for n in busiest]
 
     @app.get("/users/{username}", response_model=Profile)
     def profile(username: str, db: Session = Depends(get_db)) -> Profile:
