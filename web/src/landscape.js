@@ -128,32 +128,55 @@ function peakGeometry(height, radius, seed) {
   return geometry
 }
 
-// A pine as painters draw it: a bent trunk carrying flat clouds of needles.
-function pineGeometry() {
+// A pine as painters draw it, brushed once onto a small canvas: a bent trunk
+// carrying flat clouds of fine needles. The red channel holds the tone.
+function pineTexture() {
   const random = seeded(11)
-  const parts = []
-  const trunk = new THREE.CylinderGeometry(0.035, 0.09, 1.5, 5, 5)
-  const at = trunk.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const y = at.getY(i) + 0.75
-    at.setXYZ(i, at.getX(i) + Math.sin(y * 2.4) * 0.14, y, at.getZ(i))
+  const canvas = document.createElement('canvas')
+  canvas.width = 384
+  canvas.height = 480
+  const brush = canvas.getContext('2d')
+  brush.lineCap = 'round'
+
+  const limb = (points, width) => {
+    brush.strokeStyle = 'rgb(0, 0, 0)'
+    brush.lineWidth = width
+    brush.beginPath()
+    brush.moveTo(points[0], points[1])
+    brush.bezierCurveTo(...points.slice(2))
+    brush.stroke()
   }
-  parts.push(trunk.toNonIndexed())
-  const pads = [[0.34, 0.85, 0.1, 0.5], [-0.36, 1.12, -0.05, 0.44], [0.14, 1.38, 0, 0.5], [-0.04, 1.62, 0.04, 0.3]]
-  for (const [x, y, z, size] of pads) {
-    const pad = new THREE.IcosahedronGeometry(size, 1)
-    const p = pad.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const k = 0.65 + noise(p.getX(i) * 9, p.getY(i) * 9, p.getZ(i) * 9) * 0.75
-      p.setXYZ(i, p.getX(i) * k + x, p.getY(i) * k * 0.26 + y, p.getZ(i) * k * 0.8 + z + (random() - 0.5) * 0.02)
+  limb([196, 478, 214, 390, 158, 320, 186, 230], 17)
+  limb([186, 232, 204, 170, 172, 130, 190, 76], 9)
+  limb([180, 348, 220, 320, 262, 318, 300, 300], 7)
+  limb([182, 262, 150, 240, 110, 236, 76, 214], 7)
+  limb([186, 182, 222, 160, 250, 166, 282, 148], 5)
+
+  // [x, y, half width, half height] of each cloud of needles.
+  const pads = [[304, 290, 76, 26], [78, 204, 72, 27], [278, 140, 70, 25], [134, 126, 62, 23], [196, 70, 66, 30]]
+  for (const [cx, cy, rx, ry] of pads) {
+    for (let fan = 0; fan < 120; fan++) {
+      const angle = random() * Math.PI * 2
+      const reach = Math.sqrt(random())
+      const x = cx + Math.cos(angle) * reach * rx
+      const y = cy + Math.sin(angle) * reach * ry
+      // Lighter on top, where the sky reaches.
+      const tone = Math.round(Math.max(30, Math.min(255, 140 - ((y - cy) / ry) * 105 + random() * 50)))
+      brush.strokeStyle = `rgb(${tone}, 0, 0)`
+      brush.lineWidth = 1.7
+      for (let needle = 0; needle < 7; needle++) {
+        const lean = -Math.PI / 2 + (needle - 3) * 0.36 + (random() - 0.5) * 0.2
+        const length = 11 + random() * 9
+        brush.beginPath()
+        brush.moveTo(x, y + 4)
+        brush.lineTo(x + Math.cos(lean) * length, y + 4 + Math.sin(lean) * length)
+        brush.stroke()
+      }
     }
-    parts.push(pad)
   }
-  for (const part of parts) {
-    part.deleteAttribute('uv')
-    part.computeVertexNormals()
-  }
-  return mergeGeometries(parts)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.anisotropy = 4
+  return texture
 }
 
 // ------------------------------------------------------------------ shaders
@@ -190,7 +213,7 @@ const landVertex = `
 
 const landFragment = `
   uniform vec3 ink, stone, moss, azurite, mist;
-  uniform float time, foliage, lineart;
+  uniform float time, lineart;
   varying vec3 world;
   varying vec3 facing;
   ${NOISE}
@@ -212,14 +235,12 @@ const landFragment = `
       colour = mix(azurite, stone, clamp((1.0 - light) * 0.9 + (wash - 0.5) * 0.9, 0.0, 1.0));
       colour = mix(colour, ink, smoothstep(0.55, 0.82, strokes) * 0.28);
       colour = mix(colour, ink, smoothstep(0.72, 1.0, rim) * 0.4);
-      colour = mix(colour, mix(ink, moss, 0.35 + light * 0.6), foliage);
     } else {
       // By night: the rock stays darker than the sky, with moonlight on its edges.
       colour = mix(ink, stone, clamp(light * 0.7 + (wash - 0.5) * 0.6, 0.0, 1.0));
       colour = mix(colour, ink, smoothstep(0.5, 0.8, strokes) * 0.5);
       float moonlit = smoothstep(0.55, 0.95, rim) * clamp(dot(n, normalize(vec3(0.6, 0.55, -0.2))), 0.0, 1.0);
       colour = mix(colour, azurite, moonlit * 0.7);
-      colour = mix(colour, mix(ink, moss, light), foliage);
     }
 
     // Mist pools at the foot of every peak, and swallows the far ones.
@@ -228,6 +249,43 @@ const landFragment = `
     colour = mix(colour, mist, clamp(max(foot * 0.8, far), 0.0, 0.94));
 
     gl_FragColor = vec4(grain(colour), 1.0);
+  }
+`
+
+// Each pine is a flat painting that always turns to face the viewer.
+const pineVertex = `
+  varying vec3 world;
+  varying vec2 spot;
+  void main() {
+    vec4 base = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    float size = length(instanceMatrix[1].xyz);
+    vec3 right = normalize(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]));
+    // Half of them are mirrored, so that neighbours do not look alike.
+    float flip = fract(base.x * 7.31 + base.z * 3.17) > 0.5 ? -1.0 : 1.0;
+    world = base.xyz + right * position.x * size * flip + vec3(0.0, position.y * size, 0.0);
+    spot = uv;
+    gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+  }
+`
+
+const pineFragment = `
+  uniform sampler2D brush;
+  uniform vec3 ink, moss, mist;
+  uniform float time;
+  varying vec3 world;
+  varying vec2 spot;
+  ${NOISE}
+  void main() {
+    vec4 paint = texture2D(brush, spot);
+    // Far away the needles blur together, so thicken them a little.
+    float cover = min(1.0, paint.a * 1.7);
+    if (cover < 0.35) discard;
+    vec3 colour = mix(ink, moss, paint.r);
+    // The same mist as the rock they stand on.
+    float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
+    float far = 1.0 - exp(-pow(max(0.0, distance(world, cameraPosition) - 28.0) * 0.0105, 1.5));
+    colour = mix(colour, mist, clamp(max(foot * 0.8, far), 0.0, 0.94));
+    gl_FragColor = vec4(grain(colour), cover);
   }
 `
 
@@ -346,12 +404,14 @@ export function startLandscape(canvas, onReady) {
   )
   scene.add(sky)
 
-  const land = (foliage) =>
-    shader(landVertex, landFragment, { foliage: { value: foliage } }, { side: THREE.DoubleSide })
-  const rock = land(0)
-  const needles = land(1)
+  const rock = shader(landVertex, landFragment, {}, { side: THREE.DoubleSide })
+  const brush = pineTexture()
+  const needles = shader(pineVertex, pineFragment, { brush: { value: brush } },
+    { side: THREE.DoubleSide, alphaToCoverage: true })
+  // A sheet standing on its bottom edge, the same shape as the painting.
+  const pine = new THREE.PlaneGeometry(1.6, 2)
+  pine.translate(0, 1, 0)
 
-  const pine = pineGeometry()
   const random = seeded(5)
   const holder = new THREE.Object3D()
   PEAKS.forEach(([x, z, height, radius], index) => {
@@ -366,9 +426,8 @@ export function startLandscape(canvas, onReady) {
       if (y > 1.2 && (normal.getY(i) > 0.3 || y > height * 0.9)) spots.push(i)
     }
     const trees = spots.map((i) => {
-      const size = (height < 5 ? 0.9 : 0.85) + random() * 0.95
+      const size = (height < 5 ? 1.15 : 1.2) + random() * 1.1
       holder.position.set(at.getX(i), at.getY(i) - 0.25, at.getZ(i))
-      holder.rotation.set(0, random() * Math.PI * 2, (random() - 0.5) * 0.35)
       holder.scale.setScalar(size)
       holder.updateMatrix()
       return holder.matrix.clone()
@@ -376,6 +435,7 @@ export function startLandscape(canvas, onReady) {
     const peak = new THREE.Mesh(geometry, rock)
     const forest = new THREE.InstancedMesh(pine, needles, trees.length)
     trees.forEach((matrix, i) => forest.setMatrixAt(i, matrix))
+    forest.frustumCulled = false // the shader moves them, so their bounds are unknown
     for (const mesh of [peak, forest]) {
       mesh.position.set(x, 0, z)
       mesh.userData.x = x
@@ -481,6 +541,7 @@ export function startLandscape(canvas, onReady) {
       object.geometry?.dispose()
       object.material?.dispose()
     })
+    brush.dispose()
     renderer.dispose()
   }
   return { setMoving, stop }

@@ -1240,3 +1240,30 @@ button.strip-who:hover { background: var(--hairline); }
 .area-white { fill: #fbf9f2; stroke: rgba(40, 25, 5, 0.45); stroke-width: 1; }
 .area-black, .area-white { transform-box: fill-box; transform-origin: center; animation: area-in 0.35s ease-out both; }
 :root[data-animations='off'] .area-black, :root[data-animations='off'] .area-white { animation: none; }
+
+/* ------------------------------------------------- more contrast, both themes */
+
+:root[data-palette='original'][data-theme='dark'] {
+  --bg: #091122;
+  --text: #ffffff;
+  --muted: #c2cbe0;
+  --glass: rgba(33, 52, 94, 0.82);
+  --glass-solid: rgba(27, 42, 76, 0.98);
+  --well: rgba(255, 255, 255, 0.11);
+  --lift: rgba(255, 255, 255, 0.2);
+  --hairline: rgba(190, 212, 255, 0.2);
+  --rim-bright: rgba(214, 230, 255, 0.55);
+  --rim-dim: rgba(214, 230, 255, 0.14);
+  --sky-top: #040a1a;
+}
+:root[data-palette='original'][data-theme='light'] {
+  --bg: #eef2f9;
+  --text: #081227;
+  --muted: #35435f;
+  --accent: #174a8c;
+  --primary: #0f2650;
+  --glass: rgba(255, 255, 255, 0.9);
+  --glass-solid: #ffffff;
+  --hairline: rgba(12, 32, 70, 0.16);
+  --well: rgba(23, 74, 140, 0.12);
+}
