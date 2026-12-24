@@ -238,7 +238,7 @@ body {
   opacity: 0;
   transition: opacity 1.2s ease;
 }
-.scenery.live canvas { opacity: 1; }
+.scenery.ready canvas { opacity: 1; }
 
 .page {
   max-width: 1280px;

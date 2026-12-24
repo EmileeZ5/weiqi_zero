@@ -21,7 +21,7 @@ describe('Scenery', () => {
     // jsdom has no WebGL, like an old browser.
     const { container } = render(<Scenery />)
     expect(container.querySelector('canvas')).not.toBeNull()
-    expect(container.firstChild.classList.contains('live')).toBe(false)
+    expect(container.firstChild.classList.contains('ready')).toBe(false)
   })
 
   it('holds still when asked, and moves again afterwards', async () => {
@@ -36,4 +36,10 @@ describe('Scenery', () => {
     unmount()
     expect(scene.stop).toHaveBeenCalled()
   })
+})
+
+test('the background never borrows the classes of the game-of-the-day card', async () => {
+  const source = await import('./Scenery.jsx?raw')
+  // `.live` styles that card; on narrow screens it squeezed the background to 440px.
+  expect(source.default).not.toMatch(/'scenery live'/)
 })

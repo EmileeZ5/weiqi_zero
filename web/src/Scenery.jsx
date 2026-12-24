@@ -32,7 +32,7 @@ export default function Scenery({ moving = true }) {
   }, [moving])
 
   return (
-    <div className={live ? 'scenery live' : 'scenery'} aria-hidden="true">
+    <div className={live ? 'scenery ready' : 'scenery'} aria-hidden="true">
       <canvas ref={canvas} />
     </div>
   )
