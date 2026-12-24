@@ -1283,9 +1283,9 @@ button.strip-who:hover { background: var(--hairline); }
 
 /* -------------------------------------------------------------- play screen */
 
-.play-screen { max-width: 1160px; min-height: calc(100vh - 48px); align-content: center; }
+.play-screen { max-width: 1160px; }
 .table { grid-template-columns: minmax(0, 1fr) 430px; gap: 24px; align-items: center; }
-.preview { display: grid; gap: 10px; max-width: calc(100vh - 200px); }
+.preview { display: grid; gap: 10px; max-width: max(220px, calc(100dvh - 200px - var(--resume))); }
 .preview .player .clock { opacity: 0.85; }
 .card.play-panel { padding: 24px; gap: 16px; }
 .play-panel h2 { font-size: 2rem; font-family: var(--serif); font-weight: 600; }
@@ -1515,28 +1515,83 @@ button.strip-who:hover { background: var(--hairline); }
 @media (max-height: 820px) { .sidebar .item { height: 56px; } .sidebar .brand { height: 76px; } .sidebar nav { gap: 2px; } }
 @media (max-width: 900px) { .app { --rail: 0px; } }
 
-@media (min-width: 901px) {
-  .game-layout, .game-layout.playing { grid-template-columns: minmax(0, calc(100vh - 100px)) minmax(330px, 420px); justify-content: center; gap: 24px; }
-  .game-layout.playing { grid-template-columns: minmax(0, calc(100vh - 170px)) minmax(330px, 420px); }
-  .game-layout > .side { padding: 24px; gap: 18px; font-size: 1.05rem; }
-  .game-layout > .side .status { font-size: 1.35rem; }
-  .game-layout > .side .goal { font-size: 1.9rem; }
-  .game-layout > .side :is(.eyebrow, .rules-line) { font-size: 0.92rem; }
-  .game-layout > .side .verdict { font-size: 1.15rem; padding: 16px 18px; }
-  .game-layout > .side .actions button { min-height: 54px; font-size: 1.05rem; }
-  .game-layout > .side .tools button { min-height: 40px; font-size: 0.98rem; }
-  .playing .move-list { min-height: 170px; font-size: 1.05rem; }
-  .playing .stepper button { min-height: 44px; }
-}
-/* On a smaller window the board comes first: a narrower panel leaves it more room. */
-@media (min-width: 901px) and (max-width: 1299px) {
-  .game-layout { grid-template-columns: minmax(0, calc(100vh - 100px)) 300px; gap: 18px; }
-  .game-layout.playing { grid-template-columns: minmax(0, calc(100vh - 170px)) 300px; gap: 18px; }
-  .game-layout > .side { padding: 18px; }
-  .game-layout > .side .goal { font-size: 1.6rem; }
-  .game-layout > .side .tools button { font-size: 0.86rem; }
-}
-/* Nothing inside the panel may be wider than the panel. */
-.game-layout > .side { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+/* ------------------------------------------- the board fits the window
+   The board is as big as both the height and the width allow. Beside it when
+   the window is wide or on its side; above the panel only when it is upright. */
+.app { --panel: 420px; --bars: 0px; }
+@media (max-width: 1299px) { .app { --panel: 300px; } }
+@media (max-width: 900px) { .app { --bars: 132px; } } /* the top and tab bars */
+
+.app:has(.game-layout) .page { padding-top: 12px; padding-bottom: 12px; }
+.app:has(.game-layout) main { min-height: 0; }
+.game-layout { justify-content: center; gap: 18px; }
+.game-layout > .board-wrap { max-width: min(720px, calc(100dvh - var(--bars) - 40px)); }
+.game-layout.playing > .board-wrap { max-width: none; }
+.game-layout > .side { grid-template-columns: minmax(0, 1fr); min-width: 0; font-size: 1.05rem; }
+.game-layout > .side .status { font-size: 1.35rem; }
+.game-layout > .side .goal { font-size: 1.7rem; }
+.game-layout > .side .verdict { font-size: 1.1rem; }
+.game-layout > .side .actions button { min-height: 50px; }
 .game-layout > .side .tools { flex-wrap: wrap; }
 .game-layout > .side .tools button { flex: 1 1 auto; }
+
+@media (min-width: 700px), (min-width: 600px) and (orientation: landscape) {
+  .game-layout { grid-template-columns: minmax(0, 1fr) var(--panel); }
+  /* 190px: the two player strips and the space around them */
+  .game-layout.playing { grid-template-columns: minmax(0, calc(100dvh - var(--bars) - 190px)) var(--panel); }
+  /* A short window scrolls the panel, never the page. */
+  .game-layout > .side { align-self: start; position: static; max-height: calc(100dvh - var(--bars) - 24px); overflow-y: auto; }
+}
+
+/* Upright: keep the whole board and both players on screen. */
+@media (max-width: 699px) and (orientation: portrait) {
+  .game-layout { grid-template-columns: minmax(0, 1fr); }
+  .game-layout.playing > .board-wrap { max-width: max(260px, calc(100dvh - var(--bars) - 190px)); }
+}
+
+/* Short windows: slimmer player strips and controls. */
+@media (max-height: 700px) {
+  .game-layout > .side { padding: 14px; gap: 10px; }
+  .game-layout > .side .actions button { min-height: 40px; }
+  .playing .move-list { min-height: 60px; max-height: 26vh; }
+  .playing .stepper button { min-height: 32px; }
+  .game-layout.playing > .board-wrap { gap: 4px; }
+  .playing .player { min-height: 40px; padding: 2px 12px; }
+  .playing .player .portrait { width: 30px; height: 30px; }
+  .playing .player .sub { display: none; }
+}
+@media (min-width: 600px) and (orientation: landscape) and (max-height: 700px) {
+  .game-layout.playing { grid-template-columns: minmax(0, calc(100dvh - var(--bars) - 130px)) var(--panel); }
+}
+/* A phone on its side: the top bar gives its room to the board. */
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+  .app:has(.game-layout) { --bars: 66px; --panel: 280px; }
+  .app:has(.game-layout) .topbar { display: none; }
+}
+
+.game-layout:not(.playing) .side .actions button { flex: 1 1 40%; min-height: 44px; border-radius: 12px; }
+
+/* The setup screen fits the window too: a short one scrolls the panel, not the page,
+   and Start stays in reach. */
+.app { --resume: 0px; }
+.app:has(.resume) { --resume: 112px; }
+.app[data-view='play'] .page { padding-top: 16px; padding-bottom: 16px; }
+.app[data-view='play'] main { min-height: 0; }
+@media (min-width: 700px), (min-width: 600px) and (orientation: landscape) {
+  .card.play-panel { max-height: calc(100dvh - var(--bars) - var(--resume) - 32px); overflow-y: auto; }
+  .play-panel .start { position: sticky; bottom: 0; flex: none; }
+}
+@media (max-height: 800px) {
+  .card.play-panel { padding: 14px; gap: 10px; }
+  .play-panel h2 { font-size: 1.4rem; }
+  .opponents { gap: 6px; }
+  .opponents button { padding: 6px 10px; }
+  .mode-tile { width: 32px; height: 32px; }
+  .mode-words small { display: none; }
+  .play-panel .segmented span { min-height: 36px; }
+  .play-panel .segmented small { display: none; }
+}
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+  .app[data-view='play'] { --bars: 66px; }
+  .app[data-view='play'] .topbar { display: none; }
+}

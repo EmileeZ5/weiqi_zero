@@ -406,8 +406,8 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
       </main>
 
     </div>
-    {/* Nothing below a game: the board has the screen. */}
-    {!(view === 'play' && game) && (
+    {/* Nothing below the board on the play screen, so it never needs to scroll. */}
+    {view !== 'play' && (
       <Footer
         onNavigate={(next) => {
           setView(next)

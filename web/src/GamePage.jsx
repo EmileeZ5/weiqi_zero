@@ -46,10 +46,11 @@ function PlayerBar({ colour, game, username, captured, busy, onFlag, onProfile }
           </span>
         </span>
       </Who>
-      {active && (
+      {/* The highlight says whose turn it is; only the computer's thinking needs words. */}
+      {active && player.ai && busy && (
         <span className="turn">
-          {player.ai && busy ? t('Thinking') : t(player.you && game.mode !== 'local' ? 'Your turn' : 'to play')}
-          {player.ai && busy && <span className="thinking" aria-hidden="true"><i /><i /><i /></span>}
+          {t('Thinking')}
+          <span className="thinking" aria-hidden="true"><i /><i /><i /></span>
         </span>
       )}
       {game.clock && (
@@ -214,7 +215,11 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
               {game.over && <span className={`dot dot-${game.winner}`} aria-hidden="true" />}
               <div>
                 {/* While the ending plays, it names the winner and the points. */}
-                <p className="status" aria-live="polite">{finished && finale ? t('Game over') : statusText(game, busy)}</p>
+                <p
+                  // On a shared screen the highlighted player already says whose turn it is.
+                  className={game.mode === 'local' && !game.over && !game.waiting && !busy ? 'status sr-only' : 'status'}
+                  aria-live="polite"
+                >{finished && finale ? t('Game over') : statusText(game, busy)}</p>
                 <RulesLine game={game} />
               </div>
             </header>
