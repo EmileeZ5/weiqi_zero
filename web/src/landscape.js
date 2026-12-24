@@ -1,7 +1,7 @@
 // A small 3D world in the style of Chinese ink-wash landscapes: stone peaks with
 // pine trees, standing in a slowly moving sea of mist.
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { paintLeafTree, paintPine } from './trees.js'
 
 // ------------------------------------------------------------------ colours
 
@@ -128,55 +128,10 @@ function peakGeometry(height, radius, seed) {
   return geometry
 }
 
-// A pine as painters draw it, brushed once onto a small canvas: a bent trunk
-// carrying flat clouds of fine needles. The red channel holds the tone.
-function pineTexture() {
-  const random = seeded(11)
-  const canvas = document.createElement('canvas')
-  canvas.width = 384
-  canvas.height = 480
-  const brush = canvas.getContext('2d')
-  brush.lineCap = 'round'
-
-  const limb = (points, width) => {
-    brush.strokeStyle = 'rgb(0, 0, 0)'
-    brush.lineWidth = width
-    brush.beginPath()
-    brush.moveTo(points[0], points[1])
-    brush.bezierCurveTo(...points.slice(2))
-    brush.stroke()
-  }
-  limb([196, 478, 214, 390, 158, 320, 186, 230], 17)
-  limb([186, 232, 204, 170, 172, 130, 190, 76], 9)
-  limb([180, 348, 220, 320, 262, 318, 300, 300], 7)
-  limb([182, 262, 150, 240, 110, 236, 76, 214], 7)
-  limb([186, 182, 222, 160, 250, 166, 282, 148], 5)
-
-  // [x, y, half width, half height] of each cloud of needles.
-  const pads = [[304, 290, 76, 26], [78, 204, 72, 27], [278, 140, 70, 25], [134, 126, 62, 23], [196, 70, 66, 30]]
-  for (const [cx, cy, rx, ry] of pads) {
-    for (let fan = 0; fan < 120; fan++) {
-      const angle = random() * Math.PI * 2
-      const reach = Math.sqrt(random())
-      const x = cx + Math.cos(angle) * reach * rx
-      const y = cy + Math.sin(angle) * reach * ry
-      // Lighter on top, where the sky reaches.
-      const tone = Math.round(Math.max(30, Math.min(255, 140 - ((y - cy) / ry) * 105 + random() * 50)))
-      brush.strokeStyle = `rgb(${tone}, 0, 0)`
-      brush.lineWidth = 1.7
-      for (let needle = 0; needle < 7; needle++) {
-        const lean = -Math.PI / 2 + (needle - 3) * 0.36 + (random() - 0.5) * 0.2
-        const length = 11 + random() * 9
-        brush.beginPath()
-        brush.moveTo(x, y + 4)
-        brush.lineTo(x + Math.cos(lean) * length, y + 4 + Math.sin(lean) * length)
-        brush.stroke()
-      }
-    }
-  }
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.anisotropy = 4
-  return texture
+const texture = (canvas) => {
+  const painted = new THREE.CanvasTexture(canvas)
+  painted.anisotropy = 8
+  return painted
 }
 
 // ------------------------------------------------------------------ shaders
@@ -270,21 +225,24 @@ const pineVertex = `
 
 const pineFragment = `
   uniform sampler2D brush;
-  uniform vec3 ink, moss, mist;
-  uniform float time;
+  uniform vec3 ink, stone, mist, azurite;
+  uniform float time, lineart;
   varying vec3 world;
   varying vec2 spot;
   ${NOISE}
   void main() {
     vec4 paint = texture2D(brush, spot);
-    // Far away the needles blur together, so thicken them a little.
-    float cover = min(1.0, paint.a * 1.7);
-    if (cover < 0.35) discard;
-    vec3 colour = mix(ink, moss, paint.r);
-    // The same mist as the rock they stand on.
+    // Far away the strokes blur together, so thicken them a little.
+    float cover = min(1.0, paint.a * 1.5);
+    if (cover < 0.3) discard;
+    // The same family of tones as the rock, only a step darker, so they sit together.
+    vec3 colour = lineart > 0.5
+      ? mix(mix(stone, ink, 0.65), mix(azurite, stone, 0.35), paint.r)
+      : mix(mix(ink, stone, 0.15), mix(stone, azurite, 0.65), paint.r);
+    // And exactly the rock's mist, so near and far fade alike.
     float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
     float far = 1.0 - exp(-pow(max(0.0, distance(world, cameraPosition) - 28.0) * 0.0105, 1.5));
-    colour = mix(colour, mist, clamp(max(foot * 0.8, far), 0.0, 0.94));
+    colour = mix(colour, mist, clamp(max(foot * 0.65, far), 0.0, 0.94));
     gl_FragColor = vec4(grain(colour), cover);
   }
 `
@@ -405,12 +363,21 @@ export function startLandscape(canvas, onReady) {
   scene.add(sky)
 
   const rock = shader(landVertex, landFragment, {}, { side: THREE.DoubleSide })
-  const brush = pineTexture()
-  const needles = shader(pineVertex, pineFragment, { brush: { value: brush } },
-    { side: THREE.DoubleSide, alphaToCoverage: true })
+  const brushes = [texture(paintPine()), texture(paintLeafTree())]
+  const [pines, leaves] = brushes.map((brush) =>
+    shader(pineVertex, pineFragment, { brush: { value: brush } }, {
+      side: THREE.DoubleSide,
+      // Blend the soft edges, but leave the canvas itself solid: a see-through
+      // pixel would let the page shine through as a pale halo.
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+    }))
   // A sheet standing on its bottom edge, the same shape as the painting.
-  const pine = new THREE.PlaneGeometry(1.6, 2)
-  pine.translate(0, 1, 0)
+  const tree = new THREE.PlaneGeometry(1.6, 2)
+  tree.translate(0, 1, 0)
 
   const random = seeded(5)
   const holder = new THREE.Object3D()
@@ -420,23 +387,30 @@ export function startLandscape(canvas, onReady) {
     const normal = geometry.attributes.normal
     // Root pines wherever the rock is flat enough to hold them.
     const spots = []
-    for (let tries = 0; tries < 600 && spots.length < (height < 5 ? 9 : z < -80 ? 10 : 30); tries++) {
+    // A few trees big enough to read, not a fuzz of tiny ones.
+    for (let tries = 0; tries < 600 && spots.length < (height < 5 ? 4 : z < -80 ? 5 : 11); tries++) {
       const i = Math.floor(random() * at.count)
       const y = at.getY(i)
       if (y > 1.2 && (normal.getY(i) > 0.3 || y > height * 0.9)) spots.push(i)
     }
-    const trees = spots.map((i) => {
-      const size = (height < 5 ? 1.15 : 1.2) + random() * 1.1
-      holder.position.set(at.getX(i), at.getY(i) - 0.25, at.getZ(i))
+    const planted = spots.map((i) => {
+      // The two low rocks in front carry the trees you see closest.
+      const size = height < 5 ? 2.2 + random() * 1.6 : 1.6 + random() * 1.3
+      holder.position.set(at.getX(i), at.getY(i) - 0.3, at.getZ(i))
       holder.scale.setScalar(size)
       holder.updateMatrix()
       return holder.matrix.clone()
     })
     const peak = new THREE.Mesh(geometry, rock)
-    const forest = new THREE.InstancedMesh(pine, needles, trees.length)
-    trees.forEach((matrix, i) => forest.setMatrixAt(i, matrix))
-    forest.frustumCulled = false // the shader moves them, so their bounds are unknown
-    for (const mesh of [peak, forest]) {
+    // Mostly pines, with a leafy tree now and then.
+    const forests = [pines, leaves].map((material, kind) => {
+      const mine = planted.filter((_, i) => (i % 3 === 2) === (kind === 1))
+      const forest = new THREE.InstancedMesh(tree, material, mine.length)
+      mine.forEach((matrix, i) => forest.setMatrixAt(i, matrix))
+      forest.frustumCulled = false // the shader moves them, so their bounds are unknown
+      return forest
+    })
+    for (const mesh of [peak, ...forests]) {
       mesh.position.set(x, 0, z)
       mesh.userData.x = x
       world.add(mesh)
@@ -541,7 +515,7 @@ export function startLandscape(canvas, onReady) {
       object.geometry?.dispose()
       object.material?.dispose()
     })
-    brush.dispose()
+    brushes.forEach((brush) => brush.dispose())
     renderer.dispose()
   }
   return { setMoving, stop }

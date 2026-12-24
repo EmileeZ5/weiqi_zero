@@ -12,7 +12,7 @@ export const COLOURS = [
 ]
 
 // A row of choices where one is picked, like the switches on a phone.
-export function Segmented({ name, legend, options, value, onChange }) {
+export function Segmented({ name, legend, options, value, onChange, notes }) {
   return (
     <fieldset className="segmented">
       <legend>{t(legend)}</legend>
@@ -25,7 +25,10 @@ export function Segmented({ name, legend, options, value, onChange }) {
               checked={value === option}
               onChange={() => onChange(option)}
             />
-            <span>{t(label)}</span>
+            <span>
+              {t(label)}
+              {notes?.[option] && <small aria-hidden="true">{t(notes[option])}</small>}
+            </span>
           </label>
         ))}
       </div>

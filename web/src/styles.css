@@ -1267,3 +1267,54 @@ button.strip-who:hover { background: var(--hairline); }
   --hairline: rgba(12, 32, 70, 0.16);
   --well: rgba(23, 74, 140, 0.12);
 }
+
+/* ------------------------------------------------- sidebar: everything on one axis */
+
+.app { --rail: 96px; }
+.sidebar { align-items: stretch; padding: 0 10px 12px; }
+.sidebar nav { margin: auto 0; gap: 6px; }
+.sidebar-foot { margin-top: 0; gap: 2px; }
+.sidebar .brand { height: 92px; margin: 0; }
+.sidebar .item { position: relative; height: 62px; gap: 6px; padding: 0; border-radius: 14px; }
+/* Every picture sits in a box of the same height, so the names line up. */
+.sidebar .item > svg, .sidebar .item > .avatar, .sidebar .item > .stones { height: 26px; margin: 0; }
+.sidebar .item > svg { width: 24px; }
+.sidebar .item > .avatar { width: 26px; }
+.sidebar .item.active { background: var(--lift); box-shadow: inset 0 0 0 1px var(--hairline); }
+.sidebar .item.active::before { content: ''; position: absolute; left: -10px; top: 18px; bottom: 18px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.sidebar .item.active > svg { color: var(--accent); }
+/* The badge floats on the picture, out of the line of names. */
+.sidebar .item .soon-badge { position: absolute; top: 3px; left: calc(50% + 4px); font-size: 0.47rem; padding: 0 4px; }
+
+/* -------------------------------------------------------------- play screen */
+
+.play-screen { max-width: 1160px; min-height: calc(100vh - 48px); align-content: center; }
+.table { grid-template-columns: minmax(0, 1fr) 430px; gap: 24px; align-items: center; }
+.preview { display: grid; gap: 10px; max-width: calc(100vh - 200px); }
+.preview .player .clock { opacity: 0.85; }
+.card.play-panel { padding: 24px; gap: 16px; }
+.play-panel h2 { font-size: 2rem; font-family: var(--serif); font-weight: 600; }
+.opponents { gap: 8px; }
+.opponents button { height: auto; gap: 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--hairline); }
+.opponents button[aria-selected='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+.mode-tile { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--well); }
+.opponents button[aria-selected='true'] .mode-tile { background: var(--accent); }
+.opponents button[aria-selected='true'] .mode-icon { color: var(--bg); }
+.mode-words { display: grid; gap: 2px; min-width: 0; }
+.mode-words strong { font-size: 0.98rem; }
+.mode-words small { color: var(--muted); font-weight: 400; font-size: 0.8rem; line-height: 1.35; }
+.play-panel .segmented span { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 46px; line-height: 1.2; white-space: nowrap; }
+.play-panel .segmented small { font-size: 0.68rem; font-weight: 400; opacity: 0.7; }
+.play-panel .rules { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--hairline); }
+.play-panel .rules summary { display: flex; justify-content: space-between; gap: 10px; list-style: none; color: var(--text); }
+.play-panel .rules summary::-webkit-details-marker { display: none; }
+.play-panel .rules summary small { color: var(--muted); }
+.play-panel .rules summary small::after { content: ' ▾'; }
+.play-panel .rules[open] summary small::after { content: ' ▴'; }
+.play-panel .start { margin-top: 4px; }
+@media (max-width: 900px) { .app { --rail: 0px; } }
+@media (max-width: 1000px) {
+  .table { grid-template-columns: minmax(0, 1fr); }
+  .preview { display: none; }
+  .play-screen { min-height: 0; }
+}
