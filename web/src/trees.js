@@ -1,7 +1,7 @@
 // Trees brushed the way old Chinese ink paintings draw them: a gnarled trunk
-// with scaly bark, and foliage built from strokes you can count. Pine needles
-// are painted as little wheels, broad leaves as groups shaped like the
-// character 介. The red channel holds the tone: 0 is wet ink, 255 is pale.
+// with scaly bark, twisting branches, and needles crowded into dark, ragged
+// clumps: many short flicks and dots over a damp patch of ink. The red channel
+// holds the tone: 0 is wet ink, 255 is pale.
 
 // The same "random" numbers every visit, so a tree never changes shape.
 function seeded(seed) {
@@ -33,28 +33,26 @@ function limb(brush, random, curve, from, to) {
     brush.arc(x + (random() - 0.5) * 2.5, y + (random() - 0.5) * 2.5, width / 2, 0, Math.PI * 2)
     brush.fill()
   }
-  // Bark: small open scales down the lit side.
   if (from < 18) return
+  // Old trunks are left pale in the middle, with ink down both edges.
+  for (let i = 0; i <= 90; i++) {
+    const t = i / 90
+    const [x, y] = bezier(curve, t)
+    const width = from + (to - from) * t
+    brush.fillStyle = ink(215)
+    brush.beginPath()
+    brush.arc(x - width * 0.08, y, width * 0.25, 0, Math.PI * 2)
+    brush.fill()
+  }
+  // Bark: small open scales and knots.
   brush.lineWidth = 2.4
   for (let i = 4; i < 80; i += 5) {
     const [x, y] = bezier(curve, i / 90)
     const width = from + (to - from) * (i / 90)
-    brush.strokeStyle = ink(90 + random() * 60, 0.7)
+    brush.strokeStyle = ink(random() * 70, 0.85)
     brush.beginPath()
     brush.arc(x + (random() - 0.5) * width * 0.4, y, width * 0.2, -0.3, Math.PI * 1.1)
     brush.stroke()
-  }
-}
-
-// A soft wash of thin ink under the strokes, so a crown reads as one full mass.
-function wash(brush, random, x, y, rx, ry) {
-  for (let i = 0; i < 14; i++) {
-    brush.fillStyle = ink(175 + random() * 50, 0.2)
-    brush.beginPath()
-    brush.ellipse(
-      x + (random() - 0.5) * rx, y + (random() - 0.5) * ry,
-      rx * (0.35 + random() * 0.3), ry * (0.4 + random() * 0.3), 0, 0, Math.PI * 2)
-    brush.fill()
   }
 }
 
@@ -69,23 +67,54 @@ function blade(brush, x, y, angle, length, width, tone) {
   brush.fill()
 }
 
-// 松针: needles fanned over the top of a twig, like the spokes of half a wheel.
-function needleWheel(brush, random, x, y, radius, tone) {
-  const spokes = 13
-  for (let i = 0; i < spokes; i++) {
-    const angle = Math.PI * (0.94 + (i / (spokes - 1)) * 1.12) + (random() - 0.5) * 0.12
-    blade(brush, x, y, angle, radius * (0.82 + random() * 0.3), 2.1, tone)
-  }
-  brush.fillStyle = ink(0)
+// A thin crooked twig that forks as it goes.
+function twig(brush, random, x, y, angle, length, width, forks) {
+  if (forks <= 0) return
+  const bend = angle + (random() - 0.5) * 1.3
+  const [mx, my] = [x + Math.cos(bend) * length * 0.55, y + Math.sin(bend) * length * 0.55]
+  const [ex, ey] = [x + Math.cos(angle) * length, y + Math.sin(angle) * length]
+  brush.strokeStyle = ink(8)
+  brush.lineWidth = width
   brush.beginPath()
-  brush.arc(x, y, 3.4, 0, Math.PI * 2)
-  brush.fill()
+  brush.moveTo(x, y)
+  brush.lineTo(mx, my)
+  brush.lineTo(ex, ey)
+  brush.stroke()
+  twig(brush, random, ex, ey, angle + 0.4 + random() * 0.6, length * 0.66, width * 0.65, forks - 1)
+  twig(brush, random, mx, my, angle - 0.5 - random() * 0.6, length * 0.55, width * 0.6, forks - 1)
 }
 
-// 介字点: three or four leaves hanging together.
-function leafGroup(brush, random, x, y, size, tone) {
-  for (const spread of [-0.75, -0.22, 0.3, 0.8]) {
-    blade(brush, x + spread * 5, y, Math.PI / 2 + spread + (random() - 0.5) * 0.2, size * (0.8 + random() * 0.4), 3.6, tone)
+// 松针团: one mass of pine needles, flat underneath and ragged all round.
+function clump(brush, random, x, y, rx, ry) {
+  const tufts = Math.round((rx * ry) / 180)
+  for (let i = 0; i < tufts; i++) {
+    const angle = random() * Math.PI * 2
+    const reach = Math.sqrt(random())
+    const up = Math.sin(angle) * reach
+    const cx = x + Math.cos(angle) * reach * rx
+    const cy = y + up * ry * (up > 0 ? 0.55 : 1)
+    // Darkest underneath, a little light along the top.
+    const tone = up < -0.35 ? 35 + random() * 100 : random() * 40
+
+    // The damp patch of ink that holds the tuft together.
+    brush.fillStyle = ink(tone, 0.55)
+    brush.beginPath()
+    brush.ellipse(cx, cy, 11 + random() * 9, 6 + random() * 5, (random() - 0.5) * 0.6, 0, Math.PI * 2)
+    brush.fill()
+
+    // Short needles flicked outwards, mostly up and to the sides.
+    for (let n = 0; n < 13; n++) {
+      const flick = Math.PI * (0.85 + random() * 1.3)
+      blade(brush, cx + (random() - 0.5) * 14, cy + (random() - 0.5) * 8, flick, 11 + random() * 15, 1.3, tone)
+    }
+    // Dots of wet ink.
+    brush.fillStyle = ink(tone * 0.5)
+    for (let n = 0; n < 5; n++) {
+      brush.beginPath()
+      brush.ellipse(cx + (random() - 0.5) * 30, cy + (random() - 0.5) * 16,
+        2 + random() * 3, 1.4 + random() * 1.8, (random() - 0.5) * 1.4, 0, Math.PI * 2)
+      brush.fill()
+    }
   }
 }
 
@@ -98,58 +127,47 @@ function sheet() {
   return [canvas, brush]
 }
 
-// A tall pine leaning out, its needles gathered in flat tiers.
+// A tall pine leaning out, its needles gathered in heavy clumps.
 export function paintPine() {
   const random = seeded(11)
   const [canvas, brush] = sheet()
-  limb(brush, random, [300, 800, 360, 640, 230, 520, 318, 380], 46, 27)
-  limb(brush, random, [318, 380, 372, 290, 286, 210, 336, 118], 27, 9)
-  limb(brush, random, [296, 556, 372, 500, 430, 540, 520, 472], 18, 5)
-  limb(brush, random, [302, 420, 228, 372, 180, 420, 96, 340], 19, 5)
-  limb(brush, random, [330, 290, 392, 244, 448, 276, 520, 226], 14, 4)
-  limb(brush, random, [318, 214, 270, 176, 232, 196, 170, 158], 11, 3)
+  limb(brush, random, [300, 800, 390, 640, 210, 540, 318, 390], 46, 26)
+  limb(brush, random, [318, 390, 420, 300, 240, 220, 340, 130], 26, 9)
+  limb(brush, random, [288, 566, 372, 470, 430, 580, 520, 478], 18, 5)
+  limb(brush, random, [316, 410, 230, 340, 190, 440, 96, 352], 19, 5)
+  limb(brush, random, [334, 300, 400, 220, 450, 300, 524, 238], 14, 4)
+  limb(brush, random, [318, 224, 260, 160, 230, 230, 160, 172], 11, 3)
+  twig(brush, random, 250, 376, 2.1, 70, 5, 4)
+  twig(brush, random, 412, 528, 1.1, 58, 5, 4)
+  twig(brush, random, 440, 262, 0.8, 52, 4, 3)
+  twig(brush, random, 302, 640, 3.5, 62, 6, 4)
 
-  // [x, y, half width, rows] for each tier of needles.
-  const tiers = [
-    [478, 476, 142, 4], [150, 346, 138, 4], [310, 420, 116, 3], [480, 240, 140, 4],
-    [184, 190, 144, 4], [384, 328, 118, 3], [334, 118, 160, 5], [250, 270, 112, 3],
+  // [x, y, half width, half height] for each mass of needles.
+  const masses = [
+    [500, 468, 112, 42], [110, 340, 100, 44], [178, 312, 68, 30], [524, 228, 96, 40],
+    [152, 166, 104, 44], [334, 108, 138, 56], [252, 138, 80, 34], [420, 146, 82, 36],
+    [396, 268, 66, 28], [234, 262, 58, 26], [360, 432, 52, 22], [446, 492, 54, 24],
   ]
-  for (const [cx, cy, half, rows] of tiers) {
-    wash(brush, random, cx, cy - rows * 9, half, rows * 17)
-    for (let row = rows - 1; row >= 0; row--) {
-      const span = half * (1 - row * 0.17)
-      for (let x = -span; x <= span; x += 25) {
-        // The top rows catch the light; the ones beneath stay in shadow.
-        const tone = row >= rows - 2 ? 60 + random() * 110 : random() * 45
-        needleWheel(brush, random, cx + x + (random() - 0.5) * 14, cy - row * 20 + Math.abs(x / span) * 14 + (random() - 0.5) * 10, 34, tone)
-      }
-    }
-  }
+  for (const mass of masses) clump(brush, random, ...mass)
   return canvas
 }
 
-// A broad-leaved tree to stand beside the pines.
+// A second pine, spreading wider, to stand beside the first.
 export function paintLeafTree() {
   const random = seeded(29)
   const [canvas, brush] = sheet()
-  limb(brush, random, [330, 800, 290, 650, 370, 560, 312, 430], 38, 22)
-  limb(brush, random, [312, 430, 270, 350, 330, 300, 296, 200], 22, 6)
-  limb(brush, random, [316, 520, 236, 470, 210, 420, 150, 390], 15, 4)
-  limb(brush, random, [310, 420, 390, 380, 396, 320, 478, 290], 15, 4)
+  limb(brush, random, [330, 800, 250, 660, 410, 560, 312, 430], 38, 22)
+  limb(brush, random, [312, 430, 230, 330, 380, 300, 300, 200], 22, 6)
+  limb(brush, random, [330, 520, 230, 440, 220, 480, 130, 396], 15, 4)
+  limb(brush, random, [310, 420, 420, 410, 390, 300, 500, 296], 15, 4)
+  twig(brush, random, 214, 462, 2.3, 60, 5, 4)
+  twig(brush, random, 396, 370, 0.5, 58, 5, 4)
+  twig(brush, random, 296, 290, 3.9, 50, 4, 3)
 
-  const crowns = [
-    [160, 370, 130, 96], [468, 286, 140, 104], [304, 168, 176, 140], [262, 322, 130, 94],
-    [402, 408, 112, 82], [190, 250, 110, 84], [428, 180, 108, 84],
+  const masses = [
+    [134, 376, 108, 48], [506, 282, 112, 48], [296, 180, 140, 62], [208, 238, 86, 38],
+    [410, 196, 90, 40], [330, 332, 62, 28], [196, 430, 58, 24], [452, 380, 56, 24],
   ]
-  for (const [cx, cy, rx, ry] of crowns) {
-    wash(brush, random, cx, cy, rx, ry)
-    for (let y = -ry; y <= ry; y += 24) {
-      for (let x = -rx; x <= rx; x += 26) {
-        if ((x * x) / (rx * rx) + (y * y) / (ry * ry) > 1.05) continue
-        const tone = y < -ry * 0.2 ? 60 + random() * 110 : random() * 55
-        leafGroup(brush, random, cx + x + (random() - 0.5) * 16, cy + y + (random() - 0.5) * 14, 30, tone)
-      }
-    }
-  }
+  for (const mass of masses) clump(brush, random, ...mass)
   return canvas
 }

@@ -1,5 +1,5 @@
 // A small 3D world in the style of Chinese ink-wash landscapes: stone peaks with
-// pine trees, standing in a slowly moving sea of mist.
+// pine trees, standing in a lake with mist drifting over it.
 import * as THREE from 'three'
 import { paintLeafTree, paintPine } from './trees.js'
 
@@ -201,7 +201,7 @@ const landFragment = `
     // Mist pools at the foot of every peak, and swallows the far ones.
     float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
     float far = 1.0 - exp(-pow(max(0.0, distance(world, cameraPosition) - 28.0) * 0.0105, 1.5));
-    colour = mix(colour, mist, clamp(max(foot * 0.8, far), 0.0, 0.94));
+    colour = mix(colour, mist, clamp(max(foot * 0.68, far), 0.0, 0.94));
 
     gl_FragColor = vec4(grain(colour), 1.0);
   }
@@ -242,7 +242,7 @@ const pineFragment = `
     // And exactly the rock's mist, so near and far fade alike.
     float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
     float far = 1.0 - exp(-pow(max(0.0, distance(world, cameraPosition) - 28.0) * 0.0105, 1.5));
-    colour = mix(colour, mist, clamp(max(foot * 0.65, far), 0.0, 0.94));
+    colour = mix(colour, mist, clamp(max(foot * 0.55, far), 0.0, 0.94));
     gl_FragColor = vec4(grain(colour), cover);
   }
 `
@@ -256,7 +256,7 @@ const skyVertex = `
 `
 
 const skyFragment = `
-  uniform vec3 skyTop, horizon, sun;
+  uniform vec3 skyTop, horizon, sun, sunAt;
   uniform float time;
   varying vec3 direction;
   ${NOISE}
@@ -267,9 +267,9 @@ const skyFragment = `
     float cloud = fbm(vec2(d.x * 3.0 + time * 0.006, d.y * 16.0));
     colour = mix(colour, horizon, smoothstep(0.55, 0.85, cloud) * 0.6);
     // A red sun by day, a pale moon by night.
-    float away = distance(d, normalize(vec3(0.43, 0.40, -0.81)));
-    colour = mix(colour, sun, 1.0 - smoothstep(0.022, 0.024, away));
-    colour += sun * exp(-away * 11.0) * 0.12;
+    float away = distance(d, normalize(sunAt));
+    colour = mix(colour, sun, 1.0 - smoothstep(0.025, 0.027, away));
+    colour += sun * (exp(-away * 11.0) * 0.12 + exp(-away * 40.0) * 0.1);
     gl_FragColor = vec4(grain(colour), 1.0);
   }
 `
@@ -285,18 +285,39 @@ const flatVertex = `
   }
 `
 
-// The ground is a sea of cloud: soft slow swells, no hard surface.
-const seaFragment = `
+// A still lake: it mirrors the peaks and sky, stirred by slow ripples, with
+// mist drifting over it.
+const waterFragment = `
+  uniform sampler2D mirror;
+  uniform vec2 screen;
   uniform vec3 mist, ink;
   uniform float time;
   varying vec3 world;
   varying vec2 spot;
   ${NOISE}
   void main() {
-    vec2 at = vec2(world.x * 0.045 - time * 0.018, world.z * 0.11);
-    float swell = fbm(at + fbm(at * 0.6 + time * 0.012) * 1.4);
-    float near = 1.0 - smoothstep(20.0, 110.0, distance(world, cameraPosition));
-    vec3 colour = mix(mist, ink, (1.0 - smoothstep(0.25, 0.75, swell)) * 0.13 * near);
+    // The mirrored picture was taken upside down.
+    vec2 uv = gl_FragCoord.xy / screen;
+    uv.y = 1.0 - uv.y;
+    float far = smoothstep(25.0, 150.0, distance(world, cameraPosition));
+    float ripple = fbm(vec2(world.x * 0.22 + time * 0.05, world.z * 1.3 - time * 0.22)) - 0.5;
+    float fine = noise(vec2(world.x * 0.9 - time * 0.12, world.z * 4.0 + time * 0.3)) - 0.5;
+    uv += vec2(ripple * 0.012, ripple * 0.03 + fine * 0.008);
+
+    // Reflections smear downwards, like ink on wet paper.
+    vec3 seen = vec3(0.0);
+    for (int i = 0; i < 4; i++) seen += texture2D(mirror, uv + vec2(0.0, float(i) * 0.006)).rgb;
+    vec3 colour = mix(mist, seen / 4.0, 0.92 - far * 0.45);
+    colour = mix(colour, ink, 0.1 * (1.0 - far));
+
+    // A few long pale strokes where the light catches the water.
+    float streak = noise(vec2(world.x * 0.1 - time * 0.025, world.z * 0.9 + fine));
+    colour = mix(colour, mist, smoothstep(0.7, 0.86, streak) * 0.6);
+
+    // Low mist wandering across the surface.
+    float cloud = fbm(vec2(world.x * 0.028 - time * 0.014, world.z * 0.075) +
+                      fbm(world.xz * 0.05 + time * 0.008) * 0.8);
+    colour = mix(colour, mist, max(smoothstep(0.55, 0.85, cloud) * 0.7, far * far));
     gl_FragColor = vec4(grain(colour), 1.0);
   }
 `
@@ -310,12 +331,15 @@ const mistFragment = `
   void main() {
     float body = fbm(vec2(spot.x * 7.0 + offset - time * 0.025, spot.y * 3.0 + offset));
     float soft = smoothstep(0.0, 0.45, spot.y) * (1.0 - smoothstep(0.45, 1.0, spot.y))
-               * smoothstep(0.0, 0.2, spot.x) * (1.0 - smoothstep(0.8, 1.0, spot.x));
+               * smoothstep(0.0, 0.2, spot.x) * (1.0 - smoothstep(0.8, 1.0, spot.x))
+               * smoothstep(0.8, 4.0, world.y); // thins out before it meets the water
     gl_FragColor = vec4(mist, smoothstep(0.38, 0.8, body) * soft * strength);
   }
 `
 
 // ------------------------------------------------------------------- layout
+
+const WATER = 0.8 // how high the lake stands
 
 // x, z, height, radius: tall peaks frame the sides and leave the middle open.
 const PEAKS = [
@@ -340,7 +364,7 @@ export function startLandscape(canvas, onReady) {
     PALETTES[`${document.documentElement.dataset.palette}-${document.documentElement.dataset.theme}`] ??
     PALETTES['paper-light']
   const still = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const shared = { time: { value: 0 }, lineart: { value: 0 } }
+  const shared = { time: { value: 0 }, lineart: { value: 0 }, sunAt: { value: new THREE.Vector3() } }
   for (const name of Object.keys(PALETTES['paper-light'])) shared[name] = { value: new THREE.Vector3() }
   const paint = () => {
     shared.lineart.value = document.documentElement.dataset.theme === 'light' ? 1 : 0
@@ -417,14 +441,20 @@ export function startLandscape(canvas, onReady) {
     }
   })
 
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 500), shader(flatVertex, seaFragment))
-  sea.rotation.x = -Math.PI / 2
-  sea.position.set(0, 0.8, -150)
-  scene.add(sea)
+  // What the lake mirrors is painted first, small, into a picture of its own.
+  const reflection = new THREE.WebGLRenderTarget(2, 2)
+  const screen = { value: new THREE.Vector2(1, 1) }
+  const lake = new THREE.Mesh(
+    new THREE.PlaneGeometry(700, 500),
+    shader(flatVertex, waterFragment, { mirror: { value: reflection.texture }, screen }),
+  )
+  lake.rotation.x = -Math.PI / 2
+  lake.position.set(0, WATER, -150)
+  scene.add(lake)
 
   // Banks of mist at several depths: they are what make the distance readable.
   const banks = [[-6, 2.5, 2, 70, 8, 0.6], [8, 4, -26, 95, 13, 0.7], [-10, 7, -72, 180, 22, 0.8]]
-  banks.forEach(([x, y, z, width, height, strength], i) => {
+  const mists = banks.map(([x, y, z, width, height, strength], i) => {
     const bank = new THREE.Mesh(
       new THREE.PlaneGeometry(width, height),
       shader(flatVertex, mistFragment, { strength: { value: strength }, offset: { value: i * 3.7 } },
@@ -433,6 +463,7 @@ export function startLandscape(canvas, onReady) {
     bank.position.set(x, y, z)
     bank.renderOrder = 2
     scene.add(bank)
+    return bank
   })
 
   const pointer = { x: 0, y: 0 }
@@ -457,6 +488,16 @@ export function startLandscape(canvas, onReady) {
       8 - view.y * 2.2,
       42 - Math.min(view.scroll * 0.018, 16) + (still.matches ? 0 : Math.cos(seconds * 0.045) * 1.5),
     )
+    // First from under the water, looking up, without the lake or the mist.
+    const { x, y, z } = camera.position
+    for (const mesh of [lake, ...mists]) mesh.visible = false
+    camera.position.set(x, 2 * WATER - y, z)
+    camera.lookAt(view.x * 1.2, 2 * WATER - 12.5, -40)
+    renderer.setRenderTarget(reflection)
+    renderer.render(scene, camera)
+    renderer.setRenderTarget(null)
+    for (const mesh of [lake, ...mists]) mesh.visible = true
+    camera.position.set(x, y, z)
     camera.lookAt(view.x * 1.2, 12.5, -40)
     renderer.render(scene, camera)
   }
@@ -466,8 +507,14 @@ export function startLandscape(canvas, onReady) {
     const [width, height] = [window.innerWidth, window.innerHeight]
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
     renderer.setSize(width, height, false)
+    renderer.getDrawingBufferSize(screen.value)
+    // Half the size is plenty for a rippled mirror.
+    reflection.setSize(Math.ceil(screen.value.x / 2), Math.ceil(screen.value.y / 2))
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    // The sun and moon sit in open sky, clear of the words: between the headline
+    // and the board when wide, in the top corner on a phone.
+    shared.sunAt.value.set(...(camera.aspect < 0.8 ? [0.11, 0.43, -0.95] : [0.085, 0.41, -0.95]))
     // On narrow screens, pull the side peaks inwards so they stay in view.
     const squeeze = THREE.MathUtils.clamp(camera.aspect / 1.5, 0.5, 1.2)
     for (const mesh of world.children) mesh.position.x = mesh.userData.x * squeeze
@@ -516,6 +563,7 @@ export function startLandscape(canvas, onReady) {
       object.material?.dispose()
     })
     brushes.forEach((brush) => brush.dispose())
+    reflection.dispose()
     renderer.dispose()
   }
   return { setMoving, stop }
