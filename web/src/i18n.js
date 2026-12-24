@@ -275,6 +275,7 @@ const WORDS = [
   ['{colour} resigned. {winner} wins.', '{colour}方认输，{winner}胜。', '{colour}の投了。{winner}の勝ち。', '{colour} 기권. {winner} 승.'],
   ['You have a game in progress.', '你有一局未下完的棋。', '中断中の対局があります。', '진행 중인 대국이 있습니다.'],
   ['Resume game', '继续对局', '対局を再開', '이어 두기'],
+  ['Cancel invite', '取消邀请', '招待を取り消す', '초대 취소'],
   ['Win rate', '胜率', '勝率', '승률'],
   ['Losses', '负局', '敗北', '패배'],
   ['By board size', '按棋盘大小', '碁盤の大きさ別', '바둑판 크기별'],

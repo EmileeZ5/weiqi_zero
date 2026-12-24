@@ -94,6 +94,42 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
     }
   }
 
+  // Pressing Play never starts a second game: it takes you back to the one you
+  // are in. Only when there is none does it open the new-game panel.
+  async function goPlay() {
+    setError(null)
+    if (game) {
+      if (game.over) closeGame()
+      setView('play')
+      return
+    }
+    const id = getCurrent()
+    if (!id) return setView('play')
+    const mine = table.current
+    try {
+      const state = await api.getGame(id, getSeat(id))
+      if (mine !== table.current) return
+      if (state.over) {
+        forgetCurrent()
+      } else {
+        setGame(withoutToken(state))
+        showGameInUrl(state.id)
+      }
+      setView('play')
+    } catch (e) {
+      if (e.status !== 404) return setError(e.message)
+      forgetCurrent()
+      setView('play')
+    }
+  }
+
+  // Nobody has joined yet, so the invite can simply be dropped.
+  function cancelInvite() {
+    forgetCurrent()
+    setStartMode('online')
+    closeGame()
+  }
+
   // If we have a saved login, check it is still good.
   useEffect(() => {
     if (!getToken()) return
@@ -301,7 +337,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
           setStartMode('local')
           // Going home puts the game away; the home screen offers it back.
           if (next === 'home') return leave()
-          if (next === 'play' && game?.over) closeGame()
+          if (next === 'play') return goPlay()
           setView(next)
         }}
         onProfile={() => openProfile(user?.username ?? null)}
@@ -362,8 +398,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
           <Home
             onPlay={(mode) => {
               setStartMode(mode)
-              closeGame()
-              setView('play')
+              goPlay()
             }}
             onRecord={(id) => {
               setRecordId(id)
@@ -397,6 +432,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             onNewGame={playAnother}
             onJoin={join}
             onResign={resign}
+            onCancelInvite={cancelInvite}
             onDraw={draw}
             onFlag={flag}
             username={user?.username}

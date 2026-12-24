@@ -577,3 +577,52 @@ test('closing the replay of a game you just played returns to it', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Back to the game' }))
   expect(screen.getByRole('button', { name: 'Replay game' })).toBeTruthy()
 })
+
+// --------------------------------------------------- one game at a time
+
+const leaveAGame = async (game) => {
+  api.createGame.mockResolvedValue(game)
+  api.getGame.mockResolvedValue(game)
+  render(<App />)
+  await startAi()
+  await userEvent.click(await screen.findByRole('button', { name: 'weiqi_zero home' }))
+}
+
+test('a play button on the home screen returns you to the game you are in', async () => {
+  await leaveAGame(makeGame())
+  await choose(/play a friend online/i)
+  expect(await screen.findByRole('button', { name: 'Resign' })).toBeTruthy()
+  expect(screen.queryByRole('region', { name: /new game/i })).toBeNull()
+  expect(api.createGame).toHaveBeenCalledTimes(1)
+})
+
+test('Play in the menu returns you to the game you are in', async () => {
+  await leaveAGame(makeGame())
+  await userEvent.click(screen.getByRole('button', { name: 'Play' }))
+  expect(await screen.findByRole('button', { name: 'Resign' })).toBeTruthy()
+})
+
+test('Play offers a new game if the old one finished or vanished meanwhile', async () => {
+  await leaveAGame(makeGame())
+  api.getGame.mockResolvedValue(makeGame(9, { over: true, resigned: 'white', winner: 'black' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Play' }))
+  expect(await screen.findByRole('region', { name: /new game/i })).toBeTruthy()
+
+  await userEvent.click(screen.getByRole('button', { name: 'weiqi_zero home' }))
+  window.localStorage.setItem('weiqi_current', 'gone')
+  api.getGame.mockRejectedValue(Object.assign(new Error('game not found'), { status: 404 }))
+  await choose(/play the computer/i)
+  expect(await screen.findByRole('region', { name: /new game/i })).toBeTruthy()
+})
+
+test('an invite nobody has accepted can be cancelled to start something else', async () => {
+  const waiting = makeGame(9, { mode: 'online', waiting: true, seat_token: 'tok' })
+  api.createGame.mockResolvedValue(waiting)
+  render(<App />)
+  await choose(/play a friend online/i)
+  await userEvent.click(panel().getByRole('button', { name: /create invite link/i }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel invite' }))
+  expect(screen.getByRole('region', { name: /new game/i })).toBeTruthy()
+  expect(window.localStorage.getItem('weiqi_current')).toBeNull()
+  expect(window.location.search).toBe('')
+})

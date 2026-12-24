@@ -109,7 +109,7 @@ function MoveList({ game, shown, onShow }) {
   )
 }
 
-function InviteBox({ game }) {
+function InviteBox({ game, onCancel }) {
   const [copied, setCopied] = useState(false)
   const url = inviteUrl(game.id)
 
@@ -130,6 +130,7 @@ function InviteBox({ game }) {
         <button onClick={copy}>{t(copied ? 'Copied!' : 'Copy link')}</button>
       </div>
       <p className="hint">{t('This page updates by itself when they join.')}</p>
+      <button className="cancel-invite" onClick={onCancel}>{t('Cancel invite')}</button>
     </div>
   )
 }
@@ -147,7 +148,7 @@ function RulesLine({ game }) {
 }
 
 // Shows a game: the board between the two players, and the controls beside it.
-export default function GamePage({ game, busy, pending, error, onPlay, onPass, onNewGame, onJoin, onResign, onDraw, onReview, onFlag, onProfile, username }) {
+export default function GamePage({ game, busy, pending, error, onPlay, onPass, onNewGame, onJoin, onResign, onCancelInvite, onDraw, onReview, onFlag, onProfile, username }) {
   const [showScore, setShowScore] = useState(false)
   const [viewing, setViewing] = useState(null) // an earlier move, or null for the live board
   const counted = Boolean(game.detail) && !game.resigned && !game.drawn
@@ -230,7 +231,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
                 <RulesLine game={game} />
               </div>
             </header>
-            {game.waiting && seat !== null && <InviteBox game={game} />}
+            {game.waiting && seat !== null && <InviteBox game={game} onCancel={onCancelInvite} />}
             {!finale && (finished || (showScore && counted)) && <Count game={game} reveal={finished} />}
             {showScore && !game.over && (
               <p className="hint">{t('Shaded areas are an estimate of who holds what right now.')}</p>
