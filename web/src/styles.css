@@ -979,3 +979,43 @@ button.destructive { background: var(--error); color: var(--bg); }
 
 .jump label { white-space: nowrap; }
 .jump { flex-wrap: wrap; }
+
+/* ------------------------------------------- home: the game in motion */
+
+.app[data-view='home'] .hero.split {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 48px;
+  align-items: center; max-width: 1080px; margin: 32px auto 0; text-align: left;
+}
+.hero.split .pitch > p { margin-left: 0; }
+.hero.split .starts { display: grid; justify-content: start; grid-template-columns: minmax(0, 320px); }
+.hero.split .starts button { padding: 13px 20px; }
+.live {
+  display: grid; gap: 12px; padding: 14px; border-radius: 22px; cursor: pointer; width: 100%;
+  background: var(--glass, var(--hairline)); border: 1px solid var(--hairline); color: var(--text);
+  backdrop-filter: blur(18px); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
+  transform: perspective(1400px) rotateY(-7deg) rotateX(3deg); transition: transform 0.5s ease;
+}
+.live:hover { transform: none; }
+.live svg { width: 100%; aspect-ratio: 1; border-radius: 12px; background: linear-gradient(135deg, var(--wood-light), var(--wood-dark)); }
+.live path { stroke: var(--line); stroke-width: 0.045; fill: none; }
+.live .star { fill: var(--line); }
+.live .b { fill: #14151a; }
+.live .w { fill: #f7f6f0; stroke: rgba(0, 0, 0, 0.25); stroke-width: 0.04; }
+.live .b, .live .w { animation: live-drop 0.3s ease-out; transform-box: fill-box; transform-origin: center; }
+.live .now { fill: none; stroke: #e0655b; stroke-width: 0.11; }
+.live .caption { display: grid; gap: 2px; text-align: left; }
+.live .caption small { color: var(--muted); font-size: 0.8rem; }
+@keyframes live-drop { from { opacity: 0; transform: scale(1.35); } }
+:root[data-animations='off'] .live .b, :root[data-animations='off'] .live .w { animation: none; }
+.app[data-view='home'] .feed { max-width: 1080px; }
+.ring {
+  width: 92px; height: 92px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(closest-side, var(--bg) 74%, transparent 76%), conic-gradient(var(--accent) calc(var(--share) * 1turn), var(--hairline) 0);
+}
+.ring b { font-size: 1.5rem; }
+@media (max-width: 900px) {
+  .app[data-view='home'] .hero.split { grid-template-columns: minmax(0, 1fr); gap: 28px; text-align: center; }
+  .hero.split .pitch > p { margin-left: auto; }
+  .hero.split .starts { justify-content: center; }
+  .live { max-width: 440px; margin: 0 auto; transform: none; }
+}

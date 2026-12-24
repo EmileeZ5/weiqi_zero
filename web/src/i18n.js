@@ -311,6 +311,9 @@ const WORDS = [
   ['Review game', '复盘本局', 'この対局を解析', '복기하기'],
   ['analysis is not available', '暂时无法分析', '解析は利用できません', '분석을 사용할 수 없습니다'],
   ['Adapted from Gokyo Shumyo (1822): a wall was added and the answer checked by computer.', '改编自《棋经众妙》（1822）：加了外墙，答案经电脑验证。', '『碁経衆妙』(1822)を改題：外壁を加え、解答はコンピュータで検証。', '《기경중묘》(1822)를 각색: 외벽을 더하고 컴퓨터로 정답을 검증했습니다.'],
+  ['Your progress', '你的进度', 'あなたの進歩', '나의 진행'],
+  ['{solved} of {total} solved', '已解 {solved} / {total}', '{total}問中{solved}問正解', '{total}문제 중 {solved}문제 해결'],
+  ['{n} day streak', '连续 {n} 天', '{n}日連続', '{n}일 연속'],
   // answers from the server
   ['too many requests, try again later', '请求过于频繁，请稍后再试', '操作が多すぎます。後でお試しください', '요청이 너무 많습니다. 잠시 후 다시 하세요'],
   ['Could not reach the server. Is it running?', '无法连接服务器。', 'サーバーに接続できません。', '서버에 연결할 수 없습니다.'],

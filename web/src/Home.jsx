@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import HomeFeed from './HomeFeed.jsx'
-import { getPuzzles } from './api.js'
+import LiveBoard from './LiveBoard.jsx'
+import { getPuzzles, getRecord, getRecords } from './api.js'
 import { ICONS } from './choices.jsx'
+import { solvedIds, streak } from './progress.js'
 import { t } from './i18n.js'
 
 const MODES = [
@@ -10,18 +12,29 @@ const MODES = [
   ['ai', 'Play the computer'],
 ]
 
-// The home screen, kept calm: how to play, then today's puzzle, game and news.
+const dayNumber = () => Math.floor(Date.now() / 86_400_000)
+
+// How to play beside a famous game in motion, then today's puzzle, progress and news.
 export default function Home({ onPlay, onPuzzle, onRecord, error }) {
   const [puzzles, setPuzzles] = useState(null)
+  const [game, setGame] = useState(null)
 
   useEffect(() => {
     // The home screen still works if the puzzles cannot be fetched.
     getPuzzles()?.then(setPuzzles).catch(() => {})
+    getRecords()
+      ?.then(async (records) => {
+        if (records.length === 0) return
+        const { id } = records[dayNumber() % records.length]
+        setGame({ ...(await getRecord(id)), id })
+      })
+      .catch(() => {})
   }, [])
 
   return (
     <>
-      <section className="hero">
+      <section className={game ? 'hero split' : 'hero'}>
+        <div className="pitch">
         <p className="eyebrow">
           <span lang="zh">圍棋</span> · Weiqi
         </p>
@@ -35,6 +48,8 @@ export default function Home({ onPlay, onPuzzle, onRecord, error }) {
             </button>
           ))}
         </div>
+        </div>
+        {game && <LiveBoard replay={game} onOpen={() => onRecord(game.id)} />}
       </section>
 
       {error && <p role="alert" className="error">{error}</p>}
@@ -42,7 +57,7 @@ export default function Home({ onPlay, onPuzzle, onRecord, error }) {
       <HomeFeed
         daily={puzzles?.puzzles.find((p) => p.id === puzzles.daily)}
         onPuzzle={onPuzzle}
-        onRecord={onRecord}
+        progress={puzzles && { solved: solvedIds().length, total: puzzles.puzzles.length, streak: streak() }}
       />
     </>
   )
