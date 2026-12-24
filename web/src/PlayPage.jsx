@@ -51,6 +51,8 @@ function Seat({ side, mode, color, clock }) {
   )
 }
 
+const LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]
+
 const clockRules = (choice) => {
   if (choice === 'none') return {}
   const [minutes, increment] = choice.split('+').map(Number)
@@ -63,6 +65,7 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
   const [mode, setMode] = useState(initialMode)
   const [size, setSize] = useState(9)
   const [color, setColor] = useState('black')
+  const [level, setLevel] = useState('medium')
   const [clock, setClock] = useState('none')
   const [scoring, setScoring] = useState('chinese')
   const [komi, setKomi] = useState('usual')
@@ -105,6 +108,12 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
           </div>
           <div id="new-game" role="tabpanel" aria-labelledby={`tab-${mode}`}>
             <Segmented name="size" legend="Board size" options={SIZES} value={size} onChange={setSize} notes={SIZE_NOTES} />
+            {mode === 'ai' && size === 9 && (
+              <Segmented name="level" legend="Difficulty" options={LEVELS} value={level} onChange={setLevel} />
+            )}
+            {mode === 'ai' && size !== 9 && (
+              <p className="rules-line">{t('On big boards the computer plays at beginner strength.')}</p>
+            )}
             {mode !== 'local' && (
               <Segmented name="color" legend="You play" options={COLOURS} value={color} onChange={setColor} />
             )}
@@ -127,6 +136,7 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
                   scoring,
                   komi: komi === 'usual' ? null : komi,
                   score_check: scoreCheck,
+                  ...(mode === 'ai' && size === 9 ? { level } : {}),
                   ...clockRules(clock),
                 })
               }

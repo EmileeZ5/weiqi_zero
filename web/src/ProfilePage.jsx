@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import PuzzleProgress from './PuzzleProgress.jsx'
 import ReplayViewer from './ReplayViewer.jsx'
-import { changeBio, getMyGames, getMyReplay, getProfile } from './api.js'
+import { changeBio, getGameReplay, getMyGames, getMyReplay, getProfile } from './api.js'
 import { capitalise } from './board.js'
 import { locale, t } from './i18n.js'
 import { solvedIds, streak } from './progress.js'
@@ -32,45 +32,59 @@ function Awards({ facts, own }) {
   )
 }
 
+// The player's seal: their initial cut in red, as on a signed scroll.
+function Seal({ name }) {
+  return <span className="seal" aria-hidden="true">{name}</span>
+}
+
+// Numbers read as one line of writing, not a row of boxes.
+function Figures({ items }) {
+  return (
+    <dl className="figures">
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt>{t(label)}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 // What a visitor without an account sees: what they have, and what signing up adds.
 function GuestProfile({ onSignUp, onLogIn }) {
   const facts = { played: 0, wins: 0, solved: solvedIds().length, streak: streak() }
   return (
     <div className="profile">
-      <section className="card hero-card">
-        <div className="identity">
-          <span className="avatar big guest" aria-hidden="true">?</span>
-          <div>
+      <article className="card ledger">
+        <header className="ledger-head">
+          <Seal name="客" />
+          <div className="who">
             <h2>{t('Guest')}</h2>
             <p className="hint">{t('You are playing without an account.')}</p>
           </div>
           <div className="row">
             <button onClick={onSignUp}>{t('Create an account')}</button>
-            <button className="secondary" onClick={onLogIn}>{t('I already have an account')}</button>
+            <button className="link" onClick={onLogIn}>{t('I already have an account')}</button>
           </div>
-        </div>
-        <div className="signup">
+        </header>
+        <Figures items={[['Puzzles solved', facts.solved], ['Day streak', facts.streak]]} />
+        <section className="ledger-section signup">
           <h3>{t('Keep your games')}</h3>
           <ul>
             <li>{t('A profile with your record on every board size')}</li>
             <li>{t('Every game against the computer saved to replay')}</li>
             <li>{t('Ranked play when it arrives')}</li>
           </ul>
-        </div>
-        <dl className="headline">
-          <div><dt>{t('Puzzles solved')}</dt><dd>{facts.solved}</dd></div>
-          <div><dt>{t('Day streak')}</dt><dd>{facts.streak}</dd></div>
-          <div><dt>{t('Games finished')}</dt><dd>–</dd></div>
-          <div><dt>{t('Win rate')}</dt><dd>–</dd></div>
-        </dl>
-      </section>
-      <div className="profile-grid">
-        <PuzzleProgress />
-        <section className="card">
-          <h3>{t('Awards')}</h3>
-          <Awards facts={facts} own />
         </section>
-      </div>
+        <div className="ledger-columns">
+          <PuzzleProgress />
+          <section>
+            <h3>{t('Awards')}</h3>
+            <Awards facts={facts} own />
+          </section>
+        </div>
+      </article>
     </div>
   )
 }
@@ -100,123 +114,143 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
     return error ? <p role="alert" className="error">{error}</p> : <p className="hint">{t('Loading…')}</p>
   }
 
+  // A shared replay names nobody; here we know whose game it is.
+  const named = (found, game) => ({
+    ...found,
+    black: game.colour === 'black' ? profile.username : 'weiqi_zero AI',
+    white: game.colour === 'white' ? profile.username : 'weiqi_zero AI',
+  })
+
   const facts = { ...profile, solved: mine ? solvedIds().length : 0, streak: mine ? streak() : 0 }
   const tabs = [['overview', 'Overview'], ...(mine ? [['games', 'Games']] : []), ['awards', 'Awards']]
   const rate = profile.played ? Math.round((100 * profile.wins) / profile.played) : 0
   return (
     <div className="profile">
-      <section className="card hero-card">
-        <div className="identity">
-          <span className="avatar big" aria-hidden="true">{profile.username[0].toUpperCase()}</span>
-          <div>
+      <article className="card ledger">
+        <header className="ledger-head">
+          <Seal name={profile.username[0].toUpperCase()} />
+          <div className="who">
             <h2>{profile.username}</h2>
-            <p className="hint">{t('Joined {date}', { date: day(`${profile.joined}T12:00:00`) })} · {t('Unranked: ranked play is coming soon')}</p>
+            <p className="hint">{t('Joined {date}', { date: day(profile.joined) })} · {t('Unranked: ranked play is coming soon')}</p>
+            {draft === null ? (
+              <div className="bio">
+                {profile.bio && <p>{profile.bio}</p>}
+                {mine && (
+                  <button className="link" onClick={() => setDraft(profile.bio ?? '')}>
+                    {t(profile.bio ? 'Edit bio' : 'Add a bio')}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <form
+                className="bio find"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  changeBio(draft)
+                    .then(() => {
+                      setProfile({ ...profile, bio: draft.trim() })
+                      setDraft(null)
+                    })
+                    .catch((e) => setError(e.message))
+                }}
+              >
+                <input aria-label={t('Bio')} value={draft} maxLength={160} autoFocus onChange={(e) => setDraft(e.target.value)} />
+                <button type="submit">{t('Save')}</button>
+                <button type="button" className="secondary" onClick={() => setDraft(null)}>{t('Cancel')}</button>
+              </form>
+            )}
           </div>
           {mine && (
             <div className="row">
-              <button className="secondary" onClick={onAccount}>{t('Account and security')}</button>
-              <button className="secondary" onClick={onLogOut}>{t('Log out')}</button>
+              <button className="link" onClick={onAccount}>{t('Account and security')}</button>
+              <button className="link" onClick={onLogOut}>{t('Log out')}</button>
             </div>
           )}
+        </header>
+
+        <Figures
+          items={[
+            ['Games finished', profile.played],
+            ['Wins', profile.wins],
+            ['Losses', profile.played - profile.wins],
+            ['Win rate', profile.played ? `${rate}%` : '–'],
+            ...(mine ? [['Puzzles solved', facts.solved], ['Day streak', facts.streak]] : []),
+          ]}
+        />
+
+        <div className="ledger-tabs" role="tablist">
+          {tabs.map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+              {t(label)}
+            </button>
+          ))}
         </div>
-        {draft === null ? (
-          <div className="bio">
-            {profile.bio && <p>{profile.bio}</p>}
-            {mine && (
-              <button className="link" onClick={() => setDraft(profile.bio ?? '')}>
-                {t(profile.bio ? 'Edit bio' : 'Add a bio')}
-              </button>
-            )}
+
+        {error && <p role="alert" className="error">{error}</p>}
+
+        {tab === 'overview' && (
+          <div className="ledger-columns">
+            <div className="ledger-stack">
+              <section>
+                <h3>{t('By board size')}</h3>
+                <table className="record">
+                  <tbody>
+                    {profile.sizes.map((s) => (
+                      <tr key={s.size}>
+                        <th scope="row">{s.size} × {s.size}</th>
+                        <td>{t('{wins} won of {played}', s)}</td>
+                        <td>{s.played ? `${Math.round((100 * s.wins) / s.played)}%` : '–'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </div>
+            {mine && <PuzzleProgress />}
           </div>
-        ) : (
-          <form
-            className="bio find"
-            onSubmit={(event) => {
-              event.preventDefault()
-              changeBio(draft)
-                .then(() => {
-                  setProfile({ ...profile, bio: draft.trim() })
-                  setDraft(null)
-                })
-                .catch((e) => setError(e.message))
-            }}
-          >
-            <input aria-label={t('Bio')} value={draft} maxLength={160} autoFocus onChange={(e) => setDraft(e.target.value)} />
-            <button type="submit">{t('Save')}</button>
-            <button type="button" className="secondary" onClick={() => setDraft(null)}>{t('Cancel')}</button>
-          </form>
         )}
-        <dl className="headline">
-          <div><dt>{t('Win rate')}</dt><dd>{rate}%</dd></div>
-          <div><dt>{t('Games finished')}</dt><dd>{profile.played}</dd></div>
-          <div><dt>{t('Wins')}</dt><dd className="good">{profile.wins}</dd></div>
-          <div><dt>{t('Losses')}</dt><dd className="bad">{profile.played - profile.wins}</dd></div>
-          {mine && <div><dt>{t('Puzzles solved')}</dt><dd>{facts.solved}</dd></div>}
-          {mine && <div><dt>{t('Day streak')}</dt><dd>{facts.streak}</dd></div>}
-        </dl>
-      </section>
 
-      <div className="chips" role="tablist">
-        {tabs.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => setTab(id)}>
-            {t(label)}
-          </button>
-        ))}
-      </div>
-
-      {error && <p role="alert" className="error">{error}</p>}
-
-      {tab === 'overview' && (
-        <div className="columns">
-          <section className="card">
-            <h3>{t('Recent form')}</h3>
-            {profile.form?.length ? (
-              <ol className="form-strip">
-                {profile.form.map((won, i) => (
-                  <li key={i} className={won ? 'won' : 'lost'}>{t(won ? 'Won' : 'Lost')}</li>
-                ))}
-              </ol>
-            ) : (
-              <p className="hint">{t('No games yet.')}</p>
-            )}
+        {tab === 'overview' && (
+          <section className="ledger-section recent-games">
+            <h3>{t('Recent games')}</h3>
+            {!profile.recent?.length && <p className="hint">{t('No games yet.')}</p>}
+            <ul className="game-list">
+              {profile.recent?.map((game) => (
+                <li key={game.id}>
+                  <span className={game.won ? 'result won' : 'result lost'}>{t(game.won ? 'Won' : 'Lost')}</span>
+                  <span>{t('{size} × {size} as {colour} · {date}', { size: game.size, colour: t(capitalise(game.colour)), date: day(game.date) })}</span>
+                  <button className="link" onClick={() => getGameReplay(game.id).then((found) => setReplay(named(found, game))).catch((e) => setError(e.message))}>
+                    {t('Replay')}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
-          <section className="card">
-            <h3>{t('By board size')}</h3>
-            {profile.sizes.map((s) => (
-              <div className="size-row" key={s.size}>
-                <span>{s.size} × {s.size}</span>
-                <span className="bar" aria-hidden="true"><i style={{ width: `${s.played ? (100 * s.wins) / s.played : 0}%` }} /></span>
-                <small>{t('{wins} won of {played}', s)}</small>
-              </div>
-            ))}
+        )}
+
+        {tab === 'games' && (
+          <section className="ledger-section">
+            {games.length === 0 && <p className="hint">{t('No games yet.')}</p>}
+            <ul className="plain">
+              {games.slice(0, 20).map((game) => (
+                <li key={game.id} className={`match ${!game.over ? '' : game.winner === game.human ? 'won' : 'lost'}`}>
+                  <span>{t('{size} × {size} as {colour} · {date}', { size: game.size, colour: t(capitalise(game.human)), date: day(game.created_at) })}</span>
+                  <span className="tag">{t(!game.over ? 'Unfinished' : game.winner === game.human ? 'Won' : 'Lost')}</span>
+                  <button className="link" onClick={() => getMyReplay(game.id).then(setReplay).catch((e) => setError(e.message))}>
+                    {t('Review')}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
-        </div>
-      )}
+        )}
 
-      {tab === 'overview' && mine && <PuzzleProgress />}
-
-      {tab === 'games' && (
-        <section className="card">
-          {games.length === 0 && <p className="hint">{t('No games yet.')}</p>}
-          <ul className="plain">
-            {games.slice(0, 20).map((game) => (
-              <li key={game.id} className={`match ${!game.over ? '' : game.winner === game.human ? 'won' : 'lost'}`}>
-                <span>{t('{size} × {size} as {colour} · {date}', { size: game.size, colour: t(capitalise(game.human)), date: day(game.created_at) })}</span>
-                <span className="tag">{t(!game.over ? 'Unfinished' : game.winner === game.human ? 'Won' : 'Lost')}</span>
-                <button className="secondary" onClick={() => getMyReplay(game.id).then(setReplay).catch((e) => setError(e.message))}>
-                  {t('Review')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {tab === 'awards' && (
-        <section className="card">
-          <Awards facts={facts} own={mine} />
-        </section>
-      )}
+        {tab === 'awards' && (
+          <section className="ledger-section">
+            <Awards facts={facts} own={mine} />
+          </section>
+        )}
+      </article>
     </div>
   )
 }

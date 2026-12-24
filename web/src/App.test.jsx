@@ -67,7 +67,7 @@ const startAi = async () => {
 }
 
 const showsProfile = () => {
-  api.getProfile.mockResolvedValue({ username: 'alice', joined: '2026-01-05', played: 0, wins: 0, sizes: [], form: [], bio: '' })
+  api.getProfile.mockResolvedValue({ username: 'alice', joined: '2026-01-05', played: 0, wins: 0, sizes: [], recent: [], bio: '' })
   api.getMyGames.mockResolvedValue([])
 }
 

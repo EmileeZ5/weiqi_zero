@@ -18,7 +18,7 @@ export default function PuzzleProgress() {
   if (!puzzles.length) return null
   const solved = new Set(solvedIds())
   return (
-    <section className="card">
+    <section className="progress">
       <h3>{t('Puzzle progress')}</h3>
       {LEVELS.map((level) => {
         const all = puzzles.filter((p) => p.level === level)

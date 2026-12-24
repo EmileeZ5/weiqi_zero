@@ -32,14 +32,6 @@ from weiqi_zero.mcts import Move, mcts_move
 from weiqi_zero.puzzles import PUZZLES, attempt, daily_puzzle, hint
 from weiqi_zero.scoring import KOMI as RULE_KOMI
 from weiqi_zero.scoring import count
-from weiqi_zero.server.analysis import (
-    Analyser,
-    Analysis,
-    AnalysisRequest,
-    KataGo,
-    add_notes,
-    judge,
-)
 from weiqi_zero.server.db import (
     START_RATING,
     AuthToken,
@@ -82,11 +74,37 @@ SIZES = (9, 13, 19)
 # How many MCTS simulations the AI gets per move. Bigger boards get fewer so a
 # reply stays reasonably quick. Raise these when search gets faster.
 DEFAULT_SIMULATIONS = {9: 200, 13: 60, 19: 25}
+# Strength levels, 9x9 only. Plain MCTS is weak; the network searching longer is strongest.
+EASY_SIMULATIONS = {9: 30}
+NET_SIMULATIONS = {"medium": 40, "hard": 600}
+# Without a network, "hard" is plain MCTS searching longer.
+HARD_SIMULATIONS = {9: 600}
+# Added to the AI's rating, so easy wins are worth less.
+LEVEL_RATING = {"easy": -250.0, "medium": 0.0, "hard": 150.0}
 # A trained network is only used on the sizes it learned; the rest get plain MCTS.
 NET_SIZES = (9,)
 TOKEN_LIFETIME = timedelta(days=30)
 
 AI = Callable[[Board], Move]
+
+# Thinking about a move takes a whole processor core, so only this many at once.
+AI_AT_ONCE = 2
+# Names nobody may take: they could pass for the site or for a seat at the board.
+RESERVED_NAMES = frozenset(
+    {"admin", "administrator", "moderator", "system", "support", "weiqi_zero", "weiqizero",
+     "guest", "black", "white", "me"}
+)
+# Characters that change the order text is drawn in.
+_BIDI = dict.fromkeys([*range(0x202A, 0x202F), *range(0x2066, 0x206A)])
+LOCAL_ORIGINS = ["http://localhost:5173", "http://localhost:3000"]
+
+
+def origins_from(setting: str) -> list[str]:
+    """The web addresses allowed to call the API, from WEIQI_ALLOWED_ORIGINS."""
+    origins = [part.strip().rstrip("/") for part in setting.split(",") if part.strip()]
+    if "*" in origins:
+        raise ValueError("list the site's addresses; * would let any website call the API")
+    return origins or LOCAL_ORIGINS
 
 _NAMES = {BLACK: "black", WHITE: "white"}
 _COLORS = {"black": BLACK, "white": WHITE}
@@ -110,6 +128,7 @@ class NewGame(BaseModel):
     # Only half points, so that a game cannot be tied.
     komi: Literal[0.5, 5.5, 6.5, 7.5] | None = None
     score_check: bool = True  # may players look at the score before the game ends?
+    level: Literal["easy", "medium", "hard"] = "medium"  # the computer's strength (9x9)
     minutes: Literal[1, 3, 5, 10, 20, 30] | None = None  # thinking time each; None: no clock
     increment: Literal[0, 2, 5, 10] = 0  # seconds handed back after every move
 
@@ -178,6 +197,7 @@ class GameState(BaseModel):
     detail: CountDetail | None
     territory: list[list[int]]  # empty points: estimated during play, exact at the end
     score_check: bool
+    level: str
     clock: ClockState | None
     timed_out: bool  # the game was lost on time
     moves: list[tuple[int, int] | None]  # every move so far, None for a pass
@@ -241,6 +261,17 @@ class SizeRecord(BaseModel):
     wins: int
 
 
+class PublicGame(BaseModel):
+    """A finished game as shown on someone's profile."""
+
+    id: str
+    size: int
+    colour: str
+    won: bool
+    moves: int
+    date: str
+
+
 class Profile(BaseModel):
     """What anyone may see about a player: no password, sessions or tokens."""
 
@@ -249,7 +280,7 @@ class Profile(BaseModel):
     played: int
     wins: int
     sizes: list[SizeRecord]
-    form: list[bool]  # the latest results, newest first (True = won)
+    recent: list[PublicGame]  # the latest finished games, newest first
     bio: str
 
 
@@ -279,6 +310,7 @@ class Game:
     scoring: str = "chinese"
     komi: float | None = None
     score_check: bool = True
+    level: str = "medium"
     increment: int = 0
     left: dict[int, float] | None = None  # seconds left by colour; None: no clock
     turn_since: float | None = None  # when the running clock started; clocks wait for move one
@@ -318,7 +350,7 @@ def replay(size: int, moves: list) -> Board:
 
 MAX_BODY = 500_000  # bytes: comfortably more than the largest .sgf we accept
 MAX_CACHED_GAMES = 500
-_LIMITED_POSTS = {"/auth/register": "register", "/games": "game", "/records/replay": "upload", "/analysis": "analysis"}
+_LIMITED_POSTS = {"/auth/register": "register", "/games": "game", "/records/replay": "upload", "/auth/login": "login"}
 
 
 def _client(request: Request) -> str:
@@ -433,6 +465,7 @@ def _state(
         else CountDetail(black=asdict(tally.black), white=asdict(tally.white)),
         territory=[] if hidden else tally.territory,
         score_check=game.score_check,
+        level=game.level,
         clock=_clock(game),
         timed_out=game.timed_out,
         moves=[None if m is None else (m[0], m[1]) for m in game.moves],
@@ -494,8 +527,9 @@ def create_app(
     news_fetch: Callable[[str], bytes] | None = None,
     limits: Limits | None = None,
     docs: bool = False,
-    analyser: Analyser | None = None,
     timer: Callable[[], float] = time.time,
+    origins: list[str] | None = None,
+    levels: dict[str, AI] | None = None,
 ) -> FastAPI:
     """Build the app.
 
@@ -510,11 +544,14 @@ def create_app(
     limiter = login_limiter or LoginLimiter()
     limits = limits or Limits()
 
-    choose_move = ai or mcts_ai
+    players = levels or (dict.fromkeys(LEVEL_RATING, ai) if ai else default_levels())
     engine = make_engine(database_url)
     sessions = make_sessions(engine)
     cache: dict[str, Game] = {}  # games in memory; the database is the source of truth
     cache_lock = threading.Lock()
+    thinking = threading.BoundedSemaphore(AI_AT_ONCE)
+    # Two games of one player may end together; rate them one at a time.
+    rating_lock = threading.Lock()
 
     # The interactive API pages are a map for attackers, so they are off unless asked for.
     app = FastAPI(
@@ -542,6 +579,8 @@ def create_app(
                 for path, rule in _LIMITED_POSTS.items()
                 if request.url.path.rstrip("/") == path
             ]
+        if request.method == "POST" and request.url.path.startswith("/puzzles/"):
+            rules.append("puzzle")  # the solver can work for seconds
         for rule in rules:
             wait = limits.wait(rule, client)
             if wait:
@@ -562,6 +601,8 @@ def create_app(
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
+        # Ignored over plain http, so it changes nothing in development.
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
         if request.url.path.startswith("/auth"):
             response.headers["Cache-Control"] = "no-store"  # never keep tokens around
         return response
@@ -569,7 +610,7 @@ def create_app(
     # Added last so it wraps everything: even a refusal can be read by our own page.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://localhost:3000"],
+        allow_origins=origins or LOCAL_ORIGINS,
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -617,8 +658,9 @@ def create_app(
 
     def load_game(db: Session, game_id: str) -> Game:
         with cache_lock:
-            game = cache.get(game_id)
+            game = cache.pop(game_id, None)
             if game is not None:
+                cache[game_id] = game  # most recently used, so dropped last
                 return game
             record = db.get(GameRecord, game_id)
             if record is None:
@@ -631,6 +673,7 @@ def create_app(
                 scoring=record.scoring,
                 komi=record.komi,
                 score_check=record.score_check,
+                level=record.level,
                 increment=record.increment,
                 left=None
                 if record.black_left is None
@@ -688,14 +731,27 @@ def create_app(
         board = game.board
         if game.mode != "ai" or board.is_over() or board.to_play == game.human:
             return "none"
-        move = choose_move(board)
+        with thinking:
+            move = players[game.level](board)
         board.play(move, board.to_play)
         game.moves.append(None if move is PASS else [move[0], move[1]])
         return move
 
+    def forget(game_id: str) -> None:
+        """Drop the copy in memory, so it is rebuilt from what was last saved."""
+        with cache_lock:
+            cache.pop(game_id, None)
+
     def save(db: Session, game_id: str, game: Game) -> None:
+        with rating_lock:
+            _save(db, game_id, game)
+
+    def _save(db: Session, game_id: str, game: Game) -> None:
         """Write the moves to the database, and rate the game when it ends."""
         record = db.get(GameRecord, game_id)
+        if record is None:  # the account was deleted while this request was running
+            forget(game_id)
+            raise HTTPException(status_code=404, detail="no such game")
         record.moves = list(game.moves)
         if game.left is not None:
             record.black_left, record.white_left = game.left[BLACK], game.left[WHITE]
@@ -723,7 +779,8 @@ def create_app(
                     db.add(rating)
                 before = rating.rating
                 score = 1.0 if winner == game.human else 0.0
-                rating.rating = new_rating(before, ai_ratings.get(record.size, AI_RATING), score)
+                opponent = ai_ratings.get(record.size, AI_RATING) + LEVEL_RATING[record.level]
+                rating.rating = new_rating(before, opponent, score)
                 rating.games += 1
                 record.rating_delta = rating.rating - before
                 game.rating_change = record.rating_delta
@@ -739,52 +796,6 @@ def create_app(
 
     records = load_records(records_dir)
     news = News(news_fetch)  # no fetcher (as in tests) means no headlines
-
-    reviews: dict[str, Analysis] = {}  # finished reviews, so a game is only analysed once
-
-    @app.get("/analysis")
-    def analysis_status() -> dict[str, bool]:
-        return {"available": analyser is not None}
-
-    @app.post("/analysis", response_model=Analysis)
-    def analyse(body: AnalysisRequest) -> Analysis:
-        """Review a game move by move with the analysis engine."""
-        if analyser is None:
-            raise HTTPException(status_code=503, detail="analysis is not available")
-        key = body.model_dump_json()
-        if key in reviews:
-            return reviews[key]
-        stones = [*body.black_setup, *body.white_setup]
-        played = [move.point for move in body.moves if move.point is not None]
-        if not all(0 <= n < body.size for point in [*stones, *played] for n in point):
-            raise HTTPException(status_code=422, detail="that game is not legal")
-        moves = [(BLACK if m.color == "black" else WHITE, m.point) for m in body.moves]
-        game = SimpleNamespace(
-            size=body.size,
-            black_setup=body.black_setup,
-            white_setup=body.white_setup,
-            moves=moves,
-        )
-        try:
-            replay_moves(game)  # never hand the engine an impossible game
-        except ValueError:
-            raise HTTPException(status_code=422, detail="that game is not legal") from None
-        try:
-            positions = analyser(
-                body.size, moves, body.black_setup, body.white_setup, body.rules
-            )
-        except RuntimeError:
-            raise HTTPException(status_code=503, detail="analysis is not available") from None
-        result = judge(moves, positions)
-        start = Board(body.size)
-        for points, color in ((body.black_setup, BLACK), (body.white_setup, WHITE)):
-            for point in points:
-                start.grid[point] = color
-        add_notes(result, start, moves)
-        reviews[key] = result
-        while len(reviews) > 50:
-            del reviews[next(iter(reviews))]
-        return result
 
     @app.get("/games/{game_id}/replay", response_model=Replay)
     def game_replay(
@@ -855,6 +866,8 @@ def create_app(
     @app.post("/auth/register", status_code=201, response_model=AuthResponse)
     def register(request: Register, db: Session = Depends(get_db)) -> AuthResponse:
         username = request.username.lower()
+        if username in RESERVED_NAMES:
+            raise HTTPException(status_code=409, detail="that username is taken")
         problem = password_problem(username, request.password)
         if problem:
             raise HTTPException(status_code=422, detail=problem)
@@ -1022,7 +1035,7 @@ def create_app(
                 winner=r.winner,
                 rating_change=None if r.rating_delta is None else round(r.rating_delta, 1),
                 moves=len(r.moves),
-                created_at=r.created_at.isoformat(),
+                created_at=r.created_at.replace(tzinfo=UTC).isoformat(),
             )
             for r in records
         ]
@@ -1032,7 +1045,9 @@ def create_app(
         body: BioChange, user: User = Depends(require_user), db: Session = Depends(get_db)
     ) -> Response:
         """A line about yourself, shown on your public profile."""
-        text = " ".join(body.bio.split())  # one line, no stray spacing
+        # One line, no stray spacing, nothing invisible that redraws the text around it.
+        words = body.bio.translate(_BIDI).split()
+        text = " ".join("".join(c for c in word if c.isprintable() or c == "\u200d") for word in words)
         db.query(User).filter(User.id == user.id).update({"bio": text})
         db.commit()
         return Response(status_code=204)
@@ -1088,7 +1103,7 @@ def create_app(
         if user is None:
             raise HTTPException(status_code=404, detail="no such player")
         finished = (
-            db.query(GameRecord.size, GameRecord.human, GameRecord.winner)
+            db.query(GameRecord)
             .filter(GameRecord.user_id == user.id, GameRecord.mode == "ai", GameRecord.over)
             .order_by(GameRecord.finished_at.desc())
             .all()
@@ -1100,11 +1115,21 @@ def create_app(
             sizes.append(SizeRecord(size=size, played=len(games), wins=wins))
         return Profile(
             username=user.username,
-            joined=user.created_at.date().isoformat(),
+            joined=user.created_at.replace(tzinfo=UTC).isoformat(),
             played=sum(s.played for s in sizes),
             wins=sum(s.wins for s in sizes),
             sizes=sizes,
-            form=[g.winner == _NAMES[g.human] for g in finished[:10]],
+            recent=[
+                PublicGame(
+                    id=g.id,
+                    size=g.size,
+                    colour=_NAMES[g.human],
+                    won=g.winner == _NAMES[g.human],
+                    moves=len(g.moves),
+                    date=(g.finished_at or g.created_at).replace(tzinfo=UTC).isoformat(),
+                )
+                for g in finished[:10]
+            ],
             bio=user.bio,
         )
 
@@ -1144,6 +1169,7 @@ def create_app(
             scoring=request.scoring,
             komi=request.komi,
             score_check=request.score_check,
+            level=request.level if request.size in EASY_SIMULATIONS else "medium",
             increment=request.increment if request.minutes else 0,
             left={BLACK: request.minutes * 60.0, WHITE: request.minutes * 60.0}
             if request.minutes
@@ -1171,6 +1197,7 @@ def create_app(
                 scoring=game.scoring,
                 komi=game.komi,
                 score_check=game.score_check,
+                level=game.level,
                 increment=game.increment,
                 black_left=game.left and game.left[BLACK],
                 white_left=game.left and game.left[WHITE],
@@ -1254,7 +1281,11 @@ def create_app(
                 raise HTTPException(status_code=400, detail=str(error)) from error
             game.moves.append(None if request.is_pass else [request.row, request.col])
             press_clock(game, color)
-            ai_move = apply_ai_turn(game)
+            try:
+                ai_move = apply_ai_turn(game)
+            except Exception:
+                forget(game_id)  # the move was not saved, so do not remember half of it
+                raise
             if game.left is not None:
                 # The computer's thinking costs nobody time.
                 game.turn_since = None if board.is_over() else game.timer()
@@ -1293,7 +1324,29 @@ def create_app(
     return app
 
 
-def default_ai_from_env() -> AI | None:
+def answer_a_pass(ai: AI) -> AI:
+    """Pass back when the other side passed and ending the game now would win it."""
+
+    def player(board: Board) -> Move:
+        settled = int((board.grid != 0).sum()) >= board.size * 2  # not on an empty board
+        if board.passes == 1 and settled and board.winner(KOMI) == board.to_play:
+            return PASS
+        return ai(board)
+
+    return player
+
+
+def _searching(table: dict[int, int]) -> AI:
+    """Plain MCTS with its own number of simulations on the sizes listed."""
+
+    def ai(board: Board) -> Move:
+        count_ = table.get(board.size, DEFAULT_SIMULATIONS[board.size])
+        return mcts_move(board, simulations=count_, komi=KOMI)
+
+    return ai
+
+
+def default_ai_from_env(simulations: int | None = None) -> AI | None:
     """The player for WEIQI_CHECKPOINT, or None if it is not set (plain MCTS).
 
     The network plays the sizes in NET_SIZES and plain MCTS plays the others.
@@ -1304,7 +1357,7 @@ def default_ai_from_env() -> AI | None:
         return None
     from weiqi_zero.net_ai import ai_from_env
 
-    trained = ai_from_env()
+    trained = ai_from_env(simulations={9: simulations}) if simulations else ai_from_env()
 
     def ai(board: Board) -> Move:
         return trained(board) if board.size in NET_SIZES else mcts_ai(board)
@@ -1312,11 +1365,24 @@ def default_ai_from_env() -> AI | None:
     return ai
 
 
+def default_levels() -> dict[str, AI]:
+    """The player for each level. With WEIQI_CHECKPOINT the network plays medium and hard.
+
+    PyTorch is only imported when a checkpoint is set, so the server still runs
+    without it installed.
+    """
+    easy = _searching(EASY_SIMULATIONS)
+    medium, hard = mcts_ai, _searching(HARD_SIMULATIONS)
+    medium = default_ai_from_env(NET_SIMULATIONS["medium"]) or medium
+    hard = default_ai_from_env(NET_SIMULATIONS["hard"]) or hard
+    return {name: answer_a_pass(p) for name, p in
+            (("easy", easy), ("medium", medium), ("hard", hard))}
+
+
 app = create_app(
-    ai=default_ai_from_env(),
     database_url=os.environ.get("WEIQI_DATABASE_URL", "sqlite:///weiqi_zero.db"),
     ai_ratings=parse_ai_ratings(os.environ.get("WEIQI_AI_RATING", "")),
     news_fetch=fetch_url,
     docs=os.environ.get("WEIQI_DOCS") == "1",  # for development only
-    analyser=KataGo.from_env(),
+    origins=origins_from(os.environ.get("WEIQI_ALLOWED_ORIGINS", "")),
 )

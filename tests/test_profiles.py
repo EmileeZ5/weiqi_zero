@@ -28,9 +28,13 @@ def finish_a_game(client, headers):
 def test_a_profile_counts_finished_games_and_shows_nothing_secret(client):
     finish_a_game(client, sign_up(client))
     profile = client.get("/users/Alice").json()
-    assert set(profile) == {"username", "joined", "played", "wins", "sizes", "form", "bio"}
+    assert set(profile) == {"username", "joined", "played", "wins", "sizes", "recent", "bio"}
     assert (profile["username"], profile["played"]) == ("alice", 1)
-    assert len(profile["form"]) == 1
+    (game,) = profile["recent"]
+    assert set(game) == {"id", "size", "colour", "won", "moves", "date"}
+    # Anyone can replay it from the profile; it still names nobody.
+    replay = client.get(f"/games/{game['id']}/replay").json()
+    assert len(replay["moves"]) == game["moves"] and replay["black"] == "Black"
     assert client.get("/users/nobody").status_code == 404
 
 

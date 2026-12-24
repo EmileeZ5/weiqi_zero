@@ -63,7 +63,7 @@ export default function Footer({ onNavigate }) {
       </div>
       <div className="footer-bar">
         <p>© 2026 weiqi_zero</p>
-        <p>React · FastAPI · three.js · KataGo</p>
+        <p>React · FastAPI · three.js</p>
         <div className="footer-languages" role="group" aria-label={t('Language')}>
           {LANGUAGES.map(([code, name]) => (
             <button key={code} lang={code} aria-pressed={language === code} onClick={() => saveSetting('language', code)}>

@@ -53,8 +53,9 @@ export default function SearchPage({ onPlayer }) {
   }, [query])
 
   return (
-    <div className="account">
-      <section className="card search-card">
+    <div className="profile">
+      <article className="card ledger">
+      <section className="ledger-section search-ledger">
         <h2>{t('Find a player')}</h2>
         <p className="hint">{t('Type the first letters of a username.')}</p>
         <input
@@ -84,13 +85,13 @@ export default function SearchPage({ onPlayer }) {
             <h3>{t('Recently viewed')}</h3>
             <div className="row">
               {recent.map((name) => (
-                <button key={name} className="secondary" onClick={() => open(name)}>{name}</button>
+                <button key={name} className="link" onClick={() => open(name)}>{name}</button>
               ))}
             </div>
           </div>
         )}
       </section>
-      <section className="card search-card">
+      <section className="ledger-section search-ledger">
         <h3>{t('Most active players')}</h3>
         {active.length === 0 ? (
           <p className="hint">{t('Nobody has finished a game yet. Create an account and be the first.')}</p>
@@ -117,6 +118,7 @@ export default function SearchPage({ onPlayer }) {
           </table>
         )}
       </section>
+      </article>
     </div>
   )
 }

@@ -33,7 +33,9 @@ def net_ai(
     return ai
 
 
-def ai_from_env(env: Mapping[str, str] | None = None) -> Callable[[Board], Move] | None:
+def ai_from_env(
+    env: Mapping[str, str] | None = None, simulations: Mapping[int, int] | None = None
+) -> Callable[[Board], Move] | None:
     """Load the network named by WEIQI_CHECKPOINT, or return None if it is not set.
 
     Raises FileNotFoundError if the variable names a file that does not exist,
@@ -45,4 +47,4 @@ def ai_from_env(env: Mapping[str, str] | None = None) -> Callable[[Board], Move]
         return None
     if not Path(path).exists():
         raise FileNotFoundError(f"WEIQI_CHECKPOINT points to a missing file: {path}")
-    return net_ai(load_checkpoint(path))
+    return net_ai(load_checkpoint(path), simulations)
