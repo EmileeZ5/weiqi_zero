@@ -28,6 +28,13 @@ function showGameInUrl(id) {
   window.history.replaceState(null, '', url)
 }
 
+function forgetReplayUrl() {
+  const url = new URL(window.location.href)
+  if (!url.searchParams.has('replay')) return
+  url.searchParams.delete('replay')
+  window.history.replaceState(null, '', url)
+}
+
 // Keep the part of the reply that describes the game; the seat token is stored, not shown.
 function withoutToken(state) {
   const { seat_token: _ignored, ...rest } = state
@@ -57,7 +64,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
   // An invite link or a refresh goes straight to its game.
   const [view, setView] = useState(() =>
     new URLSearchParams(window.location.search).has('game') ? 'play' : 'home',
-  ) // 'home' | 'play' | 'puzzles' | 'games' | 'leaderboard' | 'account'
+  ) // 'home' | 'play' | 'puzzles' | 'games' | 'leaderboard' | 'account' | 'review'
   const [user, setUser] = useState(null) // { username, ratings } or null for a guest
 
   const [game, setGame] = useState(null)
@@ -118,6 +125,27 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
         setView('home')
       })
   }, [])
+
+  // Opened with ?replay=ID, a shared link to a finished game.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('replay')
+    if (!id) return
+    api
+      .getGameReplay(id)
+      .then((found) => {
+        setReviewing(found)
+        setView('review')
+      })
+      .catch((e) => {
+        setError(e.message)
+        forgetReplayUrl()
+      })
+  }, [])
+
+  // The shared link stays in the address bar only while its game is on screen.
+  useEffect(() => {
+    if (view !== 'home' && view !== 'review') forgetReplayUrl()
+  }, [view])
 
   const refreshUser = () => {
     api.getMe().then(setUser).catch(() => {})
@@ -331,7 +359,13 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
           />
         )}
 
-        {view === 'review' && reviewing && <ReplayViewer replay={reviewing} onClose={() => setView('play')} />}
+        {view === 'review' && reviewing && <ReplayViewer
+            replay={reviewing}
+            onClose={() => {
+              forgetReplayUrl()
+              setView(game ? 'play' : 'home')
+            }}
+          />}
 
         {view === 'play' && game && (
           <GamePage

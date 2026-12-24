@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { isDark, saveSetting, useSettings } from './settings.js'
+import { TRACKS, trackAfter } from './music.js'
 import { THEMES } from './themes.js'
 import { LANGUAGES, t } from './i18n.js'
 
@@ -57,6 +58,32 @@ export default function SettingsDialog({ onClose }) {
             </label>
             )
           })}
+        </fieldset>
+        <fieldset className="music">
+          <legend>{t('Music')}</legend>
+          <Switch label={t('Background music')} checked={settings.music} onChange={(v) => saveSetting('music', v)} />
+          <ol aria-label={t('Playlist')}>
+            {TRACKS.map(({ id, name }) => (
+              <li key={id}>
+                <button
+                  className="track"
+                  aria-current={settings.track === id}
+                  onClick={() => {
+                    saveSetting('track', id)
+                    saveSetting('music', true)
+                  }}
+                >
+                  <span aria-hidden="true">{settings.music && settings.track === id ? '♪' : '▷'}</span>
+                  {t(name)}
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="music-controls">
+            <button className="secondary" aria-label={t('Previous track')} onClick={() => saveSetting('track', trackAfter(settings.track, -1))}>⏮︎</button>
+            <button className="secondary" aria-label={t('Next track')} onClick={() => saveSetting('track', trackAfter(settings.track))}>⏭︎</button>
+            <input type="range" min="0" max="1" step="0.05" aria-label={t('Music volume')} value={settings.volume} onChange={(e) => saveSetting('volume', Number(e.target.value))} />
+          </div>
         </fieldset>
         <Switch label={t('Stone sounds')} checked={settings.sound} onChange={(v) => saveSetting('sound', v)} />
         <Switch label={t('Board coordinates')} checked={settings.coordinates} onChange={(v) => saveSetting('coordinates', v)} />

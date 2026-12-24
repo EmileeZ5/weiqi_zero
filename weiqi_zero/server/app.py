@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 from weiqi_zero.engine.board import BLACK, PASS, WHITE, Board
 from weiqi_zero.mcts import Move, mcts_move
 from weiqi_zero.puzzles import PUZZLES, attempt, daily_puzzle, hint
+from weiqi_zero.scoring import KOMI as RULE_KOMI
 from weiqi_zero.scoring import count
 from weiqi_zero.server.analysis import (
     Analyser,
@@ -365,7 +366,7 @@ def game_view(record: GameRecord, username: str | None) -> Replay:
             for s in replay_moves(played)
         ],
     )
-    return replay.model_copy(update={"rules": record.scoring})
+    return replay.model_copy(update={"rules": record.scoring, "komi": RULE_KOMI[record.scoring] if record.komi is None else record.komi, "id": record.id})
 
 
 def _played(move: Move) -> PlayedMove:
@@ -788,12 +789,14 @@ def create_app(
     @app.get("/games/{game_id}/replay", response_model=Replay)
     def game_replay(
         game_id: str,
-        user: User | None = Depends(current_user),
         db: Session = Depends(get_db),
     ) -> Replay:
-        """A finished game, to step through and analyse."""
+        """A finished game, to step through and analyse.
+
+        Open to whoever has the link (the id cannot be guessed): that is how a
+        game is shared. It holds the moves, not the players' names.
+        """
         game = load_game(db, game_id)
-        authorize(game, user)
         if not (game.board.is_over() or game.resigned):
             raise HTTPException(status_code=409, detail="the game is not over")
         return game_view(db.get(GameRecord, game_id), None)

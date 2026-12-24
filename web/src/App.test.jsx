@@ -31,6 +31,8 @@ vi.mock('./api.js', () => ({
   endOtherSessions: vi.fn(),
   deleteAccount: vi.fn(),
   getMyGames: vi.fn(),
+  getGameReplay: vi.fn(),
+  getAnalysisStatus: vi.fn(),
 }))
 
 function makeGame(size = 9, overrides = {}) {
@@ -526,4 +528,18 @@ test('a login the server no longer accepts is forgotten', async () => {
   expect((await screen.findAllByRole('button', { name: 'View profile' })).length).toBeGreaterThan(0)
   await act(async () => window.dispatchEvent(new Event('weiqi:signed-out')))
   expect(screen.queryByRole('button', { name: 'View profile' })).toBeNull()
+})
+
+test('a shared replay link opens the game, ready to download', async () => {
+  window.history.replaceState(null, '', '/?replay=g9')
+  api.getGameReplay.mockResolvedValue({
+    id: 'g9', size: 9, black: 'Black', white: 'White', result: 'W+R', date: '2026-12-23', event: '',
+    black_setup: [], white_setup: [], moves: [],
+  })
+  render(<App />)
+  expect(await screen.findByRole('button', { name: 'Download SGF' })).toBeTruthy()
+  expect(api.getGameReplay).toHaveBeenCalledWith('g9')
+  expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Back to all games' }))
+  expect(window.location.search).toBe('')
 })

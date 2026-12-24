@@ -2,10 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import Clock from './Clock.jsx'
 import Count from './Count.jsx'
+import Finale from './Finale.jsx'
 import Logo from './Logo.jsx'
+import SaveGame from './SaveGame.jsx'
 import { canPlay, capitalise, columnLabel, inviteUrl, seatOf, statusText } from './board.js'
 import { t } from './i18n.js'
 import { liveFrames } from './replay.js'
+import { gameToReplay } from './sgf.js'
 
 // Who sits on a side. The server only knows colours, so names come from here:
 // your account if you have one, and otherwise what kind of player it is.
@@ -160,6 +163,18 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
   const captured = frames[shown].captures
   const show = (n) => setViewing(n >= moves.length ? null : n)
 
+  // The ending plays when you see the game finish, not when you reopen an old one.
+  const [finale, setFinale] = useState(false)
+  const wasOver = useRef(game.over)
+  useEffect(() => {
+    if (game.over && !wasOver.current) {
+      setViewing(null)
+      setFinale(true)
+    }
+    if (!game.over) setFinale(false)
+    wasOver.current = game.over
+  }, [game.over])
+
   // Your own side sits at the bottom, as at a real board.
   const bottom = seat === 'white' ? 'white' : 'black'
   const top = bottom === 'black' ? 'white' : 'black'
@@ -177,7 +192,9 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
           pending={past ? null : pending}
           ghost={past ? null : ghost}
           territory={!past && (finished || (showScore && counted)) ? game.territory : null}
+          tallying={finale && finished && !past}
         />
+        {finale && <Finale game={game} onClose={() => setFinale(false)} />}
         {bar(bottom)}
       </div>
 
@@ -193,13 +210,16 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
           </div>
         ) : (
           <>
-            <div>
-              {/* The count below names the winner and the points. */}
-              <p className="status" aria-live="polite">{finished ? t('Game over') : statusText(game, busy)}</p>
-              <RulesLine game={game} />
-            </div>
+            <header className={game.over ? 'outcome ended' : 'outcome'}>
+              {game.over && <span className={`dot dot-${game.winner}`} aria-hidden="true" />}
+              <div>
+                {/* While the ending plays, it names the winner and the points. */}
+                <p className="status" aria-live="polite">{finished && finale ? t('Game over') : statusText(game, busy)}</p>
+                <RulesLine game={game} />
+              </div>
+            </header>
             {game.waiting && seat !== null && <InviteBox game={game} />}
-            {(finished || (showScore && counted)) && <Count game={game} reveal={finished} />}
+            {!finale && (finished || (showScore && counted)) && <Count game={game} reveal={finished} />}
             {showScore && !game.over && (
               <p className="hint">{t('Shaded areas are an estimate of who holds what right now.')}</p>
             )}
@@ -214,28 +234,37 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
 
         {error && <p role="alert" className="error">{error}</p>}
 
+        {/* The one or two things you are most likely to do next. */}
         <div className="actions">
           {playing && (
-            <button onClick={onPass} disabled={!playable}>{t('Pass')}</button>
+            <>
+              <button onClick={onPass} disabled={!playable}>{t('Pass')}</button>
+              <button
+                className="secondary danger"
+                disabled={busy}
+                onClick={() => window.confirm(t('Resign this game?')) && onResign()}
+              >
+                {t('Resign')}
+              </button>
+            </>
           )}
+          {game.over && <button onClick={onLeave}>{t('New game')}</button>}
+          {game.over && onReview && seat !== null && <button className="secondary" onClick={onReview}>{t('Replay game')}</button>}
+        </div>
+        {/* Everything else, kept quiet. */}
+        <div className="tools">
           {counted && !game.over && !game.waiting && !joinOffer && (
-            <button className="secondary" aria-pressed={showScore} onClick={() => setShowScore(!showScore)}>
+            <button aria-pressed={showScore} onClick={() => setShowScore(!showScore)}>
               {t(showScore ? 'Hide score' : 'Show score')}
             </button>
           )}
-          {playing && (
-            <button
-              className="secondary danger"
-              disabled={busy}
-              onClick={() => window.confirm(t('Resign this game?')) && onResign()}
-            >
-              {t('Resign')}
-            </button>
+          {game.over && !finale && (
+            <button onClick={() => setFinale(true)}>{t('Show the count again')}</button>
           )}
-          {game.over && onReview && seat !== null && <button onClick={onReview}>{t('Review game')}</button>}
-          <button className="secondary" onClick={onLeave}>
-            {t(game.over ? 'New game' : 'Leave game')}
-          </button>
+          {!joinOffer && moves.length > 0 && (
+            <SaveGame replay={gameToReplay(game)} linkId={game.over ? game.id : null} />
+          )}
+          {!game.over && <button onClick={onLeave}>{t('Leave game')}</button>}
         </div>
         {playing && (
           <details className="how">

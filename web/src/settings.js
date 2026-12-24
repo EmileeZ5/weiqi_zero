@@ -8,7 +8,7 @@ const browserLanguage = () => {
   const code = window.navigator.language?.slice(0, 2)
   return LANGUAGE_CODES.includes(code) ? code : 'en'
 }
-const DEFAULTS = { language: browserLanguage(), theme: 'system', palette: 'original', sound: true, coordinates: true, animations: true, background: true }
+const DEFAULTS = { language: browserLanguage(), theme: 'system', palette: 'original', sound: true, coordinates: true, animations: true, background: true, music: false, track: 'stream', volume: 0.3 }
 
 const read = () => {
   try {
@@ -43,7 +43,7 @@ export function applySettings(settings = getSettings()) {
 }
 
 const listeners = new Set()
-const subscribe = (listener) => {
+export const subscribe = (listener) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }

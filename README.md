@@ -10,13 +10,11 @@ Built in Python as a learning project, one small tested piece at a time.
 
 ## Highlights
 
-- **Game review:** KataGo reads every position; the site draws the win-probability graph,
-  grades each move and marks the better one on the board. Optional: install with
-  `brew install katago` (the site works without it).
+- **Keeping games:** share a finished game as a link, or download it as an SGF file.
 - **Puzzles with proven answers:** an exhaustive life-and-death solver (bitboards, Benson's
   algorithm) checks every problem, including ones adapted from the 1822 Gokyo Shumyo.
 - **Playing:** one screen, invite link or against the computer; resume, resign, Chinese or
-  Japanese counting with an animated count.
+  Japanese counting with an ending counted out on the board.
 - **Accounts:** Argon2, session management, rate limits, size limits and security headers,
   each with a test that attacks it.
 - **Interface:** English, 中文, 日本語 and 한국어; five themes in light and dark; a three.js

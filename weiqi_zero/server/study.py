@@ -48,6 +48,8 @@ class Replay(BaseModel):
     white_setup: list[Point]
     moves: list[ReplayMove]
     rules: str = "chinese"  # how the game is counted
+    komi: float | None = None
+    id: str = ""  # set for games the server holds, so they can be linked to
 
 
 class PuzzleState(BaseModel):

@@ -8,7 +8,7 @@ const CELL = 40
 // Draws the grid, stones and click targets as one SVG.
 // `ghost` is the colour of the preview stone shown under the mouse (or null).
 // `pending` is the stone the player just placed while the AI thinks.
-export default function Board({ game, onPlay, disabled, pending, ghost, marked, crop, territory, suggest }) {
+export default function Board({ game, onPlay, disabled, pending, ghost, marked, crop, territory, suggest, tallying }) {
   const { size, board } = game
   const lastMove = game.last_move ?? game.ai_move
   const [hover, setHover] = useState(null)
@@ -34,6 +34,8 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
       )
     : board
   const { fresh, captured } = useStoneEffects(shown)
+  // While the game is counted, Black's points light up first and White's second.
+  const turn = (owner, r, c) => ({ animationDelay: `${(owner === 1 ? 0.2 : 1.8) + ((r + c) / (2 * size)) * 1.3}s` })
 
   return (
     <svg className="board" viewBox={viewBox} role="group" aria-label={t('Go board')}>
@@ -75,10 +77,11 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
             <circle
               key={`stone-${r}-${c}`}
               data-testid="stone"
+              style={tallying ? turn(value, r, c) : undefined}
               cx={pos(c)}
               cy={pos(r)}
               r={CELL * 0.47}
-              className={`${value === 1 ? 'stone-black' : 'stone-white'}${fresh.has(`${r},${c}`) ? ' dropping' : ''}`}
+              className={`${value === 1 ? 'stone-black' : 'stone-white'}${tallying ? ' tallied' : fresh.has(`${r},${c}`) ? ' dropping' : ''}`}
             />
           ),
         ),
@@ -113,7 +116,7 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
               key={`area-${r}-${c}`}
               data-testid="territory"
               className={owner === 1 ? 'area-black' : 'area-white'}
-              style={{ animationDelay: `${(r + c) * 0.03}s` }}
+              style={tallying ? turn(owner, r, c) : { animationDelay: `${(r + c) * 0.03}s` }}
               x={pos(c) - CELL * 0.15}
               y={pos(r) - CELL * 0.15}
               width={CELL * 0.3}

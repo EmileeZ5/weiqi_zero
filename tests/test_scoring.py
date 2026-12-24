@@ -54,3 +54,20 @@ def test_a_replay_says_how_many_points_the_game_was_won_by():
     for move in ({"row": 4, "col": 4}, {"row": 2, "col": 2}, {"is_pass": True}, {"is_pass": True}):
         web.post(f"/games/{game['id']}/move", json=move)
     assert web.get(f"/games/{game['id']}/replay").json()["result"] == "W+7.5"
+
+
+def test_anyone_with_the_link_can_replay_a_finished_game():
+    web = client()
+    token = web.post(
+        "/auth/register", json={"username": "sharer", "password": "a-long-passphrase"}
+    ).json()["token"]
+    mine = {"Authorization": f"Bearer {token}"}
+    game = web.post("/games", json={"size": 9, "mode": "ai"}, headers=mine).json()
+    assert web.get(f"/games/{game['id']}/replay").status_code == 409  # not over yet
+    web.post(f"/games/{game['id']}/resign", headers=mine)
+
+    shared = web.get(f"/games/{game['id']}/replay")  # no login
+    assert shared.status_code == 200
+    assert (shared.json()["id"], shared.json()["komi"]) == (game["id"], 7.5)
+    assert "sharer" not in shared.text  # the link shows the moves, not who played
+    assert web.get(f"/games/{game['id']}").status_code == 401  # the game itself stays private
