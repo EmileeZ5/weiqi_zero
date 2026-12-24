@@ -360,6 +360,7 @@ export function startLandscape(canvas, onReady) {
   }
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace
 
+  const page = canvas.closest('.app')
   const palette = () =>
     PALETTES[`${document.documentElement.dataset.palette}-${document.documentElement.dataset.theme}`] ??
     PALETTES['paper-light']
@@ -369,6 +370,8 @@ export function startLandscape(canvas, onReady) {
   const paint = () => {
     shared.lineart.value = document.documentElement.dataset.theme === 'light' ? 1 : 0
     for (const [name, hex] of Object.entries(palette())) shared[name].value.copy(rgb(hex))
+    // Only the home page has a sun or moon: elsewhere it peeks out behind panels.
+    if (page?.dataset.view !== 'home') shared.sun.value.copy(shared.skyTop.value)
   }
   paint()
 
@@ -551,6 +554,7 @@ export function startLandscape(canvas, onReady) {
   window.addEventListener('resize', resize)
   const theme = new MutationObserver(recolour)
   theme.observe(document.documentElement, { attributeFilter: ['data-palette', 'data-theme'] })
+  if (page) theme.observe(page, { attributeFilter: ['data-view'] })
   resize()
   onReady?.()
 

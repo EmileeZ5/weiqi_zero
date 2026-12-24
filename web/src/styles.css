@@ -1733,3 +1733,21 @@ h1, h2, h3, .figures dd { letter-spacing: -0.022em; }
 .app main .side .draw-offer p { flex-basis: 100%; margin: 0; font-weight: 600; }
 .app main .side .draw-offer button { flex: 1; }
 .app main .dot.dot-draw { background: linear-gradient(90deg, #111 50%, #fff 50%); }
+
+/* ------------------------------------------------------ nothing jumps */
+/* The footer starts below the screen, so late content never shoves it about. */
+.app:not(:has(.game-layout)) main { min-height: 100dvh; }
+/* "Waiting for white to move" takes two lines; keep room for both. */
+.playing > .side .status:not(.sr-only) { min-height: 2lh; }
+.app main .playing .side .actions button { white-space: nowrap; padding-inline: 8px; }
+.live-waiting i { display: block; aspect-ratio: 1; border-radius: 12px; background: var(--hairline); }
+.live-waiting span { display: block; height: 62px; }
+
+@media (max-width: 760px) {
+  /* The buttons come first in the panel, so they are on screen without scrolling. */
+  .playing > .side { display: flex; flex-direction: column; }
+  .playing > .side .draw-offer { order: -2; }
+  .playing > .side .actions { order: -1; }
+  /* Let the headings wrap, so the last column is not cut off. */
+  .app main .search-ledger table.players th { white-space: normal; padding-right: 8px; }
+}

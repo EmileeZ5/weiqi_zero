@@ -228,10 +228,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
               </div>
             </header>
             {game.waiting && seat !== null && <InviteBox game={game} onCancel={onCancelInvite} />}
-            {!finale && (finished || (showScore && counted)) && <Count game={game} reveal={finished} />}
-            {showScore && !game.over && (
-              <p className="hint">{t('Shaded areas are an estimate of who holds what right now.')}</p>
-            )}
+            {!finale && finished && <Count game={game} reveal />}
             <MoveList game={game} shown={shown} onShow={show} />
             {past && (
               <button className="back-live" onClick={() => setViewing(null)}>
@@ -242,14 +239,6 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
         )}
 
         {error && <p role="alert" className="error">{error}</p>}
-
-        {playing && offered && (
-          <div className="draw-offer" role="status">
-            <p>{t('Your friend offers a draw.')}</p>
-            <button onClick={() => onDraw()} disabled={busy}>{t('Accept')}</button>
-            <button className="secondary" onClick={() => onDraw(false)} disabled={busy}>{t('Decline')}</button>
-          </div>
-        )}
 
         {/* The one or two things you are most likely to do next. */}
         <div className="actions">
@@ -288,6 +277,21 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
             <SaveGame replay={gameToReplay(game)} linkId={game.id} />
           )}
         </div>
+        {/* Anything that comes and goes sits below the buttons. */}
+        {playing && offered && (
+          <div className="draw-offer" role="status">
+            <p>{t('Your friend offers a draw.')}</p>
+            <button onClick={() => onDraw()} disabled={busy}>{t('Accept')}</button>
+            <button className="secondary" onClick={() => onDraw(false)} disabled={busy}>{t('Decline')}</button>
+          </div>
+        )}
+
+        {showScore && counted && !game.over && !joinOffer && (
+          <>
+            <Count game={game} />
+            <p className="hint">{t('Shaded areas are an estimate of who holds what right now.')}</p>
+          </>
+        )}
       </aside>
     </div>
   )
