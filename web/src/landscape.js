@@ -1,33 +1,142 @@
-// The background: mountains at sunset above a still lake, lit like a real scene
-// and then toned in two colours, a deep shade and the colour of the low sun.
+// A small 3D world in the style of Chinese ink-wash landscapes: stone peaks with
+// pine trees, standing in a slowly moving sea of mist.
 import * as THREE from 'three'
-import { LAND, SUN, buildTerrain } from './terrain.js'
+import { paintLeafTree, paintPine } from './trees.js'
 
 // ------------------------------------------------------------------ colours
 
-// top of the sky, the sky at the horizon, the shade, the sunlight
 const PALETTES = {
-  'original-dark': ['#050c2c', '#23418c', '#0b1d55', '#ff9438'],
-  'original-light': ['#8fafe0', '#f8e4d2', '#34548a', '#ffc58f'],
-  'paper-light': ['#e6dcc6', '#faf6ee', '#6a6058', '#efc29a'],
-  'paper-dark': ['#100b0a', '#43271f', '#1d1311', '#e99a68'],
-  'midnight-light': ['#dbd8cf', '#fbfaf7', '#5d5b55', '#ecd59a'],
-  'midnight-dark': ['#05060b', '#252c44', '#0e1122', '#e9c26e'],
-  'jade-light': ['#c6e3d7', '#f6fbf8', '#336653', '#eedc9c'],
-  'jade-dark': ['#04100e', '#1d4636', '#0a2019', '#d8d27e'],
-  'blossom-light': ['#f3d3e2', '#fff6f9', '#80425f', '#ffc3bd'],
-  'blossom-dark': ['#140911', '#552647', '#23101f', '#ff9db4'],
+  'paper-light': {
+    skyTop: '#eee5d2', horizon: '#faf6ee', ink: '#46403a', stone: '#9c9288',
+    moss: '#6d645b', azurite: '#d9d0c1', mist: '#faf6ee', sun: '#c4503a',
+  },
+  'original-dark': {
+    skyTop: '#060c1d', horizon: '#2c4a70', ink: '#040915', stone: '#15263f',
+    moss: '#0c1a2e', azurite: '#5a86ad', mist: '#2a466a', sun: '#e8eef8',
+  },
+  'midnight-dark': {
+    skyTop: '#06070c', horizon: '#252b3d', ink: '#040508', stone: '#141724',
+    moss: '#0e111b', azurite: '#6d7391', mist: '#2a3042', sun: '#f6dc9a',
+  },
+  'jade-dark': {
+    skyTop: '#04100e', horizon: '#24503f', ink: '#030d0a', stone: '#0f2a21',
+    moss: '#0a1f18', azurite: '#4f9a7d', mist: '#22493a', sun: '#e6f0d8',
+  },
+  'original-light': {
+    skyTop: '#a9c6ea', horizon: '#dbe7f6', ink: '#1f3a63', stone: '#5f80aa',
+    moss: '#3f5f8a', azurite: '#a3bbda', mist: '#cfdcef', sun: '#e8994a',
+  },
+  'midnight-light': {
+    skyTop: '#ebe8e0', horizon: '#fbfaf7', ink: '#4c4a46', stone: '#bab7af',
+    moss: '#86837b', azurite: '#dad7cf', mist: '#fbfaf7', sun: '#d9a93c',
+  },
+  'jade-light': {
+    skyTop: '#dbeee5', horizon: '#f8fcfa', ink: '#2f6350', stone: '#86b6a3',
+    moss: '#4b8a72', azurite: '#c6e2d6', mist: '#f8fcfa', sun: '#e2b866',
+  },
+  'paper-dark': {
+    skyTop: '#100b0a', horizon: '#4c2e25', ink: '#0a0706', stone: '#261914',
+    moss: '#1a100d', azurite: '#a8705a', mist: '#432a21', sun: '#f0c9a0',
+  },
+  // Blossom by moonlight.
+  'blossom-dark': {
+    skyTop: '#140911', horizon: '#572a4b', ink: '#0e050b', stone: '#2e1528',
+    moss: '#3f1d35', azurite: '#c46a92', mist: '#4d2644', sun: '#ffe3ec',
+  },
+  // Pink moss turns the crowns of the pines into blossom.
+  'blossom-light': {
+    skyTop: '#f8e2eb', horizon: '#fef8fa', ink: '#8c4a66', stone: '#d49bb2',
+    moss: '#d86d95', azurite: '#f0ccda', mist: '#fef8fa', sun: '#f2a0ba',
+  },
 }
 
 // Plain numbers, so the colours reach the screen exactly as written above.
 const rgb = (hex) =>
   new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255))
 
+// ------------------------------------------------------------- random shapes
+
+// The same "random" numbers every visit, so the scene never changes shape.
+function seeded(seed) {
+  let s = seed
+  return () => {
+    s = (s * 16807) % 2147483647
+    return s / 2147483647
+  }
+}
+
+function hash(x, y, z) {
+  const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453
+  return h - Math.floor(h)
+}
+
+// Smooth noise: nearby points get nearby values.
+function noise(x, y, z) {
+  const [ix, iy, iz] = [Math.floor(x), Math.floor(y), Math.floor(z)]
+  const [fx, fy, fz] = [x - ix, y - iy, z - iz].map((f) => f * f * (3 - 2 * f))
+  const mix = THREE.MathUtils.lerp
+  const layer = (dz) =>
+    mix(
+      mix(hash(ix, iy, iz + dz), hash(ix + 1, iy, iz + dz), fx),
+      mix(hash(ix, iy + 1, iz + dz), hash(ix + 1, iy + 1, iz + dz), fx),
+      fy,
+    )
+  return mix(layer(0), layer(1), fz)
+}
+
+const rough = (x, y, z) =>
+  noise(x, y, z) * 0.57 + noise(x * 2.1, y * 2.1, z * 2.1) * 0.29 + noise(x * 4.3, y * 4.3, z * 4.3) * 0.14
+
+// One tall stone peak: rings of points stacked from the water to the summit.
+function peakGeometry(height, radius, seed) {
+  const around = 56
+  const up = 48
+  const positions = []
+  const indices = []
+  const random = seeded(seed)
+  const lean = [(random() - 0.5) * radius * 0.7, (random() - 0.5) * radius * 0.5]
+  for (let j = 0; j <= up; j++) {
+    const t = j / up
+    // Steep sides and a rounded summit, with ledges cut into the rock.
+    const taper = Math.pow(1 - Math.pow(t, 2.4), 0.62) * (1 - 0.28 * t)
+    const ledge = 1 + 0.13 * (noise(seed, t * 9, 0) - 0.5) * 2
+    for (let i = 0; i < around; i++) {
+      const angle = (i / around) * Math.PI * 2
+      const [cx, cz] = [Math.cos(angle), Math.sin(angle)]
+      const bulge = rough(cx * 1.7 + seed, t * 3.2, cz * 1.7) - 0.5
+      const flute = Math.abs(noise(cx * 6 + seed, t * 1.3, cz * 6) - 0.5)
+      const r = radius * taper * ledge * (1 + bulge * 0.95 - flute * 0.45)
+      const crag = (rough(cx * 3 + seed, t * 7, cz * 3) - 0.5) * height * 0.07
+      positions.push(
+        cx * r + lean[0] * t * t,
+        t * height + crag * Math.sin(Math.PI * t) - (j === 0 ? 1.5 : 0),
+        cz * r + lean[1] * t * t,
+      )
+    }
+  }
+  for (let j = 0; j < up; j++) {
+    for (let i = 0; i < around; i++) {
+      const a = j * around + i
+      const b = j * around + ((i + 1) % around)
+      indices.push(a, a + around, b, b, a + around, b + around)
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+const texture = (canvas) => {
+  const painted = new THREE.CanvasTexture(canvas)
+  painted.anisotropy = 8
+  return painted
+}
+
 // ------------------------------------------------------------------ shaders
 
-const COMMON = `
-  uniform vec3 skyTop, horizon, deep, glow, sunAt;
-  uniform float time, day;
+const NOISE = `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
@@ -36,115 +145,105 @@ const COMMON = `
                mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
   }
   float fbm(vec2 p) {
-    float sum = 0.0, size = 0.5;
-    for (int i = 0; i < 5; i++) { sum += noise(p) * size; p = p * 2.07 + 13.1; size *= 0.5; }
-    return sum;
+    return noise(p) * 0.55 + noise(p * 2.1) * 0.3 + noise(p * 4.3) * 0.15;
   }
-  // Fine grain, so smooth skies do not break into bands.
-  vec3 grain(vec3 c) { return c + (hash(gl_FragCoord.xy) - 0.5) * 0.018; }
-
-  // The sky in any direction: also what the lake and the haze are made of.
-  vec3 sky(vec3 d) {
-    float up = max(d.y, 0.0);
-    vec3 colour = mix(horizon, skyTop, smoothstep(0.0, 0.34, up));
-    float away = distance(d, sunAt);
-    float level = exp(-up * 9.0);
-    // The band of sunset along the horizon, strongest under the sun.
-    float low = level * exp(-away * 2.2);
-    colour = mix(colour, glow, smoothstep(0.05, 0.75, low));
-    colour = mix(colour, glow, exp(-away * 9.0) * 0.7);
-    // Long thin clouds, lit from below.
-    float cloud = smoothstep(0.52, 0.8, fbm(vec2(d.x * 3.5 + time * 0.004, d.y * 26.0)));
-    colour = mix(colour, mix(deep, glow, smoothstep(0.25, 0.6, exp(-away * 1.2))), cloud * smoothstep(0.02, 0.12, up) * 0.55);
-    return colour;
-  }
-
-  // Distance takes things into the haze, which also lies thick on the water.
-  vec3 haze(vec3 colour, vec3 at) {
-    vec3 ray = at - cameraPosition;
-    float far = 1.0 - exp(-max(length(ray) - 70.0, 0.0) * 0.0036);
-    float low = exp(-abs(at.y) * 0.22) * smoothstep(40.0, 190.0, length(ray)) * 0.75;
-    vec3 air = sky(normalize(vec3(ray.x, abs(ray.y) * 0.15 + 8.0, ray.z)));
-    return mix(colour, air, clamp(max(far, low * (0.7 + 0.5 * fbm(at.xz * 0.03 + time * 0.03))), 0.0, 0.96));
-  }
+  // Fine grain, like the tooth of painting silk.
+  vec3 grain(vec3 c) { return c + (hash(gl_FragCoord.xy) - 0.5) * 0.028; }
 `
 
 const landVertex = `
-  attribute float light;
   varying vec3 world;
   varying vec3 facing;
-  varying float open;
   void main() {
-    vec4 p = modelMatrix * vec4(position, 1.0);
+    mat4 place = modelMatrix;
+    #ifdef USE_INSTANCING
+      place = modelMatrix * instanceMatrix;
+    #endif
+    vec4 p = place * vec4(position, 1.0);
     world = p.xyz;
-    facing = normal;
-    open = light;
+    facing = normalize(mat3(place) * normal);
     gl_Position = projectionMatrix * viewMatrix * p;
   }
 `
 
 const landFragment = `
-  uniform vec3 toSun;
+  uniform vec3 ink, stone, moss, azurite, mist;
+  uniform float time, lineart;
   varying vec3 world;
   varying vec3 facing;
-  varying float open;
-  ${COMMON}
-  // Small rocks and gullies the grid is too coarse to hold.
-  float bumps(vec2 p) { return fbm(p * 0.22) * 2.2 + fbm(p * 0.9) * 0.55; }
-  void main() {
-    vec2 at = vec2(world.x, world.z);
-    float here = bumps(at);
-    vec3 n = normalize(normalize(facing) + vec3(here - bumps(at + vec2(0.5, 0.0)), 0.0, here - bumps(at + vec2(0.0, 0.5))) * 1.5);
-    float height = abs(world.y);
-
-    // Snow settles high up and where the ground is not too steep.
-    float snow = smoothstep(17.0, 30.0, height + fbm(at * 0.07) * 18.0 - 9.0) * smoothstep(0.5, 0.74, n.y);
-    float strata = fbm(vec2(world.y * 0.9, (world.x + world.z) * 0.05));
-    float albedo = mix(0.42 + strata * 0.4, 1.0, snow);
-    // Forest darkens the lower, gentler slopes.
-    float wood = smoothstep(0.42, 0.6, fbm(at * 0.11)) * (1.0 - smoothstep(9.0, 20.0, height)) * smoothstep(0.55, 0.8, n.y);
-    albedo = mix(albedo, 0.2, wood);
-
-    float sunlit = max(dot(n, toSun), 0.0) * open;
-    float skylit = 0.5 + 0.5 * n.y;
-    // Two colours only: the shade, lifted by light from the sky, and the sunlight.
-    vec3 shade = mix(deep * 0.55, mix(deep, horizon, 0.55), albedo * skylit);
-    vec3 warm = glow * (0.45 + 0.75 * albedo);
-    vec3 colour = mix(shade, warm, smoothstep(0.12, 0.34, sunlit));
-    colour = haze(colour, world);
-    colour = mix(colour, horizon, day * 0.16);
-    gl_FragColor = vec4(grain(colour), 1.0);
-  }
-`
-
-const treeVertex = `
-  varying vec3 world;
-  varying vec3 facing;
-  varying float open;
-  attribute float light;
-  void main() {
-    mat4 place = modelMatrix * instanceMatrix;
-    vec4 p = place * vec4(position, 1.0);
-    world = p.xyz;
-    facing = normalize(mat3(instanceMatrix) * normal);
-    open = light;
-    gl_Position = projectionMatrix * viewMatrix * p;
-  }
-`
-
-const treeFragment = `
-  uniform vec3 toSun;
-  varying vec3 world;
-  varying vec3 facing;
-  varying float open;
-  ${COMMON}
+  ${NOISE}
   void main() {
     vec3 n = normalize(facing);
-    float sunlit = max(dot(n, toSun), 0.0) * open;
-    vec3 colour = mix(deep * (0.5 + 0.25 * n.y), glow * 0.75, smoothstep(0.1, 0.9, sunlit) * 0.7);
-    colour = haze(colour, world);
-    colour = mix(colour, horizon, day * 0.1);
+    vec3 eye = normalize(cameraPosition - world);
+    float light = clamp(dot(n, normalize(vec3(-0.5, 0.65, 0.55))) * 0.6 + 0.45, 0.0, 1.0);
+
+    // Long downward brush strokes, the way painters shade rock.
+    vec2 rock = vec2(world.x + world.z, world.y);
+    float strokes = fbm(vec2(rock.x * 2.3 + fbm(rock * 0.4) * 2.0, rock.y * 0.28));
+    float wash = fbm(rock * 0.22);
+
+    float ledge = smoothstep(0.18, 0.6, n.y + (fbm(rock * 1.6) - 0.5) * 0.7);
+    float rim = 1.0 - abs(dot(n, eye));
+    vec3 colour;
+    if (lineart > 0.5) {
+      // By day: a soft watercolour on pale paper. Gentle tones, few hard lines.
+      colour = mix(azurite, stone, clamp((1.0 - light) * 0.9 + (wash - 0.5) * 0.9, 0.0, 1.0));
+      colour = mix(colour, ink, smoothstep(0.55, 0.82, strokes) * 0.28);
+      colour = mix(colour, ink, smoothstep(0.72, 1.0, rim) * 0.4);
+    } else {
+      // By night: the rock stays darker than the sky, with moonlight on its edges.
+      colour = mix(ink, stone, clamp(light * 0.7 + (wash - 0.5) * 0.6, 0.0, 1.0));
+      colour = mix(colour, ink, smoothstep(0.5, 0.8, strokes) * 0.5);
+      float moonlit = smoothstep(0.55, 0.95, rim) * clamp(dot(n, normalize(vec3(0.6, 0.55, -0.2))), 0.0, 1.0);
+      colour = mix(colour, azurite, moonlit * 0.7);
+    }
+
+    // Mist pools at the foot of every peak, and swallows the far ones.
+    float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
+    float far = 1.0 - exp(-pow(max(0.0, distance(world, cameraPosition) - 28.0) * 0.0105, 1.5));
+    colour = mix(colour, mist, clamp(max(foot * 0.8, far), 0.0, 0.94));
+
     gl_FragColor = vec4(grain(colour), 1.0);
+  }
+`
+
+// Each pine is a flat painting that always turns to face the viewer.
+const pineVertex = `
+  varying vec3 world;
+  varying vec2 spot;
+  void main() {
+    vec4 base = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    float size = length(instanceMatrix[1].xyz);
+    vec3 right = normalize(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]));
+    // Half of them are mirrored, so that neighbours do not look alike.
+    float flip = fract(base.x * 7.31 + base.z * 3.17) > 0.5 ? -1.0 : 1.0;
+    world = base.xyz + right * position.x * size * flip + vec3(0.0, position.y * size, 0.0);
+    spot = uv;
+    gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+  }
+`
+
+const pineFragment = `
+  uniform sampler2D brush;
+  uniform vec3 ink, stone, mist, azurite;
+  uniform float time, lineart;
+  varying vec3 world;
+  varying vec2 spot;
+  ${NOISE}
+  void main() {
+    vec4 paint = texture2D(brush, spot);
+    // Far away the strokes blur together, so thicken them a little.
+    float cover = min(1.0, paint.a * 1.5);
+    if (cover < 0.3) discard;
+    // The same family of tones as the rock, only a step darker, so they sit together.
+    vec3 colour = lineart > 0.5
+      ? mix(mix(stone, ink, 0.65), mix(azurite, stone, 0.35), paint.r)
+      : mix(mix(ink, stone, 0.2), mix(stone, azurite, 0.2), paint.r);
+    // And exactly the rock's mist, so near and far fade alike.
+    float foot = 1.0 - smoothstep(0.0, 6.5, world.y - fbm(world.xz * 0.12 + time * 0.02) * 4.0);
+    float far = 1.0 - exp(-pow(max(0.0, distance(world, cameraPosition) - 28.0) * 0.0105, 1.5));
+    colour = mix(colour, mist, clamp(max(foot * 0.65, far), 0.0, 0.94));
+    gl_FragColor = vec4(grain(colour), cover);
   }
 `
 
@@ -157,139 +256,75 @@ const skyVertex = `
 `
 
 const skyFragment = `
+  uniform vec3 skyTop, horizon, sun;
+  uniform float time;
   varying vec3 direction;
-  ${COMMON}
-  // One small star in some of the cells of a grid laid over the sky.
-  float stars(vec3 d) {
-    vec2 at = vec2(atan(d.x, -d.z) * 110.0, d.y * 110.0);
-    vec2 cell = floor(at);
-    if (hash(cell) < 0.94) return 0.0;
-    vec2 spot = vec2(hash(cell + 3.1), hash(cell + 7.7)) * 0.6 + 0.2;
-    float twinkle = 0.7 + 0.3 * sin(time * (0.6 + hash(cell + 1.3)) + hash(cell) * 40.0);
-    return (1.0 - smoothstep(0.03, 0.14, distance(fract(at), spot))) * twinkle * hash(cell + 9.2);
-  }
+  ${NOISE}
   void main() {
     vec3 d = normalize(direction);
-    vec3 colour = sky(d);
-    colour = mix(colour, vec3(0.93, 0.95, 1.0), stars(d) * (1.0 - day) * smoothstep(0.12, 0.3, d.y));
-    colour = mix(colour, mix(glow, vec3(1.0), 0.45), 1.0 - smoothstep(0.022, 0.025, distance(d, sunAt)));
+    vec3 colour = mix(horizon, skyTop, smoothstep(0.0, 0.42, d.y));
+    // Thin brushed cloud.
+    float cloud = fbm(vec2(d.x * 3.0 + time * 0.006, d.y * 16.0));
+    colour = mix(colour, horizon, smoothstep(0.55, 0.85, cloud) * 0.6);
+    // A red sun by day, a pale moon by night.
+    float away = distance(d, normalize(vec3(0.43, 0.40, -0.81)));
+    colour = mix(colour, sun, 1.0 - smoothstep(0.022, 0.024, away));
+    colour += sun * exp(-away * 11.0) * 0.12;
     gl_FragColor = vec4(grain(colour), 1.0);
   }
 `
 
 const flatVertex = `
   varying vec3 world;
+  varying vec2 spot;
   void main() {
+    spot = uv;
     vec4 p = modelMatrix * vec4(position, 1.0);
     world = p.xyz;
     gl_Position = projectionMatrix * viewMatrix * p;
   }
 `
 
-// The lake is partly see-through: the mountains drawn upside down beneath it
-// are its reflection, broken up by slow ripples.
-const waterFragment = `
+// The ground is a sea of cloud: soft slow swells, no hard surface.
+const seaFragment = `
+  uniform vec3 mist, ink;
+  uniform float time;
   varying vec3 world;
-  ${COMMON}
+  varying vec2 spot;
+  ${NOISE}
   void main() {
-    vec3 eye = normalize(world - cameraPosition);
-    vec2 at = vec2(world.x * 0.18, world.z * 0.75);
-    float ripple = fbm(at + vec2(time * 0.12, time * 0.05)) - fbm(at * 1.9 - vec2(time * 0.09, 0.0));
-    vec3 mirrored = sky(normalize(vec3(eye.x + ripple * 0.12, -eye.y + ripple * 0.09, eye.z)));
-    vec3 colour = mix(deep, mirrored, 0.55);
-    colour += glow * smoothstep(0.16, 0.34, ripple) * exp(-abs(eye.x - sunAt.x) * 5.0) * 0.8;
-    float clear = 0.55 + ripple * 0.5 - smoothstep(30.0, 170.0, distance(world, cameraPosition)) * 0.2;
-    colour = haze(colour, world);
-    colour = mix(colour, horizon, day * 0.14);
-    gl_FragColor = vec4(grain(colour), 1.0 - clamp(clear, 0.12, 0.7));
+    vec2 at = vec2(world.x * 0.045 - time * 0.018, world.z * 0.11);
+    float swell = fbm(at + fbm(at * 0.6 + time * 0.012) * 1.4);
+    float near = 1.0 - smoothstep(20.0, 110.0, distance(world, cameraPosition));
+    vec3 colour = mix(mist, ink, (1.0 - smoothstep(0.25, 0.75, swell)) * 0.13 * near);
+    gl_FragColor = vec4(grain(colour), 1.0);
   }
 `
 
-// ------------------------------------------------------------------- shapes
+const mistFragment = `
+  uniform vec3 mist;
+  uniform float time, strength, offset;
+  varying vec3 world;
+  varying vec2 spot;
+  ${NOISE}
+  void main() {
+    float body = fbm(vec2(spot.x * 7.0 + offset - time * 0.025, spot.y * 3.0 + offset));
+    float soft = smoothstep(0.0, 0.45, spot.y) * (1.0 - smoothstep(0.45, 1.0, spot.y))
+               * smoothstep(0.0, 0.2, spot.x) * (1.0 - smoothstep(0.8, 1.0, spot.x));
+    gl_FragColor = vec4(mist, smoothstep(0.38, 0.8, body) * soft * strength);
+  }
+`
 
-function landGeometry({ heights, light, cols, rows, stepX, stepZ }) {
-  const positions = new Float32Array(cols * rows * 3)
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const k = j * cols + i
-      positions.set([LAND.left + i * stepX, heights[k], LAND.far + j * stepZ], k * 3)
-    }
-  }
-  const indices = []
-  for (let j = 0; j < rows - 1; j++) {
-    for (let i = 0; i < cols - 1; i++) {
-      const a = j * cols + i
-      // Under the lake there is nothing to see.
-      if (Math.max(heights[a], heights[a + 1], heights[a + cols], heights[a + cols + 1]) < 0) continue
-      indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1)
-    }
-  }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-  geometry.setAttribute('light', new THREE.BufferAttribute(light, 1))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  return geometry
-}
+// ------------------------------------------------------------------- layout
 
-// A fir: three ragged skirts, one above another, about one unit tall.
-function firGeometry() {
-  const parts = [[0.3, 0.55, 0.05], [0.23, 0.48, 0.3], [0.16, 0.45, 0.55]]
-  const positions = []
-  for (const [radius, height, base] of parts) {
-    const around = 7
-    for (let i = 0; i < around; i++) {
-      const [a, b] = [i, i + 1].map((n) => (n / around) * Math.PI * 2)
-      const reach = (n) => radius * (n % 2 ? 0.75 : 1.1)
-      positions.push(
-        Math.cos(a) * reach(i), base, Math.sin(a) * reach(i),
-        0, base + height, 0,
-        Math.cos(b) * reach((i + 1) % around), base, Math.sin(b) * reach((i + 1) % around),
-      )
-    }
-  }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.computeVertexNormals()
-  return geometry
-}
-
-// Stand firs in woods along the lower slopes nearest the viewer.
-function plantFirs({ heights, light, cols, rows, stepX, stepZ }, material) {
-  let s = 9
-  const random = () => (s = (s * 16807) % 2147483647) / 2147483647
-  const spots = []
-  for (let tries = 0; tries < 260000 && spots.length < 9000; tries++) {
-    const x = (random() - 0.5) * 320
-    const z = 30 - Math.pow(random(), 1.3) * 190
-    const i = Math.round((x - LAND.left) / stepX)
-    const j = Math.round((z - LAND.far) / stepZ)
-    if (i < 1 || j < 1 || i >= cols - 1 || j >= rows - 1) continue
-    const k = j * cols + i
-    const y = heights[k]
-    const slope = Math.hypot((heights[k + 1] - heights[k - 1]) / (2 * stepX), (heights[k + cols] - heights[k - cols]) / (2 * stepZ))
-    // Clumps, not an even sprinkle.
-    const wood = Math.sin(x * 0.11 + Math.sin(z * 0.07) * 3) * Math.sin(z * 0.13 + Math.sin(x * 0.05) * 2)
-    if (y < 0.25 || y > 17 || slope > 1.1 || wood < -0.05) continue
-    spots.push([LAND.left + i * stepX + (random() - 0.5) * stepX, y - 0.15, LAND.far + j * stepZ + (random() - 0.5) * stepZ, light[k]])
-  }
-  const geometry = firGeometry()
-  const open = new Float32Array(spots.length)
-  const forest = new THREE.InstancedMesh(geometry, material, spots.length)
-  const holder = new THREE.Object3D()
-  spots.forEach(([x, y, z, lit], n) => {
-    holder.position.set(x, y, z)
-    holder.rotation.y = random() * 6.28
-    const tall = 1.3 + random() * 1.7
-    holder.scale.set(tall * 0.9, tall, tall * 0.9)
-    holder.updateMatrix()
-    forest.setMatrixAt(n, holder.matrix)
-    open[n] = lit
-  })
-  geometry.setAttribute('light', new THREE.InstancedBufferAttribute(open, 1))
-  forest.frustumCulled = false
-  return forest
-}
+// x, z, height, radius: tall peaks frame the sides and leave the middle open.
+const PEAKS = [
+  [-30, -10, 31, 8.5], [-22, -2, 14, 5.5], [32, -18, 36, 9.5], [23, -5, 12, 4.8],
+  [-17, -46, 24, 7], [-42, -40, 42, 12], [19, -58, 33, 8], [44, -48, 30, 11],
+  [-5, -92, 27, 13], [22, -112, 45, 17], [-38, -104, 54, 19], [62, -100, 48, 20],
+  [-72, -78, 40, 17], [76, -68, 44, 16], [4, -145, 38, 30],
+  [-14, 5, 2.8, 2.6], [17, 0, 2.4, 2.3],
+]
 
 // Returns { setMoving, stop }, or null if WebGL will not start.
 export function startLandscape(canvas, onReady) {
@@ -305,52 +340,100 @@ export function startLandscape(canvas, onReady) {
     PALETTES[`${document.documentElement.dataset.palette}-${document.documentElement.dataset.theme}`] ??
     PALETTES['paper-light']
   const still = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const shared = {
-    time: { value: 0 },
-    day: { value: 0 },
-    toSun: { value: new THREE.Vector3(...SUN) },
-    // Where the disc sits in the sky: low, right of centre, in view.
-    sunAt: { value: new THREE.Vector3(0.09, 0.17, -0.98).normalize() },
-  }
-  for (const name of ['skyTop', 'horizon', 'deep', 'glow']) shared[name] = { value: new THREE.Vector3() }
+  const shared = { time: { value: 0 }, lineart: { value: 0 } }
+  for (const name of Object.keys(PALETTES['paper-light'])) shared[name] = { value: new THREE.Vector3() }
   const paint = () => {
-    shared.day.value = document.documentElement.dataset.theme === 'light' ? 1 : 0
-    palette().forEach((hex, i) => shared[['skyTop', 'horizon', 'deep', 'glow'][i]].value.copy(rgb(hex)))
+    shared.lineart.value = document.documentElement.dataset.theme === 'light' ? 1 : 0
+    for (const [name, hex] of Object.entries(palette())) shared[name].value.copy(rgb(hex))
   }
   paint()
 
-  const shader = (vertexShader, fragmentShader, options = {}) =>
-    new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: shared, ...options })
+  const shader = (vertexShader, fragmentShader, extra = {}, options = {}) =>
+    new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...shared, ...extra }, ...options })
 
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(46, 1, 1, 2000)
+  const camera = new THREE.PerspectiveCamera(42, 1, 1, 600)
+  const world = new THREE.Group()
+  scene.add(world)
 
   const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(900, 48, 32),
-    shader(skyVertex, skyFragment, { side: THREE.BackSide, depthWrite: false }),
+    new THREE.SphereGeometry(350, 32, 24),
+    shader(skyVertex, skyFragment, {}, { side: THREE.BackSide, depthWrite: false }),
   )
   scene.add(sky)
 
-  // Phones get a coarser land: less to build and less to draw.
-  const terrain = window.innerWidth < 800 ? buildTerrain(360, 300) : buildTerrain(640, 520)
-  const rock = shader(landVertex, landFragment, { side: THREE.DoubleSide })
-  const wood = shader(treeVertex, treeFragment, { side: THREE.DoubleSide })
-  const land = new THREE.Mesh(landGeometry(terrain), rock)
-  const firs = plantFirs(terrain, wood)
-  // The same again upside down: the reflection the water shows.
-  const mirrored = new THREE.Group()
-  mirrored.scale.y = -1
-  mirrored.add(land.clone(), firs.clone())
-  mirrored.children[1].frustumCulled = false
-  scene.add(land, firs, mirrored)
+  const rock = shader(landVertex, landFragment, {}, { side: THREE.DoubleSide })
+  const brushes = [texture(paintPine()), texture(paintLeafTree())]
+  const [pines, leaves] = brushes.map((brush) =>
+    shader(pineVertex, pineFragment, { brush: { value: brush } }, {
+      side: THREE.DoubleSide,
+      // Blend the soft edges, but leave the canvas itself solid: a see-through
+      // pixel would let the page shine through as a pale halo.
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+    }))
+  // A sheet standing on its bottom edge, the same shape as the painting.
+  const tree = new THREE.PlaneGeometry(1.6, 2)
+  tree.translate(0, 1, 0)
 
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(900, 600),
-    shader(flatVertex, waterFragment, { transparent: true, depthWrite: false }),
-  )
-  water.rotation.x = -Math.PI / 2
-  water.position.set(0, 0, -220)
-  scene.add(water)
+  const random = seeded(5)
+  const holder = new THREE.Object3D()
+  PEAKS.forEach(([x, z, height, radius], index) => {
+    const geometry = peakGeometry(height, radius, index * 13 + 3)
+    const at = geometry.attributes.position
+    const normal = geometry.attributes.normal
+    // Root pines wherever the rock is flat enough to hold them.
+    const spots = []
+    // A few trees big enough to read, not a fuzz of tiny ones.
+    for (let tries = 0; tries < 600 && spots.length < (height < 5 ? 4 : z < -80 ? 5 : 11); tries++) {
+      const i = Math.floor(random() * at.count)
+      const y = at.getY(i)
+      if (y > 1.2 && (normal.getY(i) > 0.3 || y > height * 0.9)) spots.push(i)
+    }
+    const planted = spots.map((i) => {
+      // The two low rocks in front carry the trees you see closest.
+      const size = height < 5 ? 2.2 + random() * 1.6 : 1.6 + random() * 1.3
+      holder.position.set(at.getX(i), at.getY(i) - 0.3, at.getZ(i))
+      holder.scale.setScalar(size)
+      holder.updateMatrix()
+      return holder.matrix.clone()
+    })
+    const peak = new THREE.Mesh(geometry, rock)
+    // Mostly pines, with a leafy tree now and then.
+    const forests = [pines, leaves].map((material, kind) => {
+      const mine = planted.filter((_, i) => (i % 3 === 2) === (kind === 1))
+      const forest = new THREE.InstancedMesh(tree, material, mine.length)
+      mine.forEach((matrix, i) => forest.setMatrixAt(i, matrix))
+      forest.frustumCulled = false // the shader moves them, so their bounds are unknown
+      return forest
+    })
+    for (const mesh of [peak, ...forests]) {
+      mesh.position.set(x, 0, z)
+      mesh.userData.x = x
+      world.add(mesh)
+    }
+  })
+
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 500), shader(flatVertex, seaFragment))
+  sea.rotation.x = -Math.PI / 2
+  sea.position.set(0, 0.8, -150)
+  scene.add(sea)
+
+  // Banks of mist at several depths: they are what make the distance readable.
+  const banks = [[-6, 2.5, 2, 70, 8, 0.6], [8, 4, -26, 95, 13, 0.7], [-10, 7, -72, 180, 22, 0.8]]
+  banks.forEach(([x, y, z, width, height, strength], i) => {
+    const bank = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, height),
+      shader(flatVertex, mistFragment, { strength: { value: strength }, offset: { value: i * 3.7 } },
+        { transparent: true, depthWrite: false }),
+    )
+    bank.position.set(x, y, z)
+    bank.renderOrder = 2
+    scene.add(bank)
+  })
 
   const pointer = { x: 0, y: 0 }
   const view = { x: 0, y: 0, scroll: 0 }
@@ -368,23 +451,26 @@ export function startLandscape(canvas, onReady) {
     view.x += (pointer.x - view.x) * 0.07
     view.y += (pointer.y - view.y) * 0.07
     view.scroll += (window.scrollY - view.scroll) * 0.12
-    const sway = still.matches ? 0 : Math.sin(seconds * 0.05)
+    const sway = still.matches ? 0 : Math.sin(seconds * 0.07)
     camera.position.set(
-      view.x * 8 + sway * 5,
-      15 - view.y * 3,
-      62 - Math.min(view.scroll * 0.02, 18) + (still.matches ? 0 : Math.cos(seconds * 0.04) * 3),
+      view.x * 6 + sway * 2.2,
+      8 - view.y * 2.2,
+      42 - Math.min(view.scroll * 0.018, 16) + (still.matches ? 0 : Math.cos(seconds * 0.045) * 1.5),
     )
-    camera.lookAt(view.x * 2, 19, -110)
+    camera.lookAt(view.x * 1.2, 12.5, -40)
     renderer.render(scene, camera)
   }
 
   let frame = 0
   const resize = () => {
     const [width, height] = [window.innerWidth, window.innerHeight]
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    // On narrow screens, pull the side peaks inwards so they stay in view.
+    const squeeze = THREE.MathUtils.clamp(camera.aspect / 1.5, 0.5, 1.2)
+    for (const mesh of world.children) mesh.position.x = mesh.userData.x * squeeze
     if (!frame) draw(shown)
   }
 
@@ -429,6 +515,7 @@ export function startLandscape(canvas, onReady) {
       object.geometry?.dispose()
       object.material?.dispose()
     })
+    brushes.forEach((brush) => brush.dispose())
     renderer.dispose()
   }
   return { setMoving, stop }
