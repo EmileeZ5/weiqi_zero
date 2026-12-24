@@ -1710,6 +1710,12 @@ h1, h2, h3, .figures dd { letter-spacing: -0.022em; }
   .app main .home .pitch .starts { width: min(100%, 380px); gap: 12px; }
 }
 
+/* The three ways to play are one stack of equal buttons, whether or not the
+   game of the day beside them has arrived. */
+.home .starts { display: grid; justify-content: center; grid-template-columns: minmax(0, 320px); }
+.home .starts button { justify-content: flex-start; padding: 13px 20px; }
+.app main .home .hero:not(.split) .starts { width: min(100%, 380px); margin-inline: auto; }
+
 /* Fewer words on screen: rows are one line each now. */
 .search-ledger h2 { margin-bottom: 16px; }
 .play-panel .segmented span { min-height: 40px; }
