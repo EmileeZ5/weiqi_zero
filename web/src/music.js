@@ -5,10 +5,10 @@
 import { getSettings, saveSetting, subscribe } from './settings.js'
 
 export const TRACKS = [
-  { id: 'guzheng', name: 'Guzheng City', file: 'guzheng-city.mp3' },
-  { id: 'shenyang', name: 'Shenyang', file: 'shenyang.mp3' },
-  { id: 'ishikari', name: 'Ishikari Lore', file: 'ishikari-lore.mp3' },
-  { id: 'ripples', name: 'Ripples', file: 'ripples.mp3' },
+  { id: 'gymnopedie-1', name: 'Gymnopedie No. 1', file: 'gymnopedie-1.mp3' },
+  { id: 'gymnopedie-2', name: 'Gymnopedie No. 2', file: 'gymnopedie-2.mp3' },
+  { id: 'prelude', name: 'Prelude in C', file: 'prelude-in-c.mp3' },
+  { id: 'fresh-air', name: 'Fresh Air', file: 'fresh-air.mp3' },
 ]
 
 // The chosen track, or the first one if the saved choice no longer exists.

@@ -222,7 +222,7 @@ MIT. See [LICENSE](LICENSE).
 
 ## Credits
 
-Background music by Kevin MacLeod ([incompetech.com](https://incompetech.com)): "Guzheng City",
-"Shenyang", "Ishikari Lore" and "Ripples". Licensed under
+Background piano music recorded by Kevin MacLeod ([incompetech.com](https://incompetech.com)):
+"Gymnopedie No. 1" and "No. 2" (Erik Satie), "Prelude in C" (J. S. Bach) and "Fresh Air". Licensed under
 [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 The MIT license of this project does not cover these recordings.
