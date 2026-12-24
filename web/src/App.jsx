@@ -212,6 +212,14 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
     setView('home')
   }
 
+  // Finished with this game: straight back to choosing the next one.
+  function playAnother() {
+    setStartMode(game.mode)
+    closeGame()
+    setError(null)
+    setView('play')
+  }
+
   async function logOut() {
     try {
       await api.logout()
@@ -284,6 +292,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
           setPuzzleId(null)
           setRecordId(null)
           setStartMode('local')
+          if (next === 'play' && game?.over) closeGame()
           setView(next)
         }}
         onProfile={() => openProfile(user?.username ?? null)}
@@ -361,6 +370,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
 
         {view === 'review' && reviewing && <ReplayViewer
             replay={reviewing}
+            closeLabel={game ? 'Back to the game' : undefined}
             onClose={() => {
               forgetReplayUrl()
               setView(game ? 'play' : 'home')
@@ -376,6 +386,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             onPlay={play}
             onPass={pass}
             onLeave={leave}
+            onNewGame={playAnother}
             onJoin={join}
             onResign={resign}
             onFlag={flag}

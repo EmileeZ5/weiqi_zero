@@ -15,8 +15,8 @@ const PALETTES = {
     moss: '#0c1a2e', azurite: '#5a86ad', mist: '#2a466a', sun: '#e8eef8',
   },
   'midnight-dark': {
-    skyTop: '#060609', horizon: '#3b301b', ink: '#040405', stone: '#1a160f',
-    moss: '#100e09', azurite: '#a8853c', mist: '#342b19', sun: '#f3d58a',
+    skyTop: '#06070c', horizon: '#252b3d', ink: '#040508', stone: '#141724',
+    moss: '#0e111b', azurite: '#6d7391', mist: '#2a3042', sun: '#f6dc9a',
   },
   'jade-dark': {
     skyTop: '#04100e', horizon: '#24503f', ink: '#030d0a', stone: '#0f2a21',
@@ -27,8 +27,8 @@ const PALETTES = {
     moss: '#3f5f8a', azurite: '#a3bbda', mist: '#cfdcef', sun: '#e8994a',
   },
   'midnight-light': {
-    skyTop: '#f4ead3', horizon: '#fdfaf3', ink: '#8a6a24', stone: '#ceb57c',
-    moss: '#a98a43', azurite: '#ecdcb4', mist: '#fdfaf3', sun: '#dc9c2c',
+    skyTop: '#ebe8e0', horizon: '#fbfaf7', ink: '#4c4a46', stone: '#bab7af',
+    moss: '#86837b', azurite: '#dad7cf', mist: '#fbfaf7', sun: '#d9a93c',
   },
   'jade-light': {
     skyTop: '#dbeee5', horizon: '#f8fcfa', ink: '#2f6350', stone: '#86b6a3',

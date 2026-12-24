@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { isDark, saveSetting, useSettings } from './settings.js'
-import { TRACKS, trackAfter } from './music.js'
+import { TRACKS, trackAfter, trackFor } from './music.js'
 import { THEMES } from './themes.js'
 import { LANGUAGES, t } from './i18n.js'
 
@@ -67,14 +67,14 @@ export default function SettingsDialog({ onClose }) {
               <li key={id}>
                 <button
                   className="track"
-                  aria-current={settings.track === id}
+                  aria-current={trackFor(settings.track).id === id}
                   onClick={() => {
                     saveSetting('track', id)
                     saveSetting('music', true)
                   }}
                 >
-                  <span aria-hidden="true">{settings.music && settings.track === id ? '♪' : '▷'}</span>
-                  {t(name)}
+                  <span aria-hidden="true">{settings.music && trackFor(settings.track).id === id ? '♪' : '▷'}</span>
+                  {name}
                 </button>
               </li>
             ))}
@@ -84,6 +84,11 @@ export default function SettingsDialog({ onClose }) {
             <button className="secondary" aria-label={t('Next track')} onClick={() => saveSetting('track', trackAfter(settings.track))}>⏭︎</button>
             <input type="range" min="0" max="1" step="0.05" aria-label={t('Music volume')} value={settings.volume} onChange={(e) => saveSetting('volume', Number(e.target.value))} />
           </div>
+          <p className="credit">
+            {t('Music by')} <a href="https://incompetech.com" target="_blank" rel="noreferrer">Kevin MacLeod</a>
+            {' · '}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+          </p>
         </fieldset>
         <Switch label={t('Stone sounds')} checked={settings.sound} onChange={(v) => saveSetting('sound', v)} />
         <Switch label={t('Board coordinates')} checked={settings.coordinates} onChange={(v) => saveSetting('coordinates', v)} />

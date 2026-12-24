@@ -145,7 +145,7 @@ function RulesLine({ game }) {
 }
 
 // Shows a game: the board between the two players, and the controls beside it.
-export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onJoin, onResign, onReview, onFlag, onProfile, username }) {
+export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onNewGame, onJoin, onResign, onReview, onFlag, onProfile, username }) {
   const [showScore, setShowScore] = useState(false)
   const [viewing, setViewing] = useState(null) // an earlier move, or null for the live board
   const counted = Boolean(game.detail) && !game.resigned
@@ -248,7 +248,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
               </button>
             </>
           )}
-          {game.over && <button onClick={onLeave}>{t('New game')}</button>}
+          {game.over && <button onClick={onNewGame}>{t('New game')}</button>}
           {game.over && onReview && seat !== null && <button className="secondary" onClick={onReview}>{t('Replay game')}</button>}
         </div>
         {/* Everything else, kept quiet. */}

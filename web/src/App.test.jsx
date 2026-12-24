@@ -543,3 +543,37 @@ test('a shared replay link opens the game, ready to download', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Back to all games' }))
   expect(window.location.search).toBe('')
 })
+
+test('New game after a finished game goes back to choosing a game, not home', async () => {
+  const over = makeGame(9, { mode: 'local', you: 'both', human: 'both', over: true, resigned: 'black', winner: 'white' })
+  api.createGame.mockResolvedValue(over)
+  render(<App />)
+  await startAi()
+  await userEvent.click(await screen.findByRole('button', { name: 'New game' }))
+  expect(screen.getByRole('region', { name: /new game/i })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Replay game' })).toBeNull()
+})
+
+test('Play in the menu starts afresh once a game is over', async () => {
+  const over = makeGame(9, { over: true, resigned: 'black', winner: 'white' })
+  api.createGame.mockResolvedValue(over)
+  render(<App />)
+  await startAi()
+  await screen.findByRole('button', { name: 'Replay game' })
+  await userEvent.click(screen.getByRole('button', { name: 'Play' }))
+  expect(screen.getByRole('region', { name: /new game/i })).toBeTruthy()
+})
+
+test('closing the replay of a game you just played returns to it', async () => {
+  const over = makeGame(9, { over: true, resigned: 'black', winner: 'white' })
+  api.createGame.mockResolvedValue(over)
+  api.getGameReplay.mockResolvedValue({
+    id: 'g1', size: 9, black: 'Black', white: 'White', result: 'W+R', date: '', event: '',
+    black_setup: [], white_setup: [], moves: [],
+  })
+  render(<App />)
+  await startAi()
+  await userEvent.click(await screen.findByRole('button', { name: 'Replay game' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Back to the game' }))
+  expect(screen.getByRole('button', { name: 'Replay game' })).toBeTruthy()
+})

@@ -399,11 +399,8 @@ const WORDS = [
   ['Previous track', '上一首', '前の曲', '이전 곡'],
   ['Next track', '下一首', '次の曲', '다음 곡'],
   ['Music volume', '音乐音量', '音楽の音量', '음악 음량'],
-  ['Mountain stream', '山间溪流', '山の渓流', '산속 시냇물'],
-  ['Bamboo rain', '竹林夜雨', '竹林の雨', '대숲의 비'],
-  ['Evening lantern', '黄昏灯火', '宵の灯り', '저녁 등불'],
-  ['Morning tea', '清晨煮茶', '朝のお茶', '아침 차'],
   ['Replay game', '回放本局', '棋譜を再生', '다시 보기'],
+  ['Music by', '音乐：', '音楽：', '음악:'],
   // answers from the server
   ['too many requests, try again later', '请求过于频繁，请稍后再试', '操作が多すぎます。後でお試しください', '요청이 너무 많습니다. 잠시 후 다시 하세요'],
   ['Could not reach the server. Is it running?', '无法连接服务器。', 'サーバーに接続できません。', '서버에 연결할 수 없습니다.'],

@@ -219,3 +219,10 @@ not detected yet.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Credits
+
+Background music by Kevin MacLeod ([incompetech.com](https://incompetech.com)): "Guzheng City",
+"Shenyang", "Ishikari Lore" and "Ripples". Licensed under
+[Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+The MIT license of this project does not cover these recordings.
