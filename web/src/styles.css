@@ -51,6 +51,11 @@
 /* The themes, each in light and dark. */
 :root[data-palette='original'][data-theme='dark'] {
   --bg: #101d38;
+  /* Ice blue and white only: nothing warm competes with the board. */
+  --accent: #9cc4ff;
+  --primary: #e6eefc;
+  --primary-text: #0f1c38;
+  --muted: #aab6d0;
   --glass: rgba(30, 46, 80, 0.55);
   --glass-solid: rgba(24, 36, 62, 0.96);
   --sky-top: #0a1532;
@@ -1194,13 +1199,6 @@ button.strip-who:hover { background: var(--hairline); }
 .share b { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: var(--accent); }
 .count .margin.winner { padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); font-weight: 700; font-size: 1.02rem; }
 
-/* The group fades in as a whole, so the shapes never stack up darker. */
-.wash { animation: area-in 0.5s ease-out both; }
-.wash-black { opacity: 0.3; }
-.wash-white { opacity: 0.42; }
-.area-black { fill: #231c3d; }
-.area-white { fill: #fffaf0; }
-:root[data-animations='off'] .wash { animation: none; }
 
 /* ------------------------------------------------------- whose turn it is */
 
@@ -1236,3 +1234,9 @@ button.strip-who:hover { background: var(--hairline); }
 .thinking i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes think { 50% { translate: 0 -4px; } }
 :root[data-animations='off'] .playing .player .dot, :root[data-animations='off'] .thinking i { animation: none; }
+
+/* A small stone-coloured marker on every point a side holds, as Go sites do. */
+.area-black { fill: #17171b; stroke: rgba(255, 255, 255, 0.25); stroke-width: 1; }
+.area-white { fill: #fbf9f2; stroke: rgba(40, 25, 5, 0.45); stroke-width: 1; }
+.area-black, .area-white { transform-box: fill-box; transform-origin: center; animation: area-in 0.35s ease-out both; }
+:root[data-animations='off'] .area-black, :root[data-animations='off'] .area-white { animation: none; }
