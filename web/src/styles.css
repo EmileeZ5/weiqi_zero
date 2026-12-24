@@ -912,18 +912,7 @@ button.destructive { background: var(--error); color: var(--bg); }
 .area-black { fill: rgba(12, 12, 22, 0.42); }
 .area-white { fill: rgba(255, 255, 250, 0.62); }
 .area-black, .area-white { transform-box: fill-box; transform-origin: center; animation: area-in 0.35s ease-out both; }
-.count table { width: 100%; border-collapse: collapse; }
-.count th, .count td { padding: 6px 4px; text-align: right; font-variant-numeric: tabular-nums; }
-.count tbody th { text-align: left; font-weight: 500; color: var(--muted); }
-.count .total th, .count .total td { border-top: 1px solid var(--hairline); font-weight: 700; font-size: 1.15rem; color: var(--text); }
-.share { height: 10px; margin-top: 8px; border-radius: 999px; overflow: hidden; background: #f4f2ea; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); }
-.share i { display: block; height: 100%; background: #15161a; }
-.count .margin { margin: 10px 0 0; font-weight: 700; text-align: center; }
-.count.reveal tbody tr, .count.reveal .share, .count.reveal .margin { animation: count-in 0.45s ease-out both; }
-.count.reveal .share i { animation: share-grow 0.9s 2.8s ease-out both; }
 @keyframes area-in { from { opacity: 0; } }
-@keyframes count-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes share-grow { from { width: 0; } }
 :root[data-animations='off'] .area-black, :root[data-animations='off'] .area-white,
 :root[data-animations='off'] .count * { animation: none !important; }
 
@@ -1178,3 +1167,32 @@ button.strip-who:hover { background: var(--hairline); }
 .identity-lines { display: grid; gap: 1px; min-width: 0; }
 .identity-lines .player-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .identity-lines .sub { color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+
+/* ------------------------------------------------------------ the count */
+
+.count { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: var(--hairline); }
+.count > * { margin: 0; }
+.totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.side-total { display: grid; justify-items: center; gap: 4px; padding: 14px 8px 10px; border-radius: 12px; border: 2px solid transparent; }
+.side-total.black { background: linear-gradient(160deg, #2b2d36, #101116); color: #fff; }
+.side-total.white { background: linear-gradient(160deg, #fffdf6, #ddd9cb); color: #15161b; }
+.side-total.ahead { border-color: var(--accent); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25); }
+.side-total small { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.65; }
+.side-total strong { font-family: var(--serif); font-size: 2.5rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+/* A tug of war, with a mark at the halfway line. */
+.share { position: relative; height: 12px; border-radius: 999px; overflow: hidden; background: #efece0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); }
+.share i { display: block; height: 100%; background: #15161a; transition: width 0.6s ease; }
+.share b { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: var(--accent); }
+.count table { width: 100%; border-collapse: collapse; }
+.count td, .count tbody th { padding: 8px 4px; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; }
+.count tbody tr:last-child > * { border-bottom: 0; }
+.count td { width: 28%; text-align: center; font-weight: 700; }
+.count tbody th { text-align: center; font-weight: 500; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.count .margin { text-align: center; font-weight: 600; font-size: 0.92rem; }
+.count .margin.winner { padding: 10px; border-radius: 10px; background: var(--accent); color: var(--bg); font-weight: 700; font-size: 1.05rem; }
+.count.reveal tbody tr, .count.reveal .margin { animation: count-in 0.45s ease-out both; }
+.count.reveal .share i { animation: share-grow 2.2s ease-out both; }
+@keyframes count-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes share-grow { from { width: 0; } }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

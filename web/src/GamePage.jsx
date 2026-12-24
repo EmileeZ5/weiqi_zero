@@ -189,7 +189,8 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
         ) : (
           <>
             <div>
-              <p className="status" aria-live="polite">{statusText(game, busy)}</p>
+              {/* The count below names the winner and the points. */}
+              <p className="status" aria-live="polite">{finished ? t('Game over') : statusText(game, busy)}</p>
               <RulesLine game={game} />
             </div>
             {game.waiting && seat !== null && <InviteBox game={game} />}

@@ -1,40 +1,82 @@
+import { useEffect, useState } from 'react'
+import { useSettings } from './settings.js'
 import { t } from './i18n.js'
 
-// How the score adds up, row by row. With `reveal`, the rows arrive one at a time.
+// A total that climbs to its value while the rows arrive.
+function Rising({ value, on }) {
+  const [shown, setShown] = useState(on ? 0 : value)
+
+  useEffect(() => {
+    if (!on) {
+      setShown(value)
+      return undefined
+    }
+    const start = Date.now()
+    const timer = setInterval(() => {
+      const progress = Math.min(1, (Date.now() - start) / 2200)
+      // Whole numbers on the way up; the exact total, halves and all, at the end.
+      setShown(progress === 1 ? value : Math.floor(value * progress))
+      if (progress === 1) clearInterval(timer)
+    }, 50)
+    return () => clearInterval(timer)
+  }, [value, on])
+
+  return shown
+}
+
+// How the score adds up: the two totals facing each other, then where they came
+// from. With `reveal`, it is counted out in front of you.
 export default function Count({ game, reveal }) {
   const { detail, komi, scoring } = game
-  const rows = [
-    scoring === 'japanese' ? ['Captures', 'captures'] : ['Stones', 'stones'],
-    ['Territory', 'territory'],
-  ]
+  const { animations } = useSettings()
+  const counting = Boolean(reveal) && animations && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const black = detail.black.total
   const white = detail.white.total + komi
-  const delay = (step) => ({ animationDelay: `${0.6 + step * 0.55}s` })
+  const lead = Math.abs(black - white)
+  const leader = black > white ? 'Black' : 'White'
+  const rows = [
+    ['Territory', detail.black.territory, detail.white.territory],
+    scoring === 'japanese'
+      ? ['Captures', detail.black.captures, detail.white.captures]
+      : ['Stones', detail.black.stones, detail.white.stones],
+    ['Komi', 0, komi],
+  ]
+  const delay = (step) => ({ animationDelay: `${0.4 + step * 0.45}s` })
+  const side = (colour, total) => (
+    <div className={leader === colour ? `side-total ${colour.toLowerCase()} ahead` : `side-total ${colour.toLowerCase()}`}>
+      <span className={`dot dot-${colour.toLowerCase()}`} aria-hidden="true" />
+      <small>{t(colour)}</small>
+      <strong><Rising value={total} on={counting} /></strong>
+    </div>
+  )
 
   return (
-    <div className={reveal ? 'count reveal' : 'count'}>
+    <div className={counting ? 'count reveal' : 'count'}>
+      <div className="totals">
+        {side('Black', black)}
+        {side('White', white)}
+      </div>
+      <div className="share" aria-hidden="true">
+        <i style={{ width: `${(100 * black) / Math.max(1, black + white)}%` }} />
+        <b />
+      </div>
       <table>
-        <thead>
-          <tr><th /><th>{t('Black')}</th><th>{t('White')}</th></tr>
+        <thead className="sr-only">
+          <tr><th>{t('Black')}</th><th /><th>{t('White')}</th></tr>
         </thead>
         <tbody>
-          {rows.map(([label, key], step) => (
-            <tr key={key} style={delay(step)}>
-              <th>{t(label)}</th><td>{detail.black[key]}</td><td>{detail.white[key]}</td>
+          {rows.map(([label, mine, theirs], step) => (
+            <tr key={label} style={delay(step)}>
+              <td>{mine}</td><th>{t(label)}</th><td>{theirs}</td>
             </tr>
           ))}
-          <tr style={delay(2)}>
-            <th>{t('Komi')}</th><td>0</td><td>{komi}</td>
-          </tr>
-          <tr className="total" style={delay(3)}>
-            <th>{t('Total')}</th><td>{black}</td><td>{white}</td>
-          </tr>
         </tbody>
       </table>
-      <div className="share" style={delay(4)} aria-hidden="true">
-        <i style={{ width: `${(100 * black) / (black + white)}%` }} />
-      </div>
-      {reveal && <p className="margin" style={delay(4)}>{t('{colour} wins by {points}', { colour: t(black > white ? 'Black' : 'White'), points: Math.abs(black - white) })}</p>}
+      <p className={reveal ? 'margin winner' : 'margin'} style={delay(4)}>
+        {reveal
+          ? t('{colour} wins by {points}', { colour: t(leader), points: lead })
+          : t('{colour} leads by {points}', { colour: t(leader), points: lead })}
+      </p>
     </div>
   )
 }
