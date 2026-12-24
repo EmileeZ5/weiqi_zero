@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import MiniBoard from './MiniBoard.jsx'
 import { getPuzzleHint, getPuzzles, tryPuzzle } from './api.js'
@@ -46,6 +46,7 @@ export default function Puzzles({ initialId = null }) {
   const [query, setQuery] = useState('')
   const [unsolved, setUnsolved] = useState(false)
   const [page, setPage] = useState(0)
+  const attempt = useRef(0) // goes up when you change puzzle or start over
 
   useEffect(() => {
     getPuzzles().then(setData).catch((e) => setError(e.message))
@@ -56,6 +57,8 @@ export default function Puzzles({ initialId = null }) {
   }
 
   function open(next) {
+    attempt.current += 1
+    setBusy(false)
     setId(next)
     setMoves([])
     setResult(null)
@@ -162,33 +165,37 @@ export default function Puzzles({ initialId = null }) {
     setError(null)
     setHint(null)
     setPlaced({ row, col })
+    const mine = attempt.current
     try {
       const [answer] = await Promise.all([
         tryPuzzle(puzzle.id, line),
         new Promise((done) => setTimeout(done, REPLY_MS)),
       ])
+      if (answer.status === 'solved') recordSolve(puzzle.id)
+      if (mine !== attempt.current) return
       if (answer.status !== 'illegal') setMoves(line)
       setResult(answer.status === 'illegal' ? { ...answer, board } : answer)
-      if (answer.status === 'solved') {
-        setSolved(recordSolve(puzzle.id))
-      }
+      if (answer.status === 'solved') setSolved(solvedIds())
     } catch (e) {
-      setError(e.message)
+      if (mine === attempt.current) setError(e.message)
     } finally {
-      setPlaced(null)
-      setBusy(false)
+      if (mine === attempt.current) {
+        setPlaced(null)
+        setBusy(false)
+      }
     }
   }
 
   async function showHint() {
     setBusy(true)
+    const mine = attempt.current
     try {
       const { point } = await getPuzzleHint(puzzle.id, moves)
-      setHint(point)
+      if (mine === attempt.current) setHint(point)
     } catch (e) {
-      setError(e.message)
+      if (mine === attempt.current) setError(e.message)
     } finally {
-      setBusy(false)
+      if (mine === attempt.current) setBusy(false)
     }
   }
 

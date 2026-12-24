@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import App from './App.jsx'
@@ -504,4 +504,26 @@ test('a guest can open a profile page that invites them to sign up', async () =>
   expect(await screen.findByText('You are playing without an account.')).toBeTruthy()
   await userEvent.click(screen.getByRole('button', { name: 'Create an account' }))
   expect(screen.getByRole('button', { name: 'Register' })).toBeTruthy()
+})
+
+test('an answer that arrives after you left the game does not pull you back into it', async () => {
+  api.createGame.mockResolvedValue(makeGame(9, { mode: 'local', you: 'both', human: 'both' }))
+  let answer
+  api.playMove.mockReturnValue(new Promise((done) => (answer = done)))
+  render(<App />)
+  await startAi()
+  await userEvent.click(await screen.findByLabelText('point 4,4'))
+  await userEvent.click(screen.getByRole('button', { name: 'Leave game' }))
+  await act(async () => answer(makeGame(9, { mode: 'local', you: 'both', human: 'both' })))
+  expect(window.location.search).toBe('')
+  expect(screen.getByRole('button', { name: 'Resume game' })).toBeTruthy()
+})
+
+test('a login the server no longer accepts is forgotten', async () => {
+  setToken('old')
+  api.getMe.mockResolvedValue({ username: 'alice', ratings: {} })
+  render(<App />)
+  expect((await screen.findAllByRole('button', { name: 'View profile' })).length).toBeGreaterThan(0)
+  await act(async () => window.dispatchEvent(new Event('weiqi:signed-out')))
+  expect(screen.queryByRole('button', { name: 'View profile' })).toBeNull()
 })

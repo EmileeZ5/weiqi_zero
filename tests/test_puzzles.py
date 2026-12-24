@@ -3,6 +3,7 @@
 from datetime import date
 
 import pytest
+from fastapi.testclient import TestClient
 
 from weiqi_zero.engine.board import WHITE
 from weiqi_zero.puzzles import CORE, PUZZLES, attempt, correct_moves, daily_puzzle, hint, problem
@@ -11,6 +12,7 @@ IDS = [puzzle.id for puzzle in CORE]
 CAPTURES = [p for p in CORE if p.kind == "capture"]
 # Solving takes a moment each, so test the listed kills and a spread of the library.
 KILLS = [p for p in CORE if p.kind == "kill"] + PUZZLES[len(CORE) :: 25]
+from weiqi_zero.server.app import create_app
 
 
 @pytest.mark.parametrize("puzzle", CORE, ids=IDS)
@@ -75,3 +77,15 @@ def test_the_library_is_large_and_well_formed():
     assert len({p.id for p in PUZZLES}) == len(PUZZLES)
     assert len({p.diagram for p in PUZZLES}) == len(PUZZLES)
     assert all(p.board()[p.target] == WHITE for p in PUZZLES)
+
+
+def test_a_point_off_the_board_is_refused_by_every_puzzle():
+    web = TestClient(create_app())
+    puzzles = web.get("/puzzles").json()["puzzles"]
+    for kind in ("capture", "kill"):
+        puzzle_id = next(p["id"] for p in puzzles if p["kind"] == kind)
+        for point in ([-1, -1], [9, 0], [99, 99]):
+            answer = web.post(f"/puzzles/{puzzle_id}/try", json={"moves": [point]})
+            assert answer.json()["status"] == "illegal", (kind, point)
+            hint = web.post(f"/puzzles/{puzzle_id}/hint", json={"moves": [point]})
+            assert hint.json()["point"] is None

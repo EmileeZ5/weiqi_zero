@@ -324,6 +324,19 @@ def _client(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def _result(record: GameRecord) -> str:
+    """The short form game records use: "W+R" is White by resignation."""
+    if not record.winner:
+        return ""
+    if record.resigned:
+        how = "T" if record.timed_out else "R"
+    else:
+        board = replay(record.size, record.moves)
+        tally = count(board, record.moves, record.scoring, record.komi)
+        how = f"{abs(tally.black.total - tally.white.total - tally.komi):g}"
+    return f"{record.winner[0].upper()}+{how}"
+
+
 def game_view(record: GameRecord, username: str | None) -> Replay:
     """A stored game in the same shape as a game record."""
     colors = [BLACK if i % 2 == 0 else WHITE for i in range(len(record.moves))]
@@ -342,7 +355,7 @@ def game_view(record: GameRecord, username: str | None) -> Replay:
         black=("Black" if username is None else username if mine else "weiqi_zero AI"),
         white=("White" if username is None else "weiqi_zero AI" if mine else username),
         # The short form game records use: "W+R" is White by resignation.
-        result="" if not record.winner else record.winner[0].upper() + ("+T" if record.timed_out else "+R" if record.resigned else "+"),
+        result=_result(record),
         date=record.created_at.date().isoformat(),
         event="",
         black_setup=[],

@@ -46,3 +46,11 @@ def test_a_replay_keeps_the_counting_rule_the_game_was_played_with():
     for _ in range(2):
         web.post(f"/games/{game['id']}/move", json={"is_pass": True})
     assert web.get(f"/games/{game['id']}/replay").json()["rules"] == "japanese"
+
+
+def test_a_replay_says_how_many_points_the_game_was_won_by():
+    web = client()
+    game = web.post("/games", json={"size": 9, "mode": "local"}).json()
+    for move in ({"row": 4, "col": 4}, {"row": 2, "col": 2}, {"is_pass": True}, {"is_pass": True}):
+        web.post(f"/games/{game['id']}/move", json=move)
+    assert web.get(f"/games/{game['id']}/replay").json()["result"] == "W+7.5"

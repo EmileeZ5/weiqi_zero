@@ -1,5 +1,5 @@
 // Talks to the FastAPI server in weiqi_zero/server/app.py.
-import { getToken } from './session.js'
+import { getToken, setToken } from './session.js'
 import { t } from './i18n.js'
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
@@ -24,6 +24,11 @@ async function request(path, options = {}, seatToken = null) {
       else if (Array.isArray(body.detail)) detail = body.detail.map((d) => d.msg).join('; ')
     } catch {
       // keep the status text
+    }
+    // A login that has run out would otherwise fail every request until a reload.
+    if (response.status === 401 && detail === 'invalid or expired token') {
+      setToken(null)
+      window.dispatchEvent(new Event('weiqi:signed-out'))
     }
     const error = new Error(t(detail))
     error.status = response.status

@@ -10,7 +10,11 @@ const read = (key, fallback) => {
   }
 }
 
-const today = () => Math.floor(Date.now() / 86_400_000)
+// The number of the day where you are, so a streak turns over at your midnight.
+const today = () => {
+  const now = new Date()
+  return Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000)
+}
 
 export const solvedIds = () => read(SOLVED, [])
 

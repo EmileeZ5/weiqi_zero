@@ -141,6 +141,8 @@ def _kill_attempt(puzzle: Puzzle, moves: list[Point]) -> Attempt:
     black, white = solver.black, solver.white
     reply, depth = None, DEPTH
     for move in moves:
+        if not all(0 <= n < 9 for n in move):  # off the board: there is no bit for it
+            return Attempt("illegal", _to_board(black, white), reply)
         stone = bit(move)
         after = solver.play(black, white, stone, True) if stone & solver.region else None
         if after is None:

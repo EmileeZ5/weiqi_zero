@@ -65,6 +65,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
   const [error, setError] = useState(null)
   const [pending, setPending] = useState(null)
   const busyRef = useRef(false)
+  const table = useRef(0) // goes up when a game is left, so late answers are dropped
 
   // The unfinished game this browser can go back to.
   useEffect(() => {
@@ -95,6 +96,13 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
         // Only forget the login if the server says it is invalid, not if it is down.
         if (e.status === 401) setToken(null)
       })
+  }, [])
+
+  // The server turned the saved login down (expired, or signed out elsewhere).
+  useEffect(() => {
+    const forget = () => setUser(null)
+    window.addEventListener('weiqi:signed-out', forget)
+    return () => window.removeEventListener('weiqi:signed-out', forget)
   }, [])
 
   // Opened with ?game=ID (an invite link, or a refresh): load that game.
@@ -141,7 +149,9 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
     if (!gameId) return
     api
       .getGame(gameId, getSeat(gameId))
-      .then((latest) => setGame(withoutToken(latest)))
+      .then((latest) =>
+        setGame((current) => (current?.id === latest.id ? withoutToken(latest) : current)),
+      )
       .catch((e) => setError(e.message))
   }, [gameId])
 
@@ -158,10 +168,19 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
     setView('profile')
   }
 
-  function leave() {
+  // Put the game away. Anything still on its way from the server is out of date.
+  const closeGame = () => {
+    table.current += 1
+    busyRef.current = false
+    setBusy(false)
+    setPending(null)
     setGame(null)
-    setError(null)
     showGameInUrl(null)
+  }
+
+  function leave() {
+    closeGame()
+    setError(null)
     setView('home')
   }
 
@@ -182,18 +201,22 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
     busyRef.current = true
     setBusy(true)
     setError(null)
+    const mine = table.current
     try {
       const [state] = await Promise.all([request(), new Promise((done) => setTimeout(done, pause))])
       if (state.seat_token) setSeat(state.id, state.seat_token)
+      if (mine !== table.current) return
       setGame(withoutToken(state))
       showGameInUrl(state.id)
       if (state.over && state.rated) refreshUser()
     } catch (e) {
-      setError(e.message)
+      if (mine === table.current) setError(e.message)
     } finally {
-      busyRef.current = false
-      setBusy(false)
-      setPending(null)
+      if (mine === table.current) {
+        busyRef.current = false
+        setBusy(false)
+        setPending(null)
+      }
     }
   }, [])
 
@@ -254,8 +277,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             onDeleted={() => {
               setToken(null)
               setUser(null)
-              setGame(null)
-              showGameInUrl(null)
+              closeGame()
               setView('home')
             }}
           />
@@ -294,8 +316,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
           <Home
             onPlay={(mode) => {
               setStartMode(mode)
-              setGame(null)
-              showGameInUrl(null)
+              closeGame()
               setView('play')
             }}
             onRecord={(id) => {
