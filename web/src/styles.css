@@ -1077,7 +1077,7 @@ button.destructive { background: var(--error); color: var(--bg); }
 
 /* The board is as big as the window allows, with a strip for each player. */
 .game-layout.playing { justify-content: center; grid-template-columns: minmax(0, calc(100vh - 205px)) minmax(300px, 360px); gap: 24px; align-items: start; }
-.game-layout.playing > .board-wrap { display: grid; gap: 8px; max-width: none; position: static; }
+.game-layout.playing > .board-wrap { display: grid; gap: 8px; max-width: none; position: relative; }
 .playing .player { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; }
 .playing .player .clock { margin-left: auto; }
 .captured { color: var(--muted); font-size: 0.82rem; }
@@ -1435,11 +1435,10 @@ button.strip-who:hover { background: var(--hairline); }
 .search-card .recent { display: grid; gap: 8px; }
 
 /* ------------------------------------------------------------ the ending */
-/* Laid over the lower half of the board, so the points stay in view above it. */
-.board-wrap { position: relative; }
+/* In the middle of the board, once the points have lit up. */
 .finale {
-  position: absolute; left: 50%; bottom: 0; translate: -50% 0; z-index: 3;
-  width: min(340px, 92%); display: grid; gap: 6px; justify-items: center; padding: 12px 14px;
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 3;
+  width: min(340px, 92%); display: grid; gap: 10px; justify-items: center; padding: 18px;
   border-radius: 20px; border: 1px solid var(--rim-bright);
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);

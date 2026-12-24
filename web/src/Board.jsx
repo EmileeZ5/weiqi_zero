@@ -64,10 +64,8 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
 
       {indices.map((i) => (
         <g key={`label-${i}`} className="coord" aria-hidden="true">
-          <text x={pos(i)} y={CELL * 0.42} textAnchor="middle">{columnLabel(i)}</text>
           <text x={pos(i)} y={span - CELL * 0.42 + 4} textAnchor="middle">{columnLabel(i)}</text>
           <text x={CELL * 0.42} y={pos(i) + 4} textAnchor="middle">{size - i}</text>
-          <text x={span - CELL * 0.42} y={pos(i) + 4} textAnchor="middle">{size - i}</text>
         </g>
       ))}
 

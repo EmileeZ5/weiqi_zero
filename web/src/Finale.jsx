@@ -3,9 +3,10 @@ import { capitalise, statusText } from './board.js'
 import { useSettings } from './settings.js'
 import { t } from './i18n.js'
 
-// When each step of the count begins, in milliseconds. The board lights up
-// Black's points first and White's second, in time with these (see Board.jsx).
-const STEPS = [200, 1800, 3400, 4400]
+// When each step begins, in milliseconds. The board lights up first (Black's
+// points, then White's: see Board.jsx) with nothing in the way; only then does
+// the card appear: Black's total, White's, the komi and the winner.
+const STEPS = [2900, 3100, 3700, 4600, 5300]
 
 // A number that climbs from nothing to its total once `on`.
 function Climbing({ value, on, still }) {
@@ -14,7 +15,7 @@ function Climbing({ value, on, still }) {
     if (!on || still) return undefined
     const start = Date.now()
     const timer = setInterval(() => {
-      const share = Math.min(1, (Date.now() - start) / 1400)
+      const share = Math.min(1, (Date.now() - start) / 700)
       setShown(share === 1 ? value : Math.floor(value * share))
       if (share === 1) clearInterval(timer)
     }, 50)
@@ -54,18 +55,20 @@ export default function Finale({ game, onClose }) {
     </div>
   )
 
+  if (step === 0) return null // the board is still being counted
+
   return (
     <div className={done ? 'finale done' : 'finale'} role="dialog" aria-label={t('Final score')}>
       {counted && (
         <div className="finale-totals">
-          {side('black', black, step >= 1)}
-          {step >= 3 ? side('white', white + game.komi, true, `${t('Komi')} +${game.komi}`) : side('white', white, step >= 2)}
+          {side('black', black, step >= 2)}
+          {step >= 4 ? side('white', white + game.komi, true, `${t('Komi')} +${game.komi}`) : side('white', white, step >= 3)}
         </div>
       )}
       <p className="finale-winner" aria-live="polite">
         {!done ? t('Counting…') : counted ? t('{colour} wins by {points}', { colour: winner, points: lead }) : statusText(game)}
       </p>
-      <button className="secondary" onClick={onClose}>{t(done ? 'See the board' : 'Skip')}</button>
+      <button className="secondary" onClick={onClose}>{t('See the board')}</button>
     </div>
   )
 }
