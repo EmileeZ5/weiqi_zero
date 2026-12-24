@@ -908,9 +908,6 @@ button.destructive { background: var(--error); color: var(--bg); }
 /* ------------------------------------------------- counting and resume */
 
 .resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; margin: 0 auto 16px; }
-/* Whole cells, so neighbouring points join into one shaded area. */
-.area-black { fill: rgba(12, 12, 22, 0.42); }
-.area-white { fill: rgba(255, 255, 250, 0.62); }
 .area-black, .area-white { transform-box: fill-box; transform-origin: center; animation: area-in 0.35s ease-out both; }
 @keyframes area-in { from { opacity: 0; } }
 :root[data-animations='off'] .area-black, :root[data-animations='off'] .area-white,
@@ -1174,25 +1171,34 @@ button.strip-who:hover { background: var(--hairline); }
 .count > * { margin: 0; }
 .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .side-total { display: grid; justify-items: center; gap: 4px; padding: 14px 8px 10px; border-radius: 12px; border: 2px solid transparent; }
-.side-total.black { background: linear-gradient(160deg, #2b2d36, #101116); color: #fff; }
-.side-total.white { background: linear-gradient(160deg, #fffdf6, #ddd9cb); color: #15161b; }
-.side-total.ahead { border-color: var(--accent); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25); }
 .side-total small { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.65; }
 .side-total strong { font-family: var(--serif); font-size: 2.5rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 /* A tug of war, with a mark at the halfway line. */
-.share { position: relative; height: 12px; border-radius: 999px; overflow: hidden; background: #efece0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); }
-.share i { display: block; height: 100%; background: #15161a; transition: width 0.6s ease; }
-.share b { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: var(--accent); }
 .count table { width: 100%; border-collapse: collapse; }
 .count td, .count tbody th { padding: 8px 4px; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; }
 .count tbody tr:last-child > * { border-bottom: 0; }
 .count td { width: 28%; text-align: center; font-weight: 700; }
 .count tbody th { text-align: center; font-weight: 500; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
 .count .margin { text-align: center; font-weight: 600; font-size: 0.92rem; }
-.count .margin.winner { padding: 10px; border-radius: 10px; background: var(--accent); color: var(--bg); font-weight: 700; font-size: 1.05rem; }
 .count.reveal tbody tr, .count.reveal .margin { animation: count-in 0.45s ease-out both; }
 .count.reveal .share i { animation: share-grow 2.2s ease-out both; }
 @keyframes count-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes share-grow { from { width: 0; } }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Blurred as one shape per side, so the circles melt together without stacking. */
+.wash { filter: blur(7px); }
+.wash-black { fill: #2a2350; opacity: 0.34; }
+.wash-white { fill: #fff6e2; opacity: 0.5; }
+.area-black { fill: rgba(30, 24, 52, 0.55); }
+.area-white { fill: rgba(255, 252, 242, 0.95); stroke: rgba(90, 60, 30, 0.3); stroke-width: 1; }
+
+/* Quieter totals: the stone says which side it is, not a block of colour. */
+.side-total.black { background: rgba(0, 0, 0, 0.18); }
+.side-total.white { background: rgba(255, 255, 255, 0.09); }
+.side-total.ahead { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.share { position: relative; height: 6px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.55); }
+.share i { display: block; height: 100%; background: rgba(8, 8, 18, 0.75); transition: width 0.6s ease; }
+.share b { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: var(--accent); }
+.count .margin.winner { padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); font-weight: 700; font-size: 1.02rem; }

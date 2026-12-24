@@ -105,19 +105,31 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
         />
       ))}
 
-      {/* Who surrounds each empty point, sweeping across the board. */}
+      {/* Who holds each empty point: a soft wash for each side, with a small
+          mark on every point so the edge of an area is still exact. */}
+      {territory?.length > 0 &&
+        [1, -1].map((colour) => (
+          <g key={colour} className={colour === 1 ? 'wash wash-black' : 'wash wash-white'} pointerEvents="none">
+            {territory.flatMap((row, r) =>
+              row.map((owner, c) =>
+                owner === colour ? (
+                  <circle key={`wash-${r}-${c}`} cx={pos(c)} cy={pos(r)} r={CELL * 0.64} />
+                ) : null,
+              ),
+            )}
+          </g>
+        ))}
       {territory?.flatMap((row, r) =>
         row.map((owner, c) =>
           owner === 0 ? null : (
-            <rect
+            <circle
               key={`area-${r}-${c}`}
               data-testid="territory"
               className={owner === 1 ? 'area-black' : 'area-white'}
               style={{ animationDelay: `${(r + c) * 0.03}s` }}
-              x={pos(c) - CELL / 2}
-              y={pos(r) - CELL / 2}
-              width={CELL}
-              height={CELL}
+              cx={pos(c)}
+              cy={pos(r)}
+              r={CELL * 0.11}
               pointerEvents="none"
             />
           ),
