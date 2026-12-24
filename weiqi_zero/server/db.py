@@ -87,6 +87,11 @@ class GameRecord(Base):
     resigned: Mapped[str | None] = mapped_column(String(5))  # who gave up, if anyone
     komi: Mapped[float | None]  # None: the usual komi for the counting rules
     score_check: Mapped[bool] = mapped_column(default=True)  # may the score be seen mid-game?
+    increment: Mapped[int] = mapped_column(default=0)  # seconds given back per move
+    black_left: Mapped[float | None]  # seconds left; None: a game without a clock
+    white_left: Mapped[float | None]
+    turn_since: Mapped[float | None]  # epoch seconds when the running clock started
+    timed_out: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     finished_at: Mapped[datetime | None]
 
@@ -103,6 +108,11 @@ _NEW_COLUMNS = {
         "resigned": "VARCHAR(5)",
         "komi": "FLOAT",
         "score_check": "BOOLEAN NOT NULL DEFAULT 1",
+        "increment": "INTEGER NOT NULL DEFAULT 0",
+        "black_left": "FLOAT",
+        "white_left": "FLOAT",
+        "turn_since": "FLOAT",
+        "timed_out": "BOOLEAN NOT NULL DEFAULT 0",
     }
 }
 

@@ -20,7 +20,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from weiqi_zero.engine.board import BLACK, Point
+from weiqi_zero.engine.board import BLACK, Board, Point
+from weiqi_zero.server.coach import Note, explain
 from weiqi_zero.sgf import Move
 
 COLUMNS = "ABCDEFGHJKLMNOPQRST"  # Go boards skip the letter I
@@ -49,6 +50,8 @@ class Position(BaseModel):
 class Verdict(BaseModel):
     label: str  # best, good, inaccuracy, mistake or blunder
     loss: float  # points given away by the move
+    notes: list[Note] = []  # what the move does
+    better: list[Note] = []  # what the engine's choice would have done
 
 
 class Summary(BaseModel):
@@ -84,6 +87,20 @@ def from_gtp(text: str, size: int) -> tuple[int, int] | None:
     if text.lower() == "pass":
         return None
     return size - int(text[1:]), COLUMNS.index(text[0].upper())
+
+
+def add_notes(analysis: Analysis, start: Board, moves: list[Move]) -> None:
+    """Fill in what each move did, and what the better one would have done."""
+    board = start.copy()
+    for number, ((color, point), verdict) in enumerate(
+        zip(moves, analysis.verdicts, strict=True), start=1
+    ):
+        verdict.notes = explain(board, color, point, number)
+        best = analysis.positions[number - 1].best
+        if verdict.label != "best" and best is not None:
+            verdict.better = explain(board, color, best, number)
+        board.passes = 0  # some records keep playing after two passes
+        board.play(point, color)
 
 
 def judge(moves: list[Move], positions: list[Position]) -> Analysis:

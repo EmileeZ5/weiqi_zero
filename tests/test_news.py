@@ -51,3 +51,18 @@ def test_fetches_once_an_hour_and_keeps_old_news_if_sites_are_down():
 
 def test_the_route_is_empty_unless_a_fetcher_is_given():
     assert TestClient(create_app()).get("/news").json() == []
+
+
+def test_a_story_picture_is_kept_only_from_the_news_site_itself():
+    def feed(src):
+        return (
+            "<rss><channel><item><title>T</title><link>https://www.eurogofed.org/a</link>"
+            "<pubDate>Mon, 14 Dec 2026 10:00:00 +0000</pubDate>"
+            f"<description><![CDATA[<img alt='' src='{src}'>]]></description>"
+            "</item></channel></rss>"
+        ).encode()
+
+    own = "https://www.eurogofed.org/p.jpg"
+    assert parse_feed(feed(own), "European Go Federation")[0].image == own
+    for bad in ("https://tracker.example/p.jpg", "http://www.eurogofed.org/p.jpg", "javascript:x"):
+        assert parse_feed(feed(bad), "European Go Federation")[0].image == ""

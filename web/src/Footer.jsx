@@ -1,4 +1,6 @@
-import { t } from './i18n.js'
+import Logo from './Logo.jsx'
+import { LANGUAGES, t } from './i18n.js'
+import { saveSetting, useSettings } from './settings.js'
 const REPO = 'https://github.com/EmileeZ5/weiqi_zero'
 
 function Out({ href, children }) {
@@ -20,6 +22,7 @@ function Column({ title, children }) {
 
 // The bottom of every page. `onNavigate(view)` switches page without reloading.
 export default function Footer({ onNavigate }) {
+  const { language } = useSettings()
   const page = (view, label) => (
     <a
       href={`#${view}`}
@@ -33,10 +36,20 @@ export default function Footer({ onNavigate }) {
   )
 
   return (
-    <footer className="card site-footer">
+    <footer className="site-footer">
+      <div className="footer-cta">
+        <div>
+          <p className="footer-title">{t('Your move.')}</p>
+          <p>{t('Start a game in seconds. No account needed.')}</p>
+        </div>
+        <button onClick={() => onNavigate?.('play')}>{t('Play now')}</button>
+      </div>
       <div className="footer-inner">
         <div className="footer-about">
-          <p className="footer-name">weiqi_zero</p>
+          <p className="footer-name">
+            <Logo />
+            weiqi_zero
+          </p>
           <p>{t('The ancient game of Go, with friends near or far.')}</p>
         </div>
         <Column title="Play">
@@ -54,7 +67,17 @@ export default function Footer({ onNavigate }) {
           <Out href={REPO}>GitHub</Out>
           <Out href={`${REPO}/issues`}>{t('Report a problem')}</Out>
         </Column>
-        <p className="footer-legal">© 2026 Emilee Zhang</p>
+      </div>
+      <div className="footer-bar">
+        <p>© 2026 Emilee Zhang</p>
+        <p>React · FastAPI · three.js · KataGo</p>
+        <div className="footer-languages" role="group" aria-label={t('Language')}>
+          {LANGUAGES.map(([code, name]) => (
+            <button key={code} lang={code} aria-pressed={language === code} onClick={() => saveSetting('language', code)}>
+              {name}
+            </button>
+          ))}
+        </div>
       </div>
     </footer>
   )

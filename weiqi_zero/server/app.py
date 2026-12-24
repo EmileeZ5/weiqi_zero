@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, field
@@ -35,6 +36,7 @@ from weiqi_zero.server.analysis import (
     Analysis,
     AnalysisRequest,
     KataGo,
+    add_notes,
     judge,
 )
 from weiqi_zero.server.db import (
@@ -107,6 +109,8 @@ class NewGame(BaseModel):
     # Only half points, so that a game cannot be tied.
     komi: Literal[0.5, 5.5, 6.5, 7.5] | None = None
     score_check: bool = True  # may players look at the score before the game ends?
+    minutes: Literal[1, 3, 5, 10, 20, 30] | None = None  # thinking time each; None: no clock
+    increment: Literal[0, 2, 5, 10] = 0  # seconds handed back after every move
 
 
 class MoveRequest(BaseModel):
@@ -144,6 +148,13 @@ class CountDetail(BaseModel):
     white: SideCount
 
 
+class ClockState(BaseModel):
+    black: float  # seconds left
+    white: float
+    running: str | None  # whose time is going down now
+    increment: int
+
+
 class GameState(BaseModel):
     id: str
     size: int
@@ -166,6 +177,8 @@ class GameState(BaseModel):
     detail: CountDetail | None
     territory: list[list[int]]  # empty points: estimated during play, exact at the end
     score_check: bool
+    clock: ClockState | None
+    timed_out: bool  # the game was lost on time
     resigned: str | None
 
 
@@ -258,8 +271,31 @@ class Game:
     scoring: str = "chinese"
     komi: float | None = None
     score_check: bool = True
+    increment: int = 0
+    left: dict[int, float] | None = None  # seconds left by colour; None: no clock
+    turn_since: float | None = None  # when the running clock started; clocks wait for move one
+    timed_out: bool = False
+    timer: Callable[[], float] = time.time
     resigned: str | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
+
+
+def time_left(game: Game, color: int) -> float:
+    spent = 0.0
+    if game.turn_since is not None and color == game.board.to_play:
+        spent = game.timer() - game.turn_since
+    return max(0.0, game.left[color] - spent)
+
+
+def _clock(game: Game) -> ClockState | None:
+    if game.left is None:
+        return None
+    return ClockState(
+        black=round(time_left(game, BLACK), 1),
+        white=round(time_left(game, WHITE), 1),
+        running=None if game.turn_since is None else _NAMES[game.board.to_play],
+        increment=game.increment,
+    )
 
 
 def replay(size: int, moves: list) -> Board:
@@ -299,7 +335,7 @@ def game_view(record: GameRecord, username: str | None) -> Replay:
         black=("Black" if username is None else username if mine else "weiqi_zero AI"),
         white=("White" if username is None else "weiqi_zero AI" if mine else username),
         # The short form game records use: "W+R" is White by resignation.
-        result="" if not record.winner else record.winner[0].upper() + ("+R" if record.resigned else "+"),
+        result="" if not record.winner else record.winner[0].upper() + ("+T" if record.timed_out else "+R" if record.resigned else "+"),
         date=record.created_at.date().isoformat(),
         event="",
         black_setup=[],
@@ -375,6 +411,8 @@ def _state(
         else CountDetail(black=asdict(tally.black), white=asdict(tally.white)),
         territory=[] if hidden else tally.territory,
         score_check=game.score_check,
+        clock=_clock(game),
+        timed_out=game.timed_out,
         resigned=game.resigned,
     )
 
@@ -434,6 +472,7 @@ def create_app(
     limits: Limits | None = None,
     docs: bool = False,
     analyser: Analyser | None = None,
+    timer: Callable[[], float] = time.time,
 ) -> FastAPI:
     """Build the app.
 
@@ -569,6 +608,13 @@ def create_app(
                 scoring=record.scoring,
                 komi=record.komi,
                 score_check=record.score_check,
+                increment=record.increment,
+                left=None
+                if record.black_left is None
+                else {BLACK: record.black_left, WHITE: record.white_left},
+                turn_since=record.turn_since,
+                timed_out=record.timed_out,
+                timer=timer,
                 resigned=record.resigned,
                 black_seat=record.black_seat,
                 white_seat=record.white_seat,
@@ -592,6 +638,28 @@ def create_app(
         if user.id != game.user_id:
             raise HTTPException(status_code=403, detail="this is not your game")
 
+    def tick(db: Session, game_id: str, game: Game) -> None:
+        """End the game if the player to move has run out of time. Holds the lock."""
+        if game.turn_since is None or game.resigned or game.board.is_over():
+            return
+        color = game.board.to_play
+        if time_left(game, color) > 0:
+            return
+        game.left[color] = 0.0
+        game.turn_since = None
+        game.resigned = _NAMES[color]
+        game.timed_out = True
+        save(db, game_id, game)
+        db.commit()
+
+    def press_clock(game: Game, mover: int) -> None:
+        """Charge the player who just moved, then start the other clock."""
+        if game.left is None:
+            return
+        if game.turn_since is not None:
+            spent = game.timer() - game.turn_since
+            game.left[mover] = max(0.0, game.left[mover] - spent) + game.increment
+
     def apply_ai_turn(game: Game) -> Move | str:
         """Let the AI move if the game is running and it is its turn."""
         board = game.board
@@ -606,6 +674,10 @@ def create_app(
         """Write the moves to the database, and rate the game when it ends."""
         record = db.get(GameRecord, game_id)
         record.moves = list(game.moves)
+        if game.left is not None:
+            record.black_left, record.white_left = game.left[BLACK], game.left[WHITE]
+            record.turn_since = game.turn_since
+            record.timed_out = game.timed_out
         if (game.board.is_over() or game.resigned) and not record.over:
             record.over = True
             record.resigned = game.resigned
@@ -680,7 +752,13 @@ def create_app(
             )
         except RuntimeError:
             raise HTTPException(status_code=503, detail="analysis is not available") from None
-        reviews[key] = result = judge(moves, positions)
+        result = judge(moves, positions)
+        start = Board(body.size)
+        for points, color in ((body.black_setup, BLACK), (body.white_setup, WHITE)):
+            for point in points:
+                start.grid[point] = color
+        add_notes(result, start, moves)
+        reviews[key] = result
         while len(reviews) > 50:
             del reviews[next(iter(reviews))]
         return result
@@ -1024,6 +1102,11 @@ def create_app(
             scoring=request.scoring,
             komi=request.komi,
             score_check=request.score_check,
+            increment=request.increment if request.minutes else 0,
+            left={BLACK: request.minutes * 60.0, WHITE: request.minutes * 60.0}
+            if request.minutes
+            else None,
+            timer=timer,
         )
         seat_token = None
         if request.mode == "online":
@@ -1046,6 +1129,9 @@ def create_app(
                 scoring=game.scoring,
                 komi=game.komi,
                 score_check=game.score_check,
+                increment=game.increment,
+                black_left=game.left and game.left[BLACK],
+                white_left=game.left and game.left[WHITE],
             )
         )
         db.commit()
@@ -1053,6 +1139,8 @@ def create_app(
             remember(game_id, game)
         with game.lock:
             ai_move = apply_ai_turn(game)  # the AI opens when the human is white
+            if game.left is not None and game.moves:
+                game.turn_since = game.timer()
             save(db, game_id, game)
             viewer = game.human if request.mode == "online" else None
             return _state(game_id, game, ai_move, viewer=viewer, seat_token=seat_token)
@@ -1086,6 +1174,7 @@ def create_app(
         game = load_game(db, game_id)
         authorize(game, user)
         with game.lock:
+            tick(db, game_id, game)
             return _state(game_id, game, viewer=_seat_color(game, x_seat_token))
 
     @app.post("/games/{game_id}/move", response_model=GameState)
@@ -1103,6 +1192,9 @@ def create_app(
             viewer = _seat_color(game, x_seat_token)
             if game.mode == "online" and viewer is None:
                 raise HTTPException(status_code=403, detail="you are not a player in this game")
+            tick(db, game_id, game)
+            if game.timed_out:
+                return _state(game_id, game, viewer=viewer)  # the move came too late
             if board.is_over() or game.resigned:
                 raise HTTPException(status_code=409, detail="the game is over")
             if _waiting(game):
@@ -1119,7 +1211,11 @@ def create_app(
             except ValueError as error:
                 raise HTTPException(status_code=400, detail=str(error)) from error
             game.moves.append(None if request.is_pass else [request.row, request.col])
+            press_clock(game, color)
             ai_move = apply_ai_turn(game)
+            if game.left is not None:
+                # The computer's thinking costs nobody time.
+                game.turn_since = None if board.is_over() else game.timer()
             save(db, game_id, game)
             return _state(game_id, game, ai_move, viewer=viewer)
 
@@ -1145,7 +1241,10 @@ def create_app(
                 loser = game.board.to_play
             else:
                 loser = viewer if game.mode == "online" else game.human
-            game.resigned = _NAMES[loser]
+            tick(db, game_id, game)
+            if not game.timed_out:
+                game.resigned = _NAMES[loser]
+                game.turn_since = None
             save(db, game_id, game)
             return _state(game_id, game, viewer=viewer)
 

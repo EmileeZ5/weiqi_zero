@@ -593,32 +593,38 @@ section.card > h2 { margin-top: 0; }
 /* Space above the footer, so the landscape has room to be seen. */
 main { min-height: 72vh; }
 
-/* A pane of the same glass as the rest, as wide as the page. */
+/* A solid base that runs edge to edge, so the page ends instead of floating. */
 .site-footer {
-  width: min(1120px, 100% - 40px);
-  margin: 0 auto 20px;
-  font-size: 0.86rem;
-}
-.footer-inner {
-  display: grid;
-  grid-template-columns: 2fr repeat(3, 1fr);
-  gap: 32px;
-  padding: 12px 10px 0;
-}
-.site-footer p { margin: 0; color: var(--muted); }
-.footer-about { display: grid; gap: 8px; align-content: start; max-width: 260px; }
-.site-footer .footer-name { color: var(--text); font-weight: 600; font-size: 1rem; }
-.site-footer nav { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 10px; }
-.site-footer h2 { margin: 0 0 2px; font-size: 0.86rem; font-weight: 600; }
-.site-footer a { color: var(--muted); text-decoration: none; transition: color 0.2s; }
-.site-footer a:hover { color: var(--text); }
-.site-footer .footer-legal {
-  grid-column: 1 / -1;
-  margin-top: 8px;
-  padding-top: 20px;
+  position: relative; margin-top: 56px; padding: 0 20px 24px; font-size: 0.88rem;
+  background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax);
   border-top: 1px solid var(--hairline);
-  font-size: 0.76rem;
 }
+.site-footer > * { max-width: 1080px; margin-left: auto; margin-right: auto; }
+.site-footer p { margin: 0; color: var(--muted); }
+.footer-cta {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 44px 0; border-bottom: 1px solid var(--hairline);
+}
+.site-footer .footer-title { color: var(--text); font-family: var(--serif); font-size: 2.1rem; line-height: 1.15; }
+.footer-cta button { padding: 13px 30px; }
+.footer-inner { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 32px; padding: 40px 0; }
+.footer-about { display: grid; gap: 12px; align-content: start; max-width: 260px; }
+.site-footer .footer-name { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 1.05rem; }
+.footer-name .logo { width: 34px; height: 34px; }
+.site-footer nav { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
+.site-footer h2 { margin: 0 0 4px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text); }
+.site-footer a { color: var(--muted); text-decoration: none; transition: color 0.2s; }
+.site-footer a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.footer-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: 20px; border-top: 1px solid var(--hairline); font-size: 0.78rem;
+}
+.footer-languages { display: flex; gap: 2px; }
+.footer-languages button {
+  background: none; border: 0; box-shadow: none; padding: 6px 10px; border-radius: 8px;
+  color: var(--muted); font-size: 0.78rem; font-weight: 500;
+}
+.footer-languages button[aria-pressed='true'] { background: var(--hairline); color: var(--text); }
 @media (max-width: 640px) {
   .footer-inner { grid-template-columns: repeat(3, 1fr); gap: 28px 16px; }
   .footer-about { grid-column: 1 / -1; }
@@ -994,9 +1000,7 @@ button.destructive { background: var(--error); color: var(--bg); }
   display: grid; gap: 12px; padding: 14px; border-radius: 22px; cursor: pointer; width: 100%;
   background: var(--glass, var(--hairline)); border: 1px solid var(--hairline); color: var(--text);
   backdrop-filter: blur(18px); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
-  transform: perspective(1400px) rotateY(-7deg) rotateX(3deg); transition: transform 0.5s ease;
 }
-.live:hover { transform: none; }
 .live svg { width: 100%; aspect-ratio: 1; border-radius: 12px; background: linear-gradient(135deg, var(--wood-light), var(--wood-dark)); }
 .live path { stroke: var(--line); stroke-width: 0.045; fill: none; }
 .live .star { fill: var(--line); }
@@ -1018,7 +1022,7 @@ button.destructive { background: var(--error); color: var(--bg); }
   .app[data-view='home'] .hero.split { grid-template-columns: minmax(0, 1fr); gap: 28px; text-align: center; }
   .hero.split .pitch > p { margin-left: auto; }
   .hero.split .starts { justify-content: center; }
-  .live { max-width: 440px; margin: 0 auto; transform: none; }
+  .live { max-width: 440px; margin: 0 auto; }
 }
 
 /* ---------------------------------------------------- game rules */
@@ -1026,3 +1030,67 @@ button.destructive { background: var(--error); color: var(--bg); }
 .rules summary { cursor: pointer; color: var(--muted); font-size: 0.92rem; }
 .rules[open] { display: grid; gap: 10px; }
 .rules-line { margin: 0; color: var(--muted); font-size: 0.82rem; }
+
+.coach { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--hairline); }
+.coach > * { margin: 0; }
+.coach small { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
+.coach .instead { padding-top: 6px; border-top: 1px solid var(--hairline); color: var(--muted); }
+.coach button { justify-self: start; padding: 6px 12px; font-size: 0.85rem; }
+
+.clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.15rem; padding: 2px 10px; border-radius: 8px; background: var(--hairline); }
+.player.active .clock { background: var(--accent); color: var(--bg); }
+.clock.low { background: #c8433a !important; color: #fff !important; animation: clock-low 1s steps(2) infinite; }
+@keyframes clock-low { 50% { opacity: 0.65; } }
+:root[data-animations='off'] .clock.low { animation: none; }
+
+/* --------------------------------------------- home: everything leans */
+
+.home .tilt {
+  position: relative;
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.18s ease-out, box-shadow 0.3s ease;
+}
+.home .tilt:hover { box-shadow: 0 26px 50px rgba(0, 0, 0, 0.32); }
+/* A patch of light that follows the mouse. */
+.home .tilt::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.2), transparent 55%);
+  transition: opacity 0.3s ease;
+}
+.home .tilt:hover::after { opacity: 1; }
+/* Big panels lean less, or the far edge swings too much. */
+.home .tilt.gentle, .home .live.tilt { transform: perspective(2200px) rotateX(calc(var(--rx, 0deg) * 0.5)) rotateY(calc(var(--ry, 0deg) * 0.5)); }
+.home .news.card { padding: 20px 24px 8px; }
+/* At rest they drift very slightly, each in its own time. */
+.home .starts button, .home .today-pair .card, .home .live { animation: drift 7s ease-in-out infinite; }
+.home .starts button:nth-child(2), .home .today-pair .card:nth-child(2) { animation-delay: -2.3s; }
+.home .starts button:nth-child(3), .home .live { animation-delay: -4.6s; }
+@keyframes drift { 50% { translate: 0 -5px; } }
+:root[data-animations='off'] .home .tilt { transform: none; animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .home .tilt { transform: none !important; animation: none !important; transition: none; } }
+
+/* --------------------------------------------- home: picture and news */
+
+.news-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; align-items: stretch; }
+.news-row.alone { grid-template-columns: minmax(0, 420px); justify-content: center; }
+.news-row > .news { margin: 0; }
+.home figure.art { margin: 0; border-radius: 22px; min-height: 460px; border: 1px solid var(--hairline); overflow: hidden; }
+.key-art { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+.key-art { object-fit: cover; }
+.key-art .mist { animation: mist 18s ease-in-out infinite alternate; }
+.key-art .mist.slow { animation-duration: 27s; animation-direction: alternate-reverse; }
+.key-art .pine { animation: sway 9s ease-in-out infinite; transform-origin: 0 36px; }
+@keyframes mist { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
+@keyframes sway { 50% { transform: rotate(1.6deg); } }
+:root[data-animations='off'] .key-art * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .key-art * { animation: none !important; } }
+@media (max-width: 900px) { .news-row, .news-row.alone { grid-template-columns: minmax(0, 1fr); } }
+
+/* The review panel is long: keep the board in view beside it. */
+@media (min-width: 901px) { .game-layout > .board-wrap { position: sticky; top: 16px; align-self: start; } }
+
+.home .art.photo { position: relative; display: block; margin: 0; border-radius: 22px; overflow: hidden; min-height: 420px; border: 1px solid var(--hairline); color: #fff; text-decoration: none; }
+.art.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.6s ease; }
+.art.photo:hover img { scale: 1.05; }
+.art.photo span { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 4px; padding: 60px 20px 18px; background: linear-gradient(transparent, rgba(5, 8, 20, 0.88)); }
+.art.photo small { color: rgba(255, 255, 255, 0.75); }

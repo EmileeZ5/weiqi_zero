@@ -32,7 +32,7 @@ export default function LiveBoard({ replay, onOpen }) {
   const lines = [...Array(size).keys()]
 
   return (
-    <button className="live" onClick={onOpen} aria-label={`${t('Game of the day')}: ${replay.black} vs ${replay.white}`}>
+    <button className="live tilt" onClick={onOpen} aria-label={`${t('Game of the day')}: ${replay.black} vs ${replay.white}`}>
       <svg viewBox={`-1 -1 ${size + 1} ${size + 1}`} aria-hidden="true">
         {lines.map((i) => (
           <path key={i} d={`M0 ${i}H${size - 1}M${i} 0V${size - 1}`} />

@@ -18,13 +18,13 @@ test('a review shows the verdict and marks the better move on the board', async 
   api.getAnalysisStatus.mockResolvedValue({ available: true })
   api.analyse.mockResolvedValue({
     positions: [{ winrate: 0.5, lead: 0, best: [4, 4] }, { winrate: 0.1, lead: -11, best: [2, 2] }],
-    verdicts: [{ label: 'blunder', loss: 11 }],
+    verdicts: [{ label: 'blunder', loss: 11, notes: [{ text: 'Captures {n} stones.', vars: { n: 2 } }], better: [] }],
     black: summary,
     white: { accuracy: 100, counts: {} },
   })
   render(<ReplayViewer replay={replay} onClose={() => {}} />)
   await userEvent.click(await screen.findByRole('button', { name: 'Game review' }))
   await userEvent.click(await screen.findByRole('button', { name: /move 1/i }))
-  expect(screen.getByText('· Better: E5', { exact: false })).toBeTruthy()
+  expect(screen.getByText('Captures 2 stones.')).toBeTruthy()
   expect(screen.getByTestId('suggestion')).toBeTruthy()
 })

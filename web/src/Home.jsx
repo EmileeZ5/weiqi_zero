@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import HomeFeed from './HomeFeed.jsx'
 import LiveBoard from './LiveBoard.jsx'
+import { tiltLeave, tiltMove } from './tilt.js'
 import { getPuzzles, getRecord, getRecords } from './api.js'
 import { ICONS } from './choices.jsx'
 import { solvedIds, streak } from './progress.js'
@@ -32,7 +33,7 @@ export default function Home({ onPlay, onPuzzle, onRecord, error }) {
   }, [])
 
   return (
-    <>
+    <div className="home" onPointerMove={tiltMove} onPointerOut={tiltLeave}>
       <section className={game ? 'hero split' : 'hero'}>
         <div className="pitch">
         <p className="eyebrow">
@@ -42,7 +43,7 @@ export default function Home({ onPlay, onPuzzle, onRecord, error }) {
         <p>{t('Share a screen, send a friend a link, or challenge the computer. No account needed.')}</p>
         <div className="starts">
           {MODES.map(([mode, label]) => (
-            <button key={mode} onClick={() => onPlay(mode)}>
+            <button key={mode} className="tilt" onClick={() => onPlay(mode)}>
               <svg className="mode-icon" viewBox="0 0 24 24" aria-hidden="true">{ICONS[mode]}</svg>
               {t(label)}
             </button>
@@ -59,6 +60,6 @@ export default function Home({ onPlay, onPuzzle, onRecord, error }) {
         onPuzzle={onPuzzle}
         progress={puzzles && { solved: solvedIds().length, total: puzzles.puzzles.length, streak: streak() }}
       />
-    </>
+    </div>
   )
 }

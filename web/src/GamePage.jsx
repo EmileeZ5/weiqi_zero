@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import Board from './Board.jsx'
+import Clock from './Clock.jsx'
 import Count from './Count.jsx'
 import { canPlay, capitalise, inviteUrl, seatOf, statusText } from './board.js'
 import { t } from './i18n.js'
 
-function PlayerRow({ colour, game }) {
+function PlayerRow({ colour, game, onFlag }) {
   const seat = seatOf(game)
   const active = !game.over && !game.waiting && game.to_play === colour
   const tag =
@@ -16,6 +17,9 @@ function PlayerRow({ colour, game }) {
       {tag && <span className="tag">{t(tag)}</span>}
       {active && <span className="turn">{t('to play')}</span>}
       {game.score && <span className="area">{game.score[colour]}</span>}
+      {game.clock && (
+        <Clock seconds={game.clock[colour]} running={!game.over && game.clock.running === colour} onFlag={onFlag} />
+      )}
     </li>
   )
 }
@@ -52,12 +56,13 @@ function RulesLine({ game }) {
     t(game.scoring === 'japanese' ? 'Japanese counting' : 'Chinese counting'),
     `${t('Komi')} ${game.komi}`,
     game.score_check === false && t('Score hidden until the end'),
+    game.clock && t('Clock +{n}s a move', { n: game.clock.increment }),
   ]
   return <p className="rules-line">{parts.filter(Boolean).join(' · ')}</p>
 }
 
 // Shows a game: the board, whose turn it is, and what you can do.
-export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onJoin, onResign, onReview }) {
+export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onJoin, onResign, onReview, onFlag }) {
   const [showScore, setShowScore] = useState(false)
   const counted = Boolean(game.detail) && !game.resigned
   const finished = game.over && counted
@@ -94,8 +99,8 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
           <>
             <p className="status" aria-live="polite">{statusText(game, busy)}</p>
             <ul className="players">
-              <PlayerRow colour="black" game={game} />
-              <PlayerRow colour="white" game={game} />
+              <PlayerRow colour="black" game={game} onFlag={onFlag} />
+              <PlayerRow colour="white" game={game} onFlag={onFlag} />
             </ul>
             <RulesLine game={game} />
             {game.waiting && seat !== null && <InviteBox game={game} />}

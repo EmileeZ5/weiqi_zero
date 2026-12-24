@@ -38,6 +38,8 @@ function sameGame(a, b) {
   return (
     a.to_play === b.to_play &&
     a.over === b.over &&
+    a.resigned === b.resigned &&
+    a.clock?.running === b.clock?.running &&
     a.waiting === b.waiting &&
     a.you === b.you &&
     a.board.flat().join() === b.board.flat().join()
@@ -132,6 +134,15 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
     }, pollMs)
     return () => clearInterval(timer)
   }, [gameId, isOnline, isOver, pollMs])
+
+  // A clock looks empty: the server decides whether it really is.
+  const flag = useCallback(() => {
+    if (!gameId) return
+    api
+      .getGame(gameId, getSeat(gameId))
+      .then((latest) => setGame(withoutToken(latest)))
+      .catch((e) => setError(e.message))
+  }, [gameId])
 
   async function authenticate(mode, username, password) {
     const data = await (mode === 'register' ? api.register : api.login)(username, password)
@@ -298,6 +309,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             onLeave={leave}
             onJoin={join}
             onResign={resign}
+            onFlag={flag}
             onReview={() =>
               api
                 .getGameReplay(game.id)

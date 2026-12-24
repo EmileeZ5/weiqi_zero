@@ -41,6 +41,32 @@ function Graph({ positions, move, onJump }) {
   )
 }
 
+const say = (note) => t(note.text, note.vars)
+
+// The coach: what the move on screen does, and what would have been better.
+function Coach({ result, move, size, moments, onJump }) {
+  const verdict = result.verdicts[move - 1]
+  const best = move > 0 ? result.positions[move - 1].best : null
+  const next = moments.find((n) => n > move) ?? moments[0]
+  const swing = move > 0 ? Math.abs(result.positions[move].lead - result.positions[move - 1].lead) : 0
+  return (
+    <div className="coach" aria-live="polite">
+      <small>{t('Coach')}</small>
+      {!verdict && <p>{t('Step through the game and I will explain each move.')}</p>}
+      {verdict?.notes?.map((note) => <p key={note.text}>{say(note)}</p>)}
+      {swing >= 5 && <p>{t('This swung the game by {points} points.', { points: swing.toFixed(1) })}</p>}
+      {verdict?.better?.length > 0 && (
+        <p className="instead">
+          <strong>{t('Better: {point}', { point: pointName(best, size) })}</strong> {verdict.better.map(say).join(' ')}
+        </p>
+      )}
+      {next !== undefined && (
+        <button className="secondary" onClick={() => onJump(next)}>{t('Next key moment')}</button>
+      )}
+    </div>
+  )
+}
+
 // The engine's review of a game. `onResult` hands the better move up to the board.
 export default function Review({ replay, move, onJump, result, onResult }) {
   const [available, setAvailable] = useState(false)
@@ -77,7 +103,6 @@ export default function Review({ replay, move, onJump, result, onResult }) {
   }
 
   const verdict = move > 0 ? result.verdicts[move - 1] : null
-  const better = move > 0 && verdict.label !== 'best' ? result.positions[move - 1].best : null
   const { lead } = result.positions[move]
   const worst = result.verdicts
     .map((v, i) => ({ ...v, number: i + 1 }))
@@ -93,9 +118,15 @@ export default function Review({ replay, move, onJump, result, onResult }) {
         <p className={`verdict-line ${verdict.label}`}>
           <strong>{t(LABELS[verdict.label])}</strong>
           {verdict.loss > 0 && ` −${verdict.loss}`}
-          {better && <span> · {t('Better: {point}', { point: pointName(better, replay.size) })}</span>}
         </p>
       )}
+      <Coach
+        result={result}
+        move={move}
+        size={replay.size}
+        moments={worst.map((v) => v.number).sort((a, b) => a - b)}
+        onJump={onJump}
+      />
       <table className="accuracy">
         <thead>
           <tr><th /><th>{t('Black')}</th><th>{t('White')}</th></tr>

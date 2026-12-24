@@ -16,12 +16,22 @@ const RULES = [['chinese', 'Chinese'], ['japanese', 'Japanese']]
 const KOMIS = [['usual', 'Usual'], [0.5, '0.5'], [5.5, '5.5'], [6.5, '6.5'], [7.5, '7.5']]
 const SCORE_CHECK = [[true, 'Any time'], [false, 'Only at the end']]
 
+// Minutes each, and seconds added after every move.
+const CLOCKS = [['none', 'No clock'], ['3+2', '3 + 2'], ['5+5', '5 + 5'], ['10+5', '10 + 5'], ['20+10', '20 + 10']]
+
+const clockRules = (choice) => {
+  if (choice === 'none') return {}
+  const [minutes, increment] = choice.split('+').map(Number)
+  return { minutes, increment }
+}
+
 // The Play screen: the board beside the choices for a new game.
 // `onStart(mode, size, color, rules)` creates the game.
 export default function PlayPage({ onStart, busy, error, initialMode = 'local' }) {
   const [mode, setMode] = useState(initialMode)
   const [size, setSize] = useState(9)
   const [color, setColor] = useState('black')
+  const [clock, setClock] = useState('none')
   const usual = useSettings().scoring
   const [scoring, setScoring] = useState(null)
   const [komi, setKomi] = useState('usual')
@@ -61,6 +71,7 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
             {mode !== 'local' && (
               <Segmented name="color" legend="You play" options={COLOURS} value={color} onChange={setColor} />
             )}
+            <Segmented name="clock" legend="Clock (minutes + seconds a move)" options={CLOCKS} value={clock} onChange={setClock} />
             <details className="rules">
               <summary>{t('Game rules')}</summary>
               <Segmented name="scoring" legend="Counting rules" options={RULES} value={scoring ?? usual} onChange={setScoring} />
@@ -76,6 +87,7 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
                   scoring: scoring ?? usual,
                   komi: komi === 'usual' ? null : komi,
                   score_check: scoreCheck,
+                  ...clockRules(clock),
                 })
               }
             >
