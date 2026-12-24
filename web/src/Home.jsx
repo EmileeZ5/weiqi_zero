@@ -16,7 +16,7 @@ const MODES = [
 const dayNumber = () => Math.floor(Date.now() / 86_400_000)
 
 // How to play beside a famous game in motion, then today's puzzle, progress and news.
-export default function Home({ onPlay, onPuzzle, onRecord, error }) {
+export default function Home({ onPlay, onLearn, onPuzzle, onRecord, error }) {
   const [puzzles, setPuzzles] = useState(null)
   const [game, setGame] = useState() // undefined while loading, null if there is none
 
@@ -49,6 +49,7 @@ export default function Home({ onPlay, onPuzzle, onRecord, error }) {
             </button>
           ))}
         </div>
+        <button className="link learn-link" onClick={onLearn}>{t('New to Go? Learn to play')}</button>
         </div>
         {game && <LiveBoard replay={game} onOpen={() => onRecord(game.id)} />}
         {/* Holds the board's place, so the page does not jump when it arrives. */}

@@ -1,3 +1,5 @@
+import About from './About.jsx'
+import Learn from './Learn.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AccountPage from './AccountPage.jsx'
 import AuthPanel from './AuthPanel.jsx'
@@ -377,6 +379,18 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
 
         {view === 'leaderboard' && <Leaderboard />}
 
+        {view === 'learn' && (
+          <Learn
+            onAbout={() => setView('about')}
+            onPlay={(mode) => {
+              setStartMode(mode)
+              goPlay()
+            }}
+          />
+        )}
+
+        {view === 'about' && <About />}
+
         {view === 'search' && <SearchPage onPlayer={openProfile} />}
 
         {view === 'profile' && (
@@ -403,6 +417,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
 
         {view === 'home' && (
           <Home
+            onLearn={() => setView('learn')}
             onPlay={(mode) => {
               setStartMode(mode)
               goPlay()

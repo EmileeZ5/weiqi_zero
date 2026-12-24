@@ -38,8 +38,9 @@ def _colour(colour: int) -> str:
 class Process:
     """A running KataGo. Calling it sends one command and returns the answer."""
 
-    def __init__(self, command: list[str]) -> None:
+    def __init__(self, command: list[str], patience: float = 120.0) -> None:
         self.command = command
+        self.patience = patience  # seconds; the first answer includes loading the network
         self.process: subprocess.Popen | None = None
         atexit.register(self.close)
 
@@ -55,14 +56,21 @@ class Process:
         self.process.stdin.write(line + "\n")
         self.process.stdin.flush()
         answer: list[str] = []
-        while True:
-            got = self.process.stdout.readline()
-            if not got:
-                raise RuntimeError("KataGo stopped")
-            if got.strip() == "" and answer:
-                break
-            if got.strip():
-                answer.append(got.rstrip("\n"))
+        # A program that hangs would hold up every game, so it is stopped instead.
+        give_up = threading.Timer(self.patience, self.process.kill)
+        give_up.start()
+        try:
+            while True:
+                got = self.process.stdout.readline()
+                if not got:
+                    self.process.wait()
+                    raise RuntimeError("KataGo stopped")
+                if got.strip() == "" and answer:
+                    break
+                if got.strip():
+                    answer.append(got.rstrip("\n"))
+        finally:
+            give_up.cancel()
         if not answer[0].startswith("="):
             raise RuntimeError(f"KataGo refused {line!r}: {answer[0]}")
         return "\n".join(answer)[1:].strip()
@@ -70,6 +78,24 @@ class Process:
     def close(self) -> None:
         if self.process and self.process.poll() is None:
             self.process.kill()
+
+
+class PerSize:
+    """A separate KataGo for each board size, because one that changes size
+    stalls for seconds while it gets ready again.
+    """
+
+    def __init__(self, start: Callable[[], Callable[[str], str]]) -> None:
+        self.start = start
+        self.running: dict[str, Callable[[str], str]] = {}
+        self.size = ""
+
+    def __call__(self, line: str) -> str:
+        if line.startswith("boardsize "):
+            self.size = line.split()[1]
+        if self.size not in self.running:
+            self.running[self.size] = self.start()
+        return self.running[self.size](line)
 
 
 class KataGo:
@@ -157,8 +183,8 @@ def levels(katago: KataGo) -> dict[str, Callable[[Board], Move]]:
 
 
 def from_env() -> KataGo | None:
-    """KataGo as set up by WEIQI_KATAGO_MODEL (and, if needed, WEIQI_KATAGO and
-    WEIQI_KATAGO_CONFIG), or None when no model is named.
+    """KataGo as set up by WEIQI_KATAGO_MODEL (and, if needed, WEIQI_KATAGO,
+    WEIQI_KATAGO_CONFIG and WEIQI_KATAGO_VISITS), or None when no model is named.
     """
     model = os.environ.get("WEIQI_KATAGO_MODEL")
     if not model:
@@ -166,10 +192,11 @@ def from_env() -> KataGo | None:
     config = os.environ.get("WEIQI_KATAGO_CONFIG") or str(
         Path(model).parent / "configs" / "gtp_example.cfg"
     )
+    visits = int(os.environ.get("WEIQI_KATAGO_VISITS") or HARD_VISITS)
     settings = (
-        f"maxVisits={HARD_VISITS},ponderingEnabled=false,allowResignation=false,"
+        f"maxVisits={visits},ponderingEnabled=false,allowResignation=false,"
         f"logToStderr=false,logAllGTPCommunication=false,logDir={tempfile.gettempdir()}/katago"
     )
     program = os.environ.get("WEIQI_KATAGO", "katago")
     command = [program, "gtp", "-model", model, "-config", config, "-override-config", settings]
-    return KataGo(Process(command))
+    return KataGo(PerSize(lambda: Process(command)))

@@ -8,7 +8,7 @@ const browserLanguage = () => {
   const code = window.navigator.language?.slice(0, 2)
   return LANGUAGE_CODES.includes(code) ? code : 'en'
 }
-const DEFAULTS = { language: browserLanguage(), theme: 'system', palette: 'original', sound: true, coordinates: true, animations: true, background: true, music: false, track: 'gymnopedie-1', volume: 0.3 }
+const DEFAULTS = { language: browserLanguage(), theme: 'light', palette: 'midnight', sound: true, coordinates: true, animations: true, background: true, music: false, track: 'gymnopedie-1', volume: 0.3 }
 
 const read = () => {
   try {

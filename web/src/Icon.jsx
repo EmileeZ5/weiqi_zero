@@ -3,6 +3,8 @@ const PATHS = {
   play: <><circle cx="9" cy="12" r="6" fill="currentColor" stroke="none" /><circle cx="16" cy="12" r="5.25" /></>,
   puzzles: <path d="M9 4.5a2 2 0 0 1 4 0V6h4a1 1 0 0 1 1 1v4h1.5a2 2 0 0 1 0 4H18v4a1 1 0 0 1-1 1h-4v-1.5a2 2 0 0 0-4 0V20H5a1 1 0 0 1-1-1v-4h1.5a2 2 0 0 0 0-4H4V7a1 1 0 0 1 1-1h4V4.5Z" />,
   games: <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500Zm0 0v13" />,
+  learn: <path d="M12 4 2.500 9 12 14l9.500-5L12 4ZM6 11v5c3.500 2.700 8.500 2.700 12 0v-5M21.500 9v6" />,
+  about: <><circle cx="12" cy="12" r="8.500" /><path d="M12 11v5.500M12 7.700h.01" /></>,
   search: (
     <>
       <circle cx="11" cy="11" r="6.5" />

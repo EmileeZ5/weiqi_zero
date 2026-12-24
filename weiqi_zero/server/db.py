@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     create_engine,
+    event,
     inspect,
     text,
 )
@@ -137,13 +138,25 @@ def _add_missing_columns(engine: Engine) -> None:
                     connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
 
 
+def _write_ahead(connection, _record) -> None:
+    """Let people read the database while someone else is writing to it."""
+    connection.execute("PRAGMA journal_mode=WAL")
+
+
 def make_engine(url: str) -> Engine:
     """Create the engine and any missing tables."""
     if url.startswith("sqlite"):
         options: dict = {"connect_args": {"check_same_thread": False}}
-        if url in ("sqlite://", "sqlite:///:memory:"):
+        in_memory = url in ("sqlite://", "sqlite:///:memory:")
+        if in_memory:
             options["poolclass"] = StaticPool  # one shared in-memory database
+        else:
+            # One connection for every thread the server has, so none waits for another.
+            options.update(pool_size=20, max_overflow=40)
+            options["connect_args"]["timeout"] = 15  # seconds to wait for another writer
         engine = create_engine(url, **options)
+        if not in_memory:
+            event.listen(engine, "connect", _write_ahead)
     else:
         engine = create_engine(url)
     Base.metadata.create_all(engine)
