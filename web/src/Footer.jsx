@@ -53,8 +53,8 @@ export default function Footer({ onNavigate }) {
           {page('account', 'Account')}
         </Column>
         <Column title="Learn">
-          <Out href="https://en.wikipedia.org/wiki/Rules_of_Go">{t('Rules')}</Out>
-          <Out href="https://en.wikipedia.org/wiki/Go_(game)#History">{t('History')}</Out>
+          {page('learn', 'How to play')}
+          {page('about', 'History of Go')}
         </Column>
         <Column title="Project">
           <Out href={REPO}>GitHub</Out>

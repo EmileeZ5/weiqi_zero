@@ -8,7 +8,7 @@ const CELL = 40
 // Draws the grid, stones and click targets as one SVG.
 // `ghost` is the colour of the preview stone shown under the mouse (or null).
 // `pending` is the stone the player just placed while the AI thinks.
-export default function Board({ game, onPlay, disabled, pending, ghost, marked, crop, territory, suggest, tallying }) {
+export default function Board({ game, onPlay, disabled, pending, ghost, marked, crop, territory, suggest, tallying, breaths, labels }) {
   const { size, board } = game
   const lastMove = game.last_move ?? game.ai_move
   const [hover, setHover] = useState(null)
@@ -120,6 +120,21 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
         ),
       )}
 
+      {/* The empty points a stone can still breathe through. */}
+      {breaths?.map(([r, c]) => (
+        <rect
+          key={`breath-${r}-${c}`}
+          data-testid="breath"
+          className="breath"
+          x={pos(c) - CELL * 0.28}
+          y={pos(r) - CELL * 0.28}
+          width={CELL * 0.56}
+          height={CELL * 0.56}
+          rx={5}
+          pointerEvents="none"
+        />
+      ))}
+
       {suggest && board[suggest[0]][suggest[1]] === 0 && (
         <circle data-testid="suggestion" className="suggest" cx={pos(suggest[1])} cy={pos(suggest[0])} r={CELL * 0.36} />
       )}
@@ -149,6 +164,19 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
           className="last-move"
         />
       )}
+
+      {labels?.map(({ row, col, text }) => {
+        // Wider for Chinese, Japanese and Korean characters, and kept on the board.
+        const width = [...text].reduce((sum, ch) => sum + (ch > '\u2e80' ? 14 : 7.4), 18)
+        const x = Math.min(Math.max(pos(col), width / 2 + 2), span - width / 2 - 2)
+        const y = pos(row)
+        return (
+          <g key={`note-${text}`} className="note" pointerEvents="none">
+            <rect x={x - width / 2} y={y - 12} width={width} height={24} rx={12} />
+            <text x={x} y={y + 4.5} textAnchor="middle">{text}</text>
+          </g>
+        )
+      })}
 
       {!disabled &&
         board.flatMap((row, r) =>

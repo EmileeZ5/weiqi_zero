@@ -12,6 +12,8 @@ const PAGES = [
   ['play', 'Play'],
   ['puzzles', 'Puzzles'],
   ['games', 'Games'],
+  ['learn', 'Learn'],
+  ['about', 'About'],
   ['leaderboard', 'Ranked'],
   ['search', 'Search'],
 ]
@@ -77,6 +79,8 @@ export default function Sidebar({ view, user, onNavigate, onProfile }) {
         {moreOpen && (
           <div className="sheet-backdrop" onClick={() => setMoreOpen(false)}>
             <div className="sheet" onClick={(e) => e.stopPropagation()}>
+              {item('learn', 'Learn', () => go('learn'))}
+              {item('about', 'About Go', () => go('about'))}
               {item('leaderboard', 'Ranked', () => go('leaderboard'))}
               {item('search', 'Search', () => go('search'))}
               {item('settings', 'Settings', () => {
