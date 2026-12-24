@@ -6,8 +6,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 **A full Go website, built from the rules up:** an engine, an AlphaZero style network trained
-only by playing itself, a life-and-death solver, and a web app to play, learn and study in,
-set in an ink-wash landscape drawn entirely in code.
+only by playing itself, a life-and-death solver, and a web app to play, learn and study in.
 
 ![The home page: an ink landscape behind three ways to play](docs/screenshots/home.jpg)
 
