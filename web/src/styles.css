@@ -908,7 +908,6 @@ button.destructive { background: var(--error); color: var(--bg); }
 /* ------------------------------------------------- counting and resume */
 
 .resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; margin: 0 auto 16px; }
-.area-black, .area-white { transform-box: fill-box; transform-origin: center; animation: area-in 0.35s ease-out both; }
 @keyframes area-in { from { opacity: 0; } }
 :root[data-animations='off'] .area-black, :root[data-animations='off'] .area-white,
 :root[data-animations='off'] .count * { animation: none !important; }
@@ -1078,12 +1077,10 @@ button.destructive { background: var(--error); color: var(--bg); }
 /* ------------------------------------------------------- the game screen */
 
 /* The board is as big as the window allows, with a strip for each player. */
-.game-layout.playing { justify-content: center; grid-template-columns: minmax(0, calc(100vh - 170px)) minmax(300px, 360px); gap: 24px; align-items: start; }
+.game-layout.playing { justify-content: center; grid-template-columns: minmax(0, calc(100vh - 205px)) minmax(300px, 360px); gap: 24px; align-items: start; }
 .game-layout.playing > .board-wrap { display: grid; gap: 8px; max-width: none; position: static; }
 .playing .player { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; }
 .playing .player .clock { margin-left: auto; }
-.playing .player .turn + .clock { margin-left: 10px; }
-.playing .player .turn { margin-left: auto; }
 .captured { color: var(--muted); font-size: 0.82rem; }
 .history { display: grid; gap: 8px; }
 .move-list { height: clamp(120px, 30vh, 320px); overflow: auto; border-radius: 12px; background: var(--hairline); padding: 6px; }
@@ -1187,12 +1184,6 @@ button.strip-who:hover { background: var(--hairline); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Blurred as one shape per side, so the circles melt together without stacking. */
-.wash { filter: blur(7px); }
-.wash-black { fill: #2a2350; opacity: 0.34; }
-.wash-white { fill: #fff6e2; opacity: 0.5; }
-.area-black { fill: rgba(30, 24, 52, 0.55); }
-.area-white { fill: rgba(255, 252, 242, 0.95); stroke: rgba(90, 60, 30, 0.3); stroke-width: 1; }
 
 /* Quieter totals: the stone says which side it is, not a block of colour. */
 .side-total.black { background: rgba(0, 0, 0, 0.18); }
@@ -1202,3 +1193,46 @@ button.strip-who:hover { background: var(--hairline); }
 .share i { display: block; height: 100%; background: rgba(8, 8, 18, 0.75); transition: width 0.6s ease; }
 .share b { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: var(--accent); }
 .count .margin.winner { padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); font-weight: 700; font-size: 1.02rem; }
+
+/* The group fades in as a whole, so the shapes never stack up darker. */
+.wash { animation: area-in 0.5s ease-out both; }
+.wash-black { opacity: 0.3; }
+.wash-white { opacity: 0.42; }
+.area-black { fill: #231c3d; }
+.area-white { fill: #fffaf0; }
+:root[data-animations='off'] .wash { animation: none; }
+
+/* ------------------------------------------------------- whose turn it is */
+
+/* Each strip is glass in its player's colour; a border marks whose turn it is. */
+.playing .player {
+  border: 3px solid transparent; backdrop-filter: blur(16px) saturate(1.3);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.playing .player.glass-black { background: linear-gradient(135deg, rgba(20, 20, 30, 0.72), rgba(8, 8, 14, 0.55)); color: #f6f5ef; }
+.playing .player.glass-white { background: linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(240, 238, 228, 0.68)); color: #17181f; }
+.playing .glass-black .sub, .playing .glass-black .captured { color: rgba(246, 245, 239, 0.65); }
+.playing .glass-white .sub, .playing .glass-white .captured { color: rgba(23, 24, 31, 0.6); }
+.playing .player button.strip-who { color: inherit; }
+.playing .glass-black .clock { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.playing .glass-white .clock { background: rgba(0, 0, 0, 0.09); color: #17181f; }
+.playing .glass-black .portrait:not(.you, .ai) { background: rgba(255, 255, 255, 0.14); color: #f6f5ef; }
+.playing .glass-white .portrait:not(.you, .ai) { background: rgba(0, 0, 0, 0.1); color: #17181f; }
+.playing .player.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent), 0 10px 28px rgba(0, 0, 0, 0.3);
+}
+.playing .player.active .clock { background: var(--accent); color: var(--bg); }
+.playing .player.active .portrait .dot { animation: turn-ring 1.6s ease-out infinite; }
+@keyframes turn-ring { from { box-shadow: 0 0 0 0 var(--accent); } to { box-shadow: 0 0 0 9px transparent; } }
+.playing .player .turn {
+  margin-left: auto; display: flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+  background: var(--accent); color: var(--bg); font-size: 0.78rem; font-weight: 700; white-space: nowrap;
+}
+.playing .player .turn + .clock { margin-left: 10px; }
+.thinking { display: inline-flex; gap: 3px; }
+.thinking i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: think 1s ease-in-out infinite; }
+.thinking i:nth-child(2) { animation-delay: 0.15s; }
+.thinking i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes think { 50% { translate: 0 -4px; } }
+:root[data-animations='off'] .playing .player .dot, :root[data-animations='off'] .thinking i { animation: none; }

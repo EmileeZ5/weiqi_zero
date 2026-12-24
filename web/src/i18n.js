@@ -368,6 +368,9 @@ const WORDS = [
   ['Friend', '好友', '友達', '친구'],
   ['Waiting for a friend…', '等待好友…', '友達を待っています…', '친구를 기다리는 중…'],
   ['Game over', '对局结束', '終局', '대국 종료'],
+  ['Thinking', '思考中', '考え中', '생각 중'],
+  ['Your turn', '轮到你了', 'あなたの番', '당신 차례'],
+  ['Timed game', '限时对局', '持ち時間あり', '제한 시간 대국'],
   // answers from the server
   ['too many requests, try again later', '请求过于频繁，请稍后再试', '操作が多すぎます。後でお試しください', '요청이 너무 많습니다. 잠시 후 다시 하세요'],
   ['Could not reach the server. Is it running?', '无法连接服务器。', 'サーバーに接続できません。', '서버에 연결할 수 없습니다.'],

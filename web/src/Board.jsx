@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { columnLabel, starPoints } from './board.js'
 import { useStoneEffects } from './useStoneEffects.js'
 import { t } from './i18n.js'
@@ -12,6 +12,7 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
   const { size, board } = game
   const lastMove = game.last_move ?? game.ai_move
   const [hover, setHover] = useState(null)
+  const goo = `goo-${useId().replace(/:/g, '')}`
   const pos = (i) => (i + 1) * CELL
   const span = (size + 1) * CELL
   const indices = [...Array(size).keys()]
@@ -105,36 +106,36 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
         />
       ))}
 
-      {/* Who holds each empty point: a soft wash for each side, with a small
-          mark on every point so the edge of an area is still exact. */}
+      {/* Who holds each empty point: one rounded shape for each side. The filter
+          blurs the cells and sharpens them again, which rounds only the corners. */}
+      {territory?.length > 0 && (
+        <filter id={goo} x="-5%" y="-5%" width="110%" height="110%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation={CELL * 0.17} />
+          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8" />
+        </filter>
+      )}
       {territory?.length > 0 &&
         [1, -1].map((colour) => (
           <g key={colour} className={colour === 1 ? 'wash wash-black' : 'wash wash-white'} pointerEvents="none">
-            {territory.flatMap((row, r) =>
-              row.map((owner, c) =>
-                owner === colour ? (
-                  <circle key={`wash-${r}-${c}`} cx={pos(c)} cy={pos(r)} r={CELL * 0.64} />
-                ) : null,
-              ),
-            )}
+            <g filter={`url(#${goo})`}>
+              {territory.flatMap((row, r) =>
+                row.map((owner, c) =>
+                  owner === colour ? (
+                    <rect
+                      key={`area-${r}-${c}`}
+                      data-testid="territory"
+                      className={owner === 1 ? 'area-black' : 'area-white'}
+                      x={pos(c) - CELL / 2}
+                      y={pos(r) - CELL / 2}
+                      width={CELL + 0.5}
+                      height={CELL + 0.5}
+                    />
+                  ) : null,
+                ),
+              )}
+            </g>
           </g>
         ))}
-      {territory?.flatMap((row, r) =>
-        row.map((owner, c) =>
-          owner === 0 ? null : (
-            <circle
-              key={`area-${r}-${c}`}
-              data-testid="territory"
-              className={owner === 1 ? 'area-black' : 'area-white'}
-              style={{ animationDelay: `${(r + c) * 0.03}s` }}
-              cx={pos(c)}
-              cy={pos(r)}
-              r={CELL * 0.11}
-              pointerEvents="none"
-            />
-          ),
-        ),
-      )}
 
       {suggest && board[suggest[0]][suggest[1]] === 0 && (
         <circle data-testid="suggestion" className="suggest" cx={pos(suggest[1])} cy={pos(suggest[0])} r={CELL * 0.36} />

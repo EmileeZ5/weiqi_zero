@@ -23,13 +23,13 @@ function identity(colour, game, username) {
 }
 
 // One player's strip, above or below the board: picture, name and time.
-function PlayerBar({ colour, game, username, captured, onFlag, onProfile }) {
+function PlayerBar({ colour, game, username, captured, busy, onFlag, onProfile }) {
   const player = identity(colour, game, username)
   const active = !game.over && !game.waiting && game.to_play === colour
   // Your own picture and name open your profile.
   const Who = player.you && onProfile ? 'button' : 'span'
   return (
-    <div className={active ? 'player active' : 'player'}>
+    <div className={`player glass-${colour}${active ? ' active' : ''}`}>
       <Who className="strip-who" {...(Who === 'button' ? { onClick: onProfile, title: t('View profile') } : {})}>
         <span className={player.ai ? 'portrait ai' : player.you ? 'portrait you' : 'portrait'} aria-hidden="true">
           {player.ai ? <Logo /> : player.letter}
@@ -43,7 +43,12 @@ function PlayerBar({ colour, game, username, captured, onFlag, onProfile }) {
           </span>
         </span>
       </Who>
-      {active && <span className="turn">{t('to play')}</span>}
+      {active && (
+        <span className="turn">
+          {player.ai && busy ? t('Thinking') : t(player.you && game.mode !== 'local' ? 'Your turn' : 'to play')}
+          {player.ai && busy && <span className="thinking" aria-hidden="true"><i /><i /><i /></span>}
+        </span>
+      )}
       {game.clock && (
         <Clock seconds={game.clock[colour]} running={!game.over && game.clock.running === colour} onFlag={onFlag} />
       )}
@@ -131,7 +136,7 @@ function RulesLine({ game }) {
     t(game.scoring === 'japanese' ? 'Japanese counting' : 'Chinese counting'),
     `${t('Komi')} ${game.komi}`,
     game.score_check === false && t('Score hidden until the end'),
-    game.clock && t('Clock +{n}s a move', { n: game.clock.increment }),
+    game.clock && (game.clock.increment ? t('Clock +{n}s a move', { n: game.clock.increment }) : t('Timed game')),
   ]
   return <p className="rules-line">{parts.filter(Boolean).join(' · ')}</p>
 }
@@ -158,7 +163,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
   // Your own side sits at the bottom, as at a real board.
   const bottom = seat === 'white' ? 'white' : 'black'
   const top = bottom === 'black' ? 'white' : 'black'
-  const bar = (colour) => <PlayerBar colour={colour} game={game} username={username} captured={captured[colour]} onFlag={onFlag} onProfile={onProfile} />
+  const bar = (colour) => <PlayerBar colour={colour} game={game} username={username} captured={captured[colour]} busy={busy} onFlag={onFlag} onProfile={onProfile} />
   const playing = !game.over && !joinOffer && seat !== null && !game.waiting
 
   return (
