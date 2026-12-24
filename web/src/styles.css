@@ -1209,15 +1209,15 @@ button.strip-who:hover { background: var(--hairline); }
   border: 3px solid transparent; backdrop-filter: blur(16px) saturate(1.3);
   transition: border-color 0.3s, box-shadow 0.3s;
 }
-.playing .player.glass-black { background: linear-gradient(135deg, rgba(20, 20, 30, 0.72), rgba(8, 8, 14, 0.55)); color: #f6f5ef; }
-.playing .player.glass-white { background: linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(240, 238, 228, 0.68)); color: #17181f; }
-.playing .glass-black .sub, .playing .glass-black .captured { color: rgba(246, 245, 239, 0.65); }
-.playing .glass-white .sub, .playing .glass-white .captured { color: rgba(23, 24, 31, 0.6); }
+/* A light tint each, so they sit with the rest of the page. The stone says the colour. */
+.playing .player { color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.playing .player.glass-black { background: rgba(6, 8, 20, 0.34); }
+.playing .player.glass-white { background: rgba(255, 255, 255, 0.13); }
+:root[data-theme='light'] .playing .player.glass-black { background: rgba(40, 48, 72, 0.13); }
+:root[data-theme='light'] .playing .player.glass-white { background: rgba(255, 255, 255, 0.72); }
 .playing .player button.strip-who { color: inherit; }
-.playing .glass-black .clock { background: rgba(255, 255, 255, 0.14); color: #fff; }
-.playing .glass-white .clock { background: rgba(0, 0, 0, 0.09); color: #17181f; }
-.playing .glass-black .portrait:not(.you, .ai) { background: rgba(255, 255, 255, 0.14); color: #f6f5ef; }
-.playing .glass-white .portrait:not(.you, .ai) { background: rgba(0, 0, 0, 0.1); color: #17181f; }
+.playing .player .clock { background: var(--hairline); color: inherit; }
+.playing .portrait:not(.you, .ai) { background: var(--hairline); color: var(--text); }
 .playing .player.active {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent), 0 10px 28px rgba(0, 0, 0, 0.3);
