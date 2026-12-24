@@ -81,6 +81,9 @@ export const changePassword = (current_password, new_password) =>
 export const getSessions = () => request('/auth/sessions')
 export const endOtherSessions = () => post('/auth/sessions/end-others')
 export const deleteAccount = (password) => post('/auth/account/delete', { password })
+export const changeAvatar = (avatar) =>
+  request('/users/me/avatar', { method: 'PUT', body: JSON.stringify({ avatar }) })
+export const getOpponent = () => request('/opponent')
 export const getMyGames = () => request('/users/me/games')
 
 export const getGameReplay = (id) => request(`/games/${encodeURIComponent(id)}/replay`)

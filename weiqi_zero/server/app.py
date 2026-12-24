@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from weiqi_zero import katago
 from weiqi_zero.engine.board import BLACK, PASS, WHITE, Board
 from weiqi_zero.mcts import Move, mcts_move
 from weiqi_zero.puzzles import PUZZLES, attempt, daily_puzzle, hint
@@ -69,6 +70,7 @@ from weiqi_zero.server.study import (
 from weiqi_zero.sgf import replay_moves
 
 KOMI = 7.5
+OWN_AI = "weiqi_zero AI"
 SIZES = (9, 13, 19)
 
 # How many MCTS simulations the AI gets per move. Bigger boards get fewer so a
@@ -94,6 +96,8 @@ RESERVED_NAMES = frozenset(
     {"admin", "administrator", "moderator", "system", "support", "weiqi_zero", "weiqizero",
      "guest", "black", "white", "me"}
 )
+# The kitten pictures the site offers (web/public/cats).
+KITTENS = 13
 # Characters that change the order text is drawn in.
 _BIDI = dict.fromkeys([*range(0x202A, 0x202F), *range(0x2066, 0x206A)])
 LOCAL_ORIGINS = ["http://localhost:5173", "http://localhost:3000"]
@@ -233,6 +237,7 @@ class LoginSession(BaseModel):
 class Account(BaseModel):
     username: str
     ratings: dict[int, int]  # board size -> rating
+    avatar: int = 0
 
 
 class AuthResponse(Account):
@@ -284,12 +289,23 @@ class Profile(BaseModel):
     sizes: list[SizeRecord]
     recent: list[PublicGame]  # the latest finished games, newest first
     bio: str
+    avatar: int
 
 
 class ActivePlayer(BaseModel):
     username: str
     played: int
     wins: int
+    avatar: int = 0
+
+
+class AvatarChange(BaseModel):
+    avatar: int = Field(ge=0, le=KITTENS)
+
+
+class Opponent(BaseModel):
+    name: str
+    level_sizes: list[int]  # board sizes where Easy, Medium and Hard differ
 
 
 class BioChange(BaseModel):
@@ -507,7 +523,7 @@ def _account(db: Session, user: User) -> Account:
     rows = db.query(Rating).filter(Rating.user_id == user.id).all()
     ratings = {size: round(START_RATING) for size in SIZES}
     ratings.update({row.size: round(row.rating) for row in rows})
-    return Account(username=user.username, ratings=ratings)
+    return Account(username=user.username, ratings=ratings, avatar=user.avatar)
 
 
 def _expired(row: AuthToken, lifetime: timedelta) -> bool:
@@ -545,6 +561,7 @@ def create_app(
     timer: Callable[[], float] = time.time,
     origins: list[str] | None = None,
     levels: dict[str, AI] | None = None,
+    opponent: str = OWN_AI,
 ) -> FastAPI:
     """Build the app.
 
@@ -667,7 +684,7 @@ def create_app(
         db.add(AuthToken(token_hash=hash_token(token), user_id=user.id))
         db.commit()
         account = _account(db, user)
-        return AuthResponse(token=token, username=account.username, ratings=account.ratings)
+        return AuthResponse(token=token, **account.model_dump())
 
     # --------------------------------------------------------- game logic
 
@@ -806,6 +823,11 @@ def create_app(
         db.commit()
 
     # ------------------------------------------------------------ routes
+
+    @app.get("/opponent", response_model=Opponent)
+    def who_you_play() -> Opponent:
+        sizes = list(SIZES) if opponent != OWN_AI else [9]
+        return Opponent(name=opponent, level_sizes=sizes)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -1059,6 +1081,14 @@ def create_app(
             for r in records
         ]
 
+    @app.put("/users/me/avatar", status_code=204)
+    def change_avatar(
+        body: AvatarChange, user: User = Depends(require_user), db: Session = Depends(get_db)
+    ) -> Response:
+        db.query(User).filter(User.id == user.id).update({"avatar": body.avatar})
+        db.commit()
+        return Response(status_code=204)
+
     @app.put("/users/me/bio", status_code=204)
     def change_bio(
         body: BioChange, user: User = Depends(require_user), db: Session = Depends(get_db)
@@ -1114,7 +1144,11 @@ def create_app(
             played[name] = played.get(name, 0) + 1
             wins[name] = wins.get(name, 0) + (winner == _NAMES[human])
         busiest = sorted(played, key=lambda name: (-played[name], name))[:50]
-        return [ActivePlayer(username=n, played=played[n], wins=wins[n]) for n in busiest]
+        kittens = dict(db.query(User.username, User.avatar).filter(User.username.in_(busiest)))
+        return [
+            ActivePlayer(username=n, played=played[n], wins=wins[n], avatar=kittens[n])
+            for n in busiest
+        ]
 
     @app.get("/users/{username}", response_model=Profile)
     def profile(username: str, db: Session = Depends(get_db)) -> Profile:
@@ -1150,6 +1184,7 @@ def create_app(
                 for g in finished[:10]
             ],
             bio=user.bio,
+            avatar=user.avatar,
         )
 
     @app.get("/leaderboard", response_model=list[LeaderboardRow])
@@ -1442,6 +1477,10 @@ def default_levels() -> dict[str, AI]:
     PyTorch is only imported when a checkpoint is set, so the server still runs
     without it installed.
     """
+    strong = katago.from_env()
+    if strong:
+        players = katago.levels(strong)
+        return {name: answer_a_pass(p) for name, p in players.items()}
     easy = _searching(EASY_SIMULATIONS)
     medium, hard = mcts_ai, _searching(HARD_SIMULATIONS)
     medium = default_ai_from_env(NET_SIMULATIONS["medium"]) or medium
@@ -1452,6 +1491,7 @@ def default_levels() -> dict[str, AI]:
 
 app = create_app(
     database_url=os.environ.get("WEIQI_DATABASE_URL", "sqlite:///weiqi_zero.db"),
+    opponent="KataGo" if os.environ.get("WEIQI_KATAGO_MODEL") else OWN_AI,
     ai_ratings=parse_ai_ratings(os.environ.get("WEIQI_AI_RATING", "")),
     news_fetch=fetch_url,
     docs=os.environ.get("WEIQI_DOCS") == "1",  # for development only

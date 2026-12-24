@@ -34,7 +34,7 @@ def finish_a_game(client, headers):
 def test_a_profile_counts_finished_games_and_shows_nothing_secret(client):
     finish_a_game(client, sign_up(client))
     profile = client.get("/users/Alice").json()
-    assert set(profile) == {"username", "joined", "played", "wins", "sizes", "recent", "bio"}
+    assert set(profile) == {"username", "joined", "played", "wins", "sizes", "recent", "bio", "avatar"}
     assert (profile["username"], profile["played"]) == ("alice", 1)
     (game,) = profile["recent"]
     assert set(game) == {"id", "size", "colour", "won", "moves", "date"}
@@ -80,7 +80,7 @@ def test_the_most_active_players_are_those_who_finished_the_most_games(client):
     finish_a_game(client, busy)
     listed = client.get("/players/active").json()
     assert [(p["username"], p["played"]) for p in listed] == [("busy", 2), ("once", 1)]
-    assert set(listed[0]) == {"username", "played", "wins"}
+    assert set(listed[0]) == {"username", "played", "wins", "avatar"}
 
 
 def test_the_active_list_holds_at_most_fifty_players():
@@ -88,3 +88,28 @@ def test_the_active_list_holds_at_most_fifty_players():
     for n in range(52):
         finish_a_game(client, sign_up(client, f"player{n:02}"))
     assert len(client.get("/players/active").json()) == 50
+
+
+def test_you_can_choose_a_kitten_and_go_back_to_your_initial(client):
+    headers = sign_up(client)
+    assert client.get("/users/alice").json()["avatar"] == 0
+    assert client.put("/users/me/avatar", json={"avatar": 7}, headers=headers).status_code == 204
+    assert client.get("/users/alice").json()["avatar"] == 7
+    assert client.get("/auth/me", headers=headers).json()["avatar"] == 7
+    login = {"username": "alice", "password": "long enough pw"}
+    assert client.post("/auth/login", json=login).json()["avatar"] == 7
+    finish_a_game(client, headers)
+    assert client.get("/players/active").json()[0]["avatar"] == 7
+    client.put("/users/me/avatar", json={"avatar": 0}, headers=headers)
+    assert client.get("/users/alice").json()["avatar"] == 0
+
+
+@pytest.mark.parametrize("choice", [-1, 14, "../../etc", 1.5])
+def test_only_the_offered_kittens_can_be_chosen(client, choice):
+    headers = sign_up(client)
+    response = client.put("/users/me/avatar", json={"avatar": choice}, headers=headers)
+    assert response.status_code == 422
+
+
+def test_guests_cannot_choose_a_kitten(client):
+    assert client.put("/users/me/avatar", json={"avatar": 1}).status_code == 401

@@ -1,3 +1,4 @@
+import Avatar from './Avatar.jsx'
 import { useEffect, useState } from 'react'
 import { findPlayers, getActivePlayers } from './api.js'
 import { t } from './i18n.js'
@@ -105,7 +106,7 @@ export default function SearchPage({ onPlayer }) {
                   <td>{i + 1}</td>
                   <td>
                     <button className="found" onClick={() => open(player.username)}>
-                      <span className="avatar" aria-hidden="true">{player.username[0].toUpperCase()}</span>
+                      <Avatar name={player.username} cat={player.avatar} />
                       {player.username}
                     </button>
                   </td>

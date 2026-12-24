@@ -69,3 +69,26 @@ export function statusText(game, busy) {
   if (seat === game.to_play || game.mode !== 'online') return t('Your move ({colour}).', { colour: own })
   return t('Waiting for {colour} to move…', { colour: locale() === 'en' ? game.to_play : name(game.to_play) })
 }
+
+// The board as it will look once `colour` (1 or -1) plays at (row, col): the
+// stone, minus any enemy groups it leaves without a breath. Only a preview, so
+// it can be drawn at once; the server still decides what is legal.
+export function afterMove(board, row, col, colour) {
+  const next = board.map((line) => [...line])
+  next[row][col] = colour
+  const around = (r, c) =>
+    [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([y, x]) => next[y]?.[x] !== undefined)
+  for (const [r, c] of around(row, col)) {
+    if (next[r][c] !== -colour) continue
+    const group = new Map([[`${r},${c}`, [r, c]]])
+    let breathes = false
+    for (const [y, x] of group.values()) {
+      for (const [ny, nx] of around(y, x)) {
+        if (next[ny][nx] === 0) breathes = true
+        else if (next[ny][nx] === -colour) group.set(`${ny},${nx}`, [ny, nx])
+      }
+    }
+    if (!breathes) for (const [y, x] of group.values()) next[y][x] = 0
+  }
+  return next
+}

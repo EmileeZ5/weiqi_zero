@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import Avatar, { KITTENS, kittenUrl } from './Avatar.jsx'
 import PuzzleProgress from './PuzzleProgress.jsx'
 import ReplayViewer from './ReplayViewer.jsx'
-import { changeBio, getGameReplay, getMyGames, getMyReplay, getProfile } from './api.js'
+import { changeAvatar, changeBio, getGameReplay, getMyGames, getMyReplay, getProfile } from './api.js'
 import { capitalise } from './board.js'
 import { locale, t } from './i18n.js'
 import { solvedIds, streak } from './progress.js'
@@ -90,7 +91,8 @@ function GuestProfile({ onSignUp, onLogIn }) {
 }
 
 // A player's page: who they are, how they play, and their games.
-export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, onLogIn }) {
+export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, onLogIn, onAvatar }) {
+  const [picking, setPicking] = useState(false)
   const [draft, setDraft] = useState(null) // the bio while you edit it
   const [profile, setProfile] = useState(null)
   const [games, setGames] = useState([])
@@ -103,6 +105,7 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
     setProfile(null)
     setError(null)
     setTab('overview')
+    setPicking(false)
     if (!name) return
     getProfile(name).then(setProfile).catch((e) => setError(e.message))
     if (name === me) getMyGames().then(setGames).catch((e) => setError(e.message))
@@ -117,9 +120,22 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
   // A shared replay names nobody; here we know whose game it is.
   const named = (found, game) => ({
     ...found,
-    black: game.colour === 'black' ? profile.username : 'weiqi_zero AI',
-    white: game.colour === 'white' ? profile.username : 'weiqi_zero AI',
+    black: game.colour === 'black' ? profile.username : t('Computer'),
+    white: game.colour === 'white' ? profile.username : t('Computer'),
   })
+
+  const choose = (avatar) =>
+    changeAvatar(avatar)
+      .then(() => {
+        setProfile({ ...profile, avatar })
+        setPicking(false)
+        onAvatar(avatar)
+      })
+      .catch((e) => setError(e.message))
+
+  const seal = profile.avatar
+    ? <Avatar name={profile.username} cat={profile.avatar} className="seal" />
+    : <Seal name={profile.username[0].toUpperCase()} />
 
   const facts = { ...profile, solved: mine ? solvedIds().length : 0, streak: mine ? streak() : 0 }
   const tabs = [['overview', 'Overview'], ...(mine ? [['games', 'Games']] : []), ['awards', 'Awards']]
@@ -128,7 +144,20 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
     <div className="profile">
       <article className="card ledger">
         <header className="ledger-head">
-          <Seal name={profile.username[0].toUpperCase()} />
+          {mine ? (
+            <button
+              className="picture-button"
+              aria-label={t('Change picture')}
+              aria-expanded={picking}
+              title={t('Change picture')}
+              onClick={() => setPicking(!picking)}
+            >
+              {seal}
+              <span aria-hidden="true">{t('Change')}</span>
+            </button>
+          ) : (
+            seal
+          )}
           <div className="who">
             <h2>{profile.username}</h2>
             <p className="hint">{t('Joined {date}', { date: day(profile.joined) })}</p>
@@ -167,6 +196,17 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
             </div>
           )}
         </header>
+
+        {mine && picking && (
+          <div className="kitten-picker" role="group" aria-label={t('Choose a picture')}>
+            {Array.from({ length: KITTENS }, (_, i) => i + 1).map((n) => (
+              <button key={n} aria-label={t('Kitten {n}', { n })} aria-pressed={profile.avatar === n} onClick={() => choose(n)}>
+                <img src={kittenUrl(n)} alt="" />
+              </button>
+            ))}
+            <button className="link" onClick={() => choose(0)}>{t('Use my initial')}</button>
+          </div>
+        )}
 
         <Figures
           items={[

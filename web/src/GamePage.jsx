@@ -1,3 +1,4 @@
+import { kittenUrl } from './Avatar.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import Clock from './Clock.jsx'
@@ -13,7 +14,7 @@ import { gameToReplay } from './sgf.js'
 
 // Who sits on a side. The server only knows colours, so names come from here:
 // your account if you have one, and otherwise what kind of player it is.
-function identity(colour, game, username) {
+function identity(colour, game, username, computer) {
   const seat = seatOf(game)
   const you = { name: username ?? t('Guest'), letter: username?.[0].toUpperCase() ?? '?', you: true }
   if (game.mode === 'local') {
@@ -21,14 +22,14 @@ function identity(colour, game, username) {
     return { name: t('Player 2'), letter: '2' }
   }
   if (seat === colour) return you
-  if (game.mode === 'ai') return { name: 'weiqi_zero AI', ai: true }
+  if (game.mode === 'ai') return { name: computer, ai: true }
   if (game.waiting) return { name: t('Waiting for a friend…'), letter: '…' }
   return { name: t(seat === null ? capitalise(colour) : 'Friend'), letter: seat === null ? '?' : 'F' }
 }
 
 // One player's strip, above or below the board: picture, name and time.
-function PlayerBar({ colour, game, username, captured, busy, onFlag, onProfile }) {
-  const player = identity(colour, game, username)
+function PlayerBar({ colour, game, username, computer, avatar, captured, busy, onFlag, onProfile }) {
+  const player = identity(colour, game, username, computer)
   // While the computer is replying the highlight is already on its side, so
   // nothing else has to change on screen.
   const replying = busy && game.mode === 'ai'
@@ -39,7 +40,7 @@ function PlayerBar({ colour, game, username, captured, busy, onFlag, onProfile }
     <div className={`player glass-${colour}${active ? ' active' : ''}`}>
       <Who className="strip-who" {...(Who === 'button' ? { onClick: onProfile, title: t('View profile') } : {})}>
         <span className={player.ai ? 'portrait ai' : player.you ? 'portrait you' : 'portrait'} aria-hidden="true">
-          {player.ai ? <Logo /> : player.letter}
+          {player.ai ? <Logo /> : player.you && avatar ? <img className="kitten" src={kittenUrl(avatar)} alt="" /> : player.letter}
           <span className={`dot dot-${colour}`} />
         </span>
         <span className="identity-lines">
@@ -144,7 +145,7 @@ function RulesLine({ game }) {
 }
 
 // Shows a game: the board between the two players, and the controls beside it.
-export default function GamePage({ game, busy, pending, error, onPlay, onPass, onNewGame, onJoin, onResign, onCancelInvite, onDraw, onReview, onFlag, onProfile, username }) {
+export default function GamePage({ game, busy, pending, error, onPlay, onPass, onNewGame, onJoin, onResign, onCancelInvite, onDraw, onReview, onFlag, onProfile, username, avatar, computer = 'weiqi_zero AI' }) {
   const [showScore, setShowScore] = useState(false)
   const [viewing, setViewing] = useState(null) // an earlier move, or null for the live board
   const counted = Boolean(game.detail) && !game.resigned && !game.drawn
@@ -177,7 +178,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
   // Your own side sits at the bottom, as at a real board.
   const bottom = seat === 'white' ? 'white' : 'black'
   const top = bottom === 'black' ? 'white' : 'black'
-  const bar = (colour) => <PlayerBar colour={colour} game={game} username={username} captured={captured[colour]} busy={busy} onFlag={onFlag} onProfile={onProfile} />
+  const bar = (colour) => <PlayerBar colour={colour} game={game} username={username} computer={computer} avatar={avatar} captured={captured[colour]} busy={busy} onFlag={onFlag} onProfile={onProfile} />
   const playing = !game.over && !joinOffer && seat !== null && !game.waiting
   // A draw is agreed between two people; the computer does not take one.
   const offered = game.draw_offer && game.draw_offer !== seat // your friend is asking
@@ -229,7 +230,14 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
             </header>
             {game.waiting && seat !== null && <InviteBox game={game} onCancel={onCancelInvite} />}
             {!finale && finished && <Count game={game} reveal />}
-            <MoveList game={game} shown={shown} onShow={show} />
+            {showScore && counted && !game.over ? (
+              <div className="live-score">
+                <Count game={game} />
+                <p className="hint">{t('Shaded areas are an estimate of who holds what right now.')}</p>
+              </div>
+            ) : (
+              <MoveList game={game} shown={shown} onShow={show} />
+            )}
             {past && (
               <button className="back-live" onClick={() => setViewing(null)}>
                 {t('Move {n} of {total}', { n: shown, total: moves.length })} · {t('Back to the game')}
@@ -286,12 +294,6 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
           </div>
         )}
 
-        {showScore && counted && !game.over && !joinOffer && (
-          <>
-            <Count game={game} />
-            <p className="hint">{t('Shaded areas are an estimate of who holds what right now.')}</p>
-          </>
-        )}
       </aside>
     </div>
   )

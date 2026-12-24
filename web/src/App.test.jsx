@@ -33,6 +33,8 @@ vi.mock('./api.js', () => ({
   getMyGames: vi.fn(),
   getGameReplay: vi.fn(),
   getAnalysisStatus: vi.fn(),
+  changeAvatar: vi.fn(),
+  getOpponent: vi.fn(),
 }))
 
 function makeGame(size = 9, overrides = {}) {
@@ -434,11 +436,17 @@ test('the account page changes the password and can delete the account', async (
   await userEvent.click(await screen.findByRole('button', { name: 'View profile' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Account and security' }))
 
+  expect(screen.queryByText('Recent games against the computer')).toBeNull()
+  expect(screen.queryByLabelText('Current password')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Sign out everywhere else' })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
   await userEvent.type(screen.getByLabelText('Current password'), 'old password!')
   await userEvent.type(screen.getByLabelText('New password'), 'new password!')
   await userEvent.type(screen.getByLabelText('Repeat new password'), 'new password!')
   await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
   expect(api.changePassword).toHaveBeenCalledWith('old password!', 'new password!')
+  expect(await screen.findByText('Password changed. Other devices have been signed out.')).toBeTruthy()
+  expect(screen.queryByLabelText('Current password')).toBeNull()
 
   await userEvent.click(screen.getByRole('button', { name: 'Delete account…' }))
   await userEvent.type(screen.getByLabelText('Enter your password to confirm'), 'new password!')
@@ -638,4 +646,34 @@ test('nothing flickers while the computer thinks: only the turn highlight moves'
   expect(document.querySelector('.player.active').textContent).toContain('weiqi_zero AI')
   await userEvent.click(screen.getByRole('button', { name: 'Pass' }))
   expect(api.playMove).toHaveBeenCalledTimes(1)
+})
+
+test('you can choose a kitten on your profile, and go back to your initial', async () => {
+  setToken('tok')
+  api.getMe.mockResolvedValue(account({ avatar: 0 }))
+  api.changeAvatar.mockResolvedValue(null)
+  showsProfile()
+  render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'View profile' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Change picture' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Kitten 4' }))
+  expect(api.changeAvatar).toHaveBeenCalledWith(4)
+  // the profile and the sidebar both show it
+  await waitFor(() => expect(document.querySelectorAll('img[src$="kitten_4.webp"]').length).toBeGreaterThan(1))
+  await userEvent.click(screen.getByRole('button', { name: 'Change picture' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Use my initial' }))
+  expect(api.changeAvatar).toHaveBeenLastCalledWith(0)
+  await waitFor(() => expect(document.querySelector('img[src*="kitten_"]')).toBeNull())
+})
+
+test('with KataGo on the server, every size has levels and it is named in the game', async () => {
+  api.getOpponent.mockResolvedValue({ name: 'KataGo', level_sizes: [9, 13, 19] })
+  api.createGame.mockResolvedValue(makeGame(19, { mode: 'ai' }))
+  render(<App />)
+  await userEvent.click(screen.getByRole('button', { name: 'Play the computer' }))
+  await userEvent.click(screen.getByRole('radio', { name: /19/ }))
+  await userEvent.click(await screen.findByRole('radio', { name: 'Hard' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Start game' }))
+  expect(api.createGame.mock.calls[0][3]).toMatchObject({ level: 'hard' })
+  expect(await screen.findByText('KataGo')).toBeTruthy()
 })

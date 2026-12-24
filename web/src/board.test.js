@@ -1,4 +1,4 @@
-import { canPlay, columnLabel, inviteUrl, starPoints, statusText } from './board.js'
+import { afterMove, canPlay, columnLabel, inviteUrl, starPoints, statusText } from './board.js'
 
 const game = (extra = {}) => ({
   human: 'black',
@@ -87,4 +87,29 @@ test('column labels skip the letter I like a real board', () => {
 test('the invite link points back at this page with the game id', () => {
   const location = { origin: 'https://example.com', pathname: '/' }
   expect(inviteUrl('abc', location)).toBe('https://example.com/?game=abc')
+})
+
+test('a stone shown before the server answers already takes what it captures', () => {
+  // White at the top left has one breath left, at (0, 1).
+  const board = [
+    [-1, 0, 0],
+    [1, 0, 0],
+    [0, 0, 0],
+  ]
+  expect(afterMove(board, 0, 1, 1)).toEqual([
+    [0, 1, 0],
+    [1, 0, 0],
+    [0, 0, 0],
+  ])
+  expect(board[0][0]).toBe(-1) // the real board is left alone
+})
+
+test('a whole group goes, but a group with a breath stays', () => {
+  const board = [
+    [-1, -1, 0],
+    [1, 1, 0],
+    [0, 0, -1],
+  ]
+  expect(afterMove(board, 0, 2, 1)[0]).toEqual([0, 0, 1])
+  expect(afterMove(board, 2, 0, 1)[0]).toEqual([-1, -1, 0])
 })

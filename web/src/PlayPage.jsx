@@ -21,15 +21,15 @@ const CLOCKS = [['none', 'No clock'], ['3+2', '3 + 2'], ['5+5', '5 + 5'], ['10+5
 
 
 // Who will sit on each side of the board with these choices.
-const seatName = (mode, color, side) => {
+const seatName = (mode, color, side, computer) => {
   if (mode === 'local') return t(side === 'black' ? 'Player 1' : 'Player 2')
   if (side === color) return t('You')
-  return mode === 'ai' ? 'weiqi_zero AI' : t('Friend')
+  return mode === 'ai' ? computer : t('Friend')
 }
 
 // The strip above or below the preview, like the ones shown during a game.
-function Seat({ side, mode, color, clock }) {
-  const name = seatName(mode, color, side)
+function Seat({ side, mode, color, clock, computer }) {
+  const name = seatName(mode, color, side, computer)
   const ai = mode === 'ai' && side !== color
   return (
     <div className={`player glass-${side}`}>
@@ -58,7 +58,7 @@ const clockRules = (choice) => {
 
 // The Play screen: the board beside the choices for a new game.
 // `onStart(mode, size, color, rules)` creates the game.
-export default function PlayPage({ onStart, busy, error, initialMode = 'local' }) {
+export default function PlayPage({ onStart, busy, error, initialMode = 'local', computer }) {
   const [mode, setMode] = useState(initialMode)
   const [size, setSize] = useState(9)
   const [color, setColor] = useState('black')
@@ -77,9 +77,9 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
       <div className="table">
         {/* The board you are about to play on. */}
         <div className="preview playing">
-          <div aria-hidden="true"><Seat side={far} mode={mode} color={mine} clock={clock} /></div>
+          <div aria-hidden="true"><Seat side={far} mode={mode} color={mine} clock={clock} computer={computer.name} /></div>
           <Board game={{ size, board: emptyBoard(size), last_move: null }} disabled />
-          <div aria-hidden="true"><Seat side={mine} mode={mode} color={mine} clock={clock} /></div>
+          <div aria-hidden="true"><Seat side={mine} mode={mode} color={mine} clock={clock} computer={computer.name} /></div>
         </div>
         <section className="card play-panel" aria-label={t('New game')}>
           <h2>{t('Play Go')}</h2>
@@ -101,7 +101,7 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
           </div>
           <div id="new-game" role="tabpanel" aria-labelledby={`tab-${mode}`}>
             <Segmented name="size" legend="Board size" options={SIZES} value={size} onChange={setSize} />
-            {mode === 'ai' && size === 9 && (
+            {mode === 'ai' && computer.level_sizes.includes(size) && (
               <Segmented name="level" legend="Difficulty" options={LEVELS} value={level} onChange={setLevel} />
             )}
             {mode !== 'local' && (
@@ -125,7 +125,7 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
                   scoring,
                   komi: komi === 'usual' ? null : komi,
                   score_check: scoreCheck,
-                  ...(mode === 'ai' && size === 9 ? { level } : {}),
+                  ...(mode === 'ai' && computer.level_sizes.includes(size) ? { level } : {}),
                   ...clockRules(clock),
                 })
               }

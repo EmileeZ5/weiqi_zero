@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { columnLabel, starPoints } from './board.js'
+import { afterMove, columnLabel, starPoints } from './board.js'
 import { useStoneEffects } from './useStoneEffects.js'
 import { t } from './i18n.js'
 
@@ -26,13 +26,7 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
   }
   const pendingFill = ghost === 'white' ? 'url(#stone-white-fill)' : 'url(#stone-black-fill)'
   // The board as the player sees it, including a stone still waiting for the server.
-  const shown = pending
-    ? board.map((row, r) =>
-        row.map((value, c) =>
-          r === pending.row && c === pending.col ? (ghost === 'white' ? -1 : 1) : value,
-        ),
-      )
-    : board
+  const shown = pending ? afterMove(board, pending.row, pending.col, ghost === 'white' ? -1 : 1) : board
   const { fresh, captured } = useStoneEffects(shown)
   // While the game is counted, Black's points light up first and White's second.
   const turn = (owner, r, c) => ({ animationDelay: `${(owner === 1 ? 0.2 : 1.8) + ((r + c) / (2 * size)) * 1.3}s` })

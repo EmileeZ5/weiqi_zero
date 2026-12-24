@@ -1,3 +1,4 @@
+import Avatar from './Avatar.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
@@ -61,7 +62,7 @@ export default function Sidebar({ view, user, onNavigate, onProfile }) {
             <ThemeSwitch />
             {user && (
               <button className="item" aria-label={t('View profile')} onClick={onProfile}>
-                <span className="avatar" aria-hidden="true">{user.username[0].toUpperCase()}</span>
+                <Avatar name={user.username} cat={user.avatar} />
               </button>
             )}
           </div>
@@ -111,7 +112,7 @@ export default function Sidebar({ view, user, onNavigate, onProfile }) {
               aria-label={t('View profile')}
               onClick={onProfile}
             >
-              <span className="avatar" aria-hidden="true">{user.username[0].toUpperCase()}</span>
+              <Avatar name={user.username} cat={user.avatar} />
               <span className="who">
                 <strong>{user.username}</strong>
               </span>

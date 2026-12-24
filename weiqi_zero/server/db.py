@@ -37,6 +37,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(32), unique=True)  # stored lower-case
     password_hash: Mapped[str] = mapped_column(String(255))
     bio: Mapped[str] = mapped_column(String(160), default="")
+    avatar: Mapped[int] = mapped_column(default=0)  # which kitten; 0: their initial
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
@@ -101,7 +102,10 @@ class GameRecord(Base):
 # Columns added after the first release. create_all only makes missing tables, so
 # a database made by an older version gets these added in place.
 _NEW_COLUMNS = {
-    "users": {"bio": "VARCHAR(160) NOT NULL DEFAULT ''"},
+    "users": {
+        "bio": "VARCHAR(160) NOT NULL DEFAULT ''",
+        "avatar": "INTEGER NOT NULL DEFAULT 0",
+    },
     "games": {
         "mode": "VARCHAR(8) NOT NULL DEFAULT 'ai'",
         "black_seat": "VARCHAR(64)",

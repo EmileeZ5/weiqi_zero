@@ -67,6 +67,8 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
     new URLSearchParams(window.location.search).has('game') ? 'play' : 'home',
   ) // 'home' | 'play' | 'puzzles' | 'games' | 'leaderboard' | 'account' | 'review'
   const [user, setUser] = useState(null) // { username, ratings } or null for a guest
+  // Who the computer is, and on which board sizes it has difficulty levels.
+  const [computer, setComputer] = useState({ name: 'weiqi_zero AI', level_sizes: [9] })
 
   const [game, setGame] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -129,6 +131,10 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
     setStartMode('online')
     closeGame()
   }
+
+  useEffect(() => {
+    api.getOpponent()?.then(setComputer).catch(() => {})
+  }, [])
 
   // If we have a saved login, check it is still good.
   useEffect(() => {
@@ -223,7 +229,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
   async function authenticate(mode, username, password) {
     const data = await (mode === 'register' ? api.register : api.login)(username, password)
     setToken(data.token)
-    setUser({ username: data.username, ratings: data.ratings })
+    setUser({ username: data.username, ratings: data.ratings, avatar: data.avatar })
     if (mode === 'register') openProfile(data.username) // meet your new page
     else setView('home')
   }
@@ -377,6 +383,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
           <ProfilePage
             name={player ?? user?.username}
             me={user?.username}
+            onAvatar={(avatar) => setUser((u) => ({ ...u, avatar }))}
             onAccount={() => setView('account')}
             onLogOut={logOut}
             onSignUp={() => {
@@ -391,7 +398,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
         )}
 
         {view === 'play' && !game && (
-          <PlayPage initialMode={startMode} onStart={start} busy={busy} error={error} />
+          <PlayPage initialMode={startMode} onStart={start} busy={busy} error={error} computer={computer} />
         )}
 
         {view === 'home' && (
@@ -436,6 +443,8 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             onDraw={draw}
             onFlag={flag}
             username={user?.username}
+            avatar={user?.avatar}
+            computer={computer.name}
             onProfile={() => openProfile(user?.username ?? null)}
             onReview={() =>
               api
