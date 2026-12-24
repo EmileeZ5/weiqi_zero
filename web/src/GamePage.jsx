@@ -29,7 +29,10 @@ function identity(colour, game, username) {
 // One player's strip, above or below the board: picture, name and time.
 function PlayerBar({ colour, game, username, captured, busy, onFlag, onProfile }) {
   const player = identity(colour, game, username)
-  const active = !game.over && !game.waiting && game.to_play === colour
+  // While the computer is replying the highlight is already on its side, so
+  // nothing else has to change on screen.
+  const replying = busy && game.mode === 'ai'
+  const active = !game.over && !game.waiting && (game.to_play === colour) !== replying
   // Your own picture and name open your profile.
   const Who = player.you && onProfile ? 'button' : 'span'
   return (
@@ -47,13 +50,6 @@ function PlayerBar({ colour, game, username, captured, busy, onFlag, onProfile }
           </span>
         </span>
       </Who>
-      {/* The highlight says whose turn it is; only the computer's thinking needs words. */}
-      {active && player.ai && busy && (
-        <span className="turn">
-          {t('Thinking')}
-          <span className="thinking" aria-hidden="true"><i /><i /><i /></span>
-        </span>
-      )}
       {game.clock && (
         <Clock seconds={game.clock[colour]} running={!game.over && game.clock.running === colour} onFlag={onFlag} />
       )}
@@ -224,8 +220,8 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
               <div>
                 {/* While the ending plays, it names the winner and the points. */}
                 <p
-                  // On a shared screen the highlighted player already says whose turn it is.
-                  className={game.mode === 'local' && !game.over && !game.waiting && !busy ? 'status sr-only' : 'status'}
+                  // Unless a friend is far away, the highlighted player already says whose turn it is.
+                  className={game.mode !== 'online' && !game.over ? 'status sr-only' : 'status'}
                   aria-live="polite"
                 >{finished && finale ? t('Game over') : statusText(game, busy)}</p>
                 <RulesLine game={game} />
@@ -259,16 +255,15 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
         <div className="actions">
           {playing && (
             <>
-              <button onClick={onPass} disabled={!playable} title={t('Two passes in a row end the game.')}>{t('Pass')}</button>
+              <button onClick={onPass} disabled={!canPlay(game) || viewing !== null} title={t('Two passes in a row end the game.')}>{t('Pass')}</button>
               {game.mode !== 'ai' && !offered && (
-                <button className="secondary" disabled={busy || game.draw_offer === seat} onClick={askDraw}>
+                <button className="secondary" disabled={game.draw_offer === seat} onClick={askDraw}>
                   <Icon name="draw" />
                   {t(game.draw_offer === seat ? 'Draw offered' : 'Draw')}
                 </button>
               )}
               <button
                 className="secondary danger"
-                disabled={busy}
                 onClick={() => window.confirm(t('Resign this game?')) && onResign()}
               >
                 <Icon name="resign" />

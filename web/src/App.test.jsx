@@ -626,3 +626,16 @@ test('an invite nobody has accepted can be cancelled to start something else', a
   expect(window.localStorage.getItem('weiqi_current')).toBeNull()
   expect(window.location.search).toBe('')
 })
+
+test('nothing flickers while the computer thinks: only the turn highlight moves', async () => {
+  api.createGame.mockResolvedValue(makeGame())
+  api.playMove.mockReturnValue(new Promise(() => {}))
+  render(<App />)
+  await startAi()
+  await userEvent.click(await screen.findByLabelText('point 4,4'))
+  expect(screen.queryByText('Thinking')).toBeNull()
+  for (const name of ['Pass', 'Resign']) expect(screen.getByRole('button', { name }).disabled).toBe(false)
+  expect(document.querySelector('.player.active').textContent).toContain('weiqi_zero AI')
+  await userEvent.click(screen.getByRole('button', { name: 'Pass' }))
+  expect(api.playMove).toHaveBeenCalledTimes(1)
+})

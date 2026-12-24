@@ -1229,13 +1229,7 @@ button.strip-who:hover { background: var(--hairline); }
   background: var(--accent); color: var(--bg); font-size: 0.78rem; font-weight: 700; white-space: nowrap;
 }
 .playing .player .turn + .clock { margin-left: 10px; }
-.thinking { display: inline-flex; gap: 3px; }
-.thinking i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: think 1s ease-in-out infinite; }
-.thinking i:nth-child(2) { animation-delay: 0.15s; }
-.thinking i:nth-child(3) { animation-delay: 0.3s; }
-@keyframes think { 50% { translate: 0 -4px; } }
-:root[data-animations='off'] .playing .player .dot, :root[data-animations='off'] .thinking i { animation: none; }
-
+:root[data-animations='off'] .playing .player .dot, :root[data-animations='off'] 
 /* A small stone-coloured marker on every point a side holds, as Go sites do. */
 .area-black { fill: #17171b; stroke: rgba(255, 255, 255, 0.25); stroke-width: 1; }
 .area-white { fill: #fbf9f2; stroke: rgba(40, 25, 5, 0.45); stroke-width: 1; }
@@ -1485,7 +1479,8 @@ button.strip-who:hover { background: var(--hairline); }
 .outcome.ended .status { font-family: var(--serif); font-size: 1.35rem; }
 .outcome p { margin: 0; }
 /* The list is as tall as the game needs, up to a point. */
-.playing .move-list { height: auto; min-height: 96px; max-height: 34vh; }
+/* One height from the first move to the last, so the buttons below stay put. */
+.playing .move-list { height: clamp(96px, 34vh, 320px); }
 .playing .stepper button { min-height: 34px; padding: 4px 0; border-radius: 10px; }
 .playing .actions { flex-wrap: nowrap; }
 .playing .actions:empty { display: none; }
@@ -1559,7 +1554,7 @@ button.strip-who:hover { background: var(--hairline); }
 @media (max-height: 700px) {
   .game-layout > .side { padding: 14px; gap: 10px; }
   .game-layout > .side .actions button { min-height: 40px; }
-  .playing .move-list { min-height: 60px; max-height: 26vh; }
+  .playing .move-list { height: clamp(60px, 26vh, 220px); }
   .playing .stepper button { min-height: 32px; }
   .game-layout.playing > .board-wrap { gap: 4px; }
   .playing .player { min-height: 40px; padding: 2px 12px; }
