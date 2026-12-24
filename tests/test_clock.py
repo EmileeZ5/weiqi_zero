@@ -39,3 +39,11 @@ def test_a_game_without_minutes_has_no_clock():
     web = TestClient(create_app())
     assert web.post("/games", json={"mode": "local"}).json()["clock"] is None
     assert web.post("/games", json={"minutes": 100000}).status_code == 422
+
+
+def test_the_game_lists_its_moves_so_players_can_look_back():
+    web = TestClient(create_app())
+    game = web.post("/games", json={"mode": "local"}).json()
+    web.post(f"/games/{game['id']}/move", json={"row": 2, "col": 3})
+    state = web.post(f"/games/{game['id']}/move", json={"is_pass": True}).json()
+    assert state["moves"] == [[2, 3], None]

@@ -496,3 +496,11 @@ test('an unfinished game can be resumed after leaving, and the score shown', asy
   await userEvent.click(await screen.findByRole('button', { name: 'Resume game' }))
   expect(await screen.findByRole('button', { name: 'Resign' })).toBeTruthy()
 })
+
+test('a guest can open a profile page that invites them to sign up', async () => {
+  render(<App />)
+  await userEvent.click(screen.getAllByRole('button', { name: 'Profile' })[0])
+  expect(await screen.findByText('You are playing without an account.')).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Create an account' }))
+  expect(screen.getByRole('button', { name: 'Register' })).toBeTruthy()
+})

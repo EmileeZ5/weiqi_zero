@@ -82,7 +82,7 @@ export default function Sidebar({ view, user, onNavigate, onProfile }) {
                 setMoreOpen(false)
                 setSettingsOpen(true)
               })}
-              {user && item('user', 'View profile', () => {
+              {item('user', user ? 'View profile' : 'Profile', () => {
                 setMoreOpen(false)
                 onProfile()
               })}
@@ -117,6 +117,11 @@ export default function Sidebar({ view, user, onNavigate, onProfile }) {
               </span>
             </button>
           ) : (
+            <>
+            <button className={view === 'profile' ? 'item active' : 'item'} aria-label={t('Profile')} onClick={onProfile}>
+              <span className="avatar guest" aria-hidden="true">?</span>
+              <span>{t('Profile')}</span>
+            </button>
             <button
               className={view === 'account' ? 'item active' : 'item'}
               aria-label={t('Log in / Register')}
@@ -125,6 +130,7 @@ export default function Sidebar({ view, user, onNavigate, onProfile }) {
               <Icon name="user" />
               <span>{t('Log in')}</span>
             </button>
+            </>
           )}
         </div>
       </header>

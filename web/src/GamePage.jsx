@@ -1,26 +1,88 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import Clock from './Clock.jsx'
 import Count from './Count.jsx'
-import { canPlay, capitalise, inviteUrl, seatOf, statusText } from './board.js'
+import { canPlay, capitalise, columnLabel, inviteUrl, seatOf, statusText } from './board.js'
 import { t } from './i18n.js'
+import { liveFrames } from './replay.js'
 
-function PlayerRow({ colour, game, onFlag }) {
+function Who({ as: Tag = 'span', children, ...rest }) {
+  return (
+    <Tag className="strip-who" {...rest}>
+      {children}
+    </Tag>
+  )
+}
+
+// One player's strip, above or below the board: who they are and their time.
+function PlayerBar({ colour, game, captured, onFlag, onProfile }) {
   const seat = seatOf(game)
   const active = !game.over && !game.waiting && game.to_play === colour
-  const tag =
-    seat === colour ? 'You' : seat === 'both' ? null : game.mode === 'ai' ? 'AI' : null
+  const tag = seat === colour ? 'You' : seat === 'both' ? null : game.mode === 'ai' ? 'AI' : null
   return (
-    <li className={active ? 'player active' : 'player'}>
-      <span className={`dot dot-${colour}`} aria-hidden="true" />
-      <span className="player-name">{t(capitalise(colour))}</span>
-      {tag && <span className="tag">{t(tag)}</span>}
+    <div className={active ? 'player active' : 'player'}>
+      {/* Your own strip opens your profile. */}
+      <Who
+        {...(onProfile && (seat === colour || seat === 'both') ? { as: 'button', onClick: onProfile, title: t('View profile') } : {})}
+      >
+        <span className={`dot dot-${colour}`} aria-hidden="true" />
+        <span className="player-name">{t(capitalise(colour))}</span>
+        {tag && <span className="tag">{t(tag)}</span>}
+      </Who>
+      {captured > 0 && <span className="captured">{t('Captured {n}', { n: captured })}</span>}
       {active && <span className="turn">{t('to play')}</span>}
-      {game.score && <span className="area">{game.score[colour]}</span>}
       {game.clock && (
         <Clock seconds={game.clock[colour]} running={!game.over && game.clock.running === colour} onFlag={onFlag} />
       )}
-    </li>
+    </div>
+  )
+}
+
+// The moves so far, two to a row. Click one to look back at it.
+function MoveList({ game, shown, onShow }) {
+  const moves = game.moves ?? []
+  const end = useRef(null)
+  useEffect(() => {
+    // Keep the newest move in sight without scrolling the whole page.
+    const list = end.current
+    if (list) list.scrollTop = list.scrollHeight
+  }, [moves.length])
+
+  const cell = (index) =>
+    index < moves.length && (
+      <button className="move" aria-current={shown === index + 1} onClick={() => onShow(index + 1)}>
+        {moves[index] ? `${columnLabel(moves[index][1])}${game.size - moves[index][0]}` : t('Pass')}
+      </button>
+    )
+  const step = (label, glyph, target) => (
+    <button className="secondary" aria-label={t(label)} title={t(label)} disabled={target === shown} onClick={() => onShow(target)}>
+      {glyph}
+    </button>
+  )
+
+  return (
+    <section className="history" aria-label={t('Moves')}>
+      <div className="move-list" ref={end}>
+        {moves.length === 0 && <p className="hint">{t('No moves yet.')}</p>}
+        <ol>
+          {moves.map((_, i) =>
+            i % 2 === 0 ? (
+              <li key={i}>
+                <span>{i / 2 + 1}.</span>
+                {cell(i)}
+                {cell(i + 1)}
+              </li>
+            ) : null,
+          )}
+        </ol>
+      </div>
+      <div className="stepper">
+        {step('First move', '⏮', 0)}
+        {step('Previous move', '‹', Math.max(0, shown - 1))}
+        {step('Next move', '›', Math.min(moves.length, shown + 1))}
+        {step('Latest move', '⏭', moves.length)}
+      </div>
+    </section>
   )
 }
 
@@ -61,28 +123,44 @@ function RulesLine({ game }) {
   return <p className="rules-line">{parts.filter(Boolean).join(' · ')}</p>
 }
 
-// Shows a game: the board, whose turn it is, and what you can do.
-export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onJoin, onResign, onReview, onFlag }) {
+// Shows a game: the board between the two players, and the controls beside it.
+export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onJoin, onResign, onReview, onFlag, onProfile }) {
   const [showScore, setShowScore] = useState(false)
+  const [viewing, setViewing] = useState(null) // an earlier move, or null for the live board
   const counted = Boolean(game.detail) && !game.resigned
   const finished = game.over && counted
   const seat = seatOf(game)
   const joinOffer = game.mode === 'online' && game.you === null && game.waiting
   const joinColour = game.human === 'black' ? 'white' : 'black'
-  const playable = canPlay(game) && !busy
+  const playable = canPlay(game) && !busy && viewing === null
   const ghost = seat === 'both' ? game.to_play : seat === 'black' || seat === 'white' ? seat : null
 
+  const moves = game.moves ?? []
+  const frames = useMemo(() => liveFrames(game.size, game.moves ?? []), [game.size, game.moves])
+  const shown = viewing === null ? moves.length : Math.min(viewing, moves.length)
+  const past = viewing === null ? null : frames[shown]
+  const captured = frames[shown].captures
+  const show = (n) => setViewing(n >= moves.length ? null : n)
+
+  // Your own side sits at the bottom, as at a real board.
+  const bottom = seat === 'white' ? 'white' : 'black'
+  const top = bottom === 'black' ? 'white' : 'black'
+  const bar = (colour) => <PlayerBar colour={colour} game={game} captured={captured[colour]} onFlag={onFlag} onProfile={onProfile} />
+  const playing = !game.over && !joinOffer && seat !== null && !game.waiting
+
   return (
-    <div className="game-layout">
+    <div className="game-layout playing">
       <div className="board-wrap">
+        {bar(top)}
         <Board
-          game={game}
+          game={past ? { size: game.size, board: past.board, last_move: past.last } : game}
           onPlay={onPlay}
           disabled={!playable}
-          pending={pending}
-          ghost={ghost}
-          territory={finished || (showScore && counted) ? game.territory : null}
+          pending={past ? null : pending}
+          ghost={past ? null : ghost}
+          territory={!past && (finished || (showScore && counted)) ? game.territory : null}
         />
+        {bar(bottom)}
       </div>
 
       <aside className="card side">
@@ -97,16 +175,20 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
           </div>
         ) : (
           <>
-            <p className="status" aria-live="polite">{statusText(game, busy)}</p>
-            <ul className="players">
-              <PlayerRow colour="black" game={game} onFlag={onFlag} />
-              <PlayerRow colour="white" game={game} onFlag={onFlag} />
-            </ul>
-            <RulesLine game={game} />
+            <div>
+              <p className="status" aria-live="polite">{statusText(game, busy)}</p>
+              <RulesLine game={game} />
+            </div>
             {game.waiting && seat !== null && <InviteBox game={game} />}
             {(finished || (showScore && counted)) && <Count game={game} reveal={finished} />}
             {showScore && !game.over && (
               <p className="hint">{t('Shaded areas are an estimate of who holds what right now.')}</p>
+            )}
+            <MoveList game={game} shown={shown} onShow={show} />
+            {past && (
+              <button className="back-live" onClick={() => setViewing(null)}>
+                {t('Move {n} of {total}', { n: shown, total: moves.length })} · {t('Back to the game')}
+              </button>
             )}
           </>
         )}
@@ -114,7 +196,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
         {error && <p role="alert" className="error">{error}</p>}
 
         <div className="actions">
-          {!game.over && !joinOffer && seat !== null && !game.waiting && (
+          {playing && (
             <button onClick={onPass} disabled={!playable}>{t('Pass')}</button>
           )}
           {counted && !game.over && !game.waiting && !joinOffer && (
@@ -122,9 +204,9 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
               {t(showScore ? 'Hide score' : 'Show score')}
             </button>
           )}
-          {!game.over && !joinOffer && seat !== null && !game.waiting && (
+          {playing && (
             <button
-              className="secondary"
+              className="secondary danger"
               disabled={busy}
               onClick={() => window.confirm(t('Resign this game?')) && onResign()}
             >
@@ -136,11 +218,11 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
             {t(game.over ? 'New game' : 'Leave game')}
           </button>
         </div>
-        {!game.over && !game.waiting && seat !== null && (
-          <p className="hint">
-            {t('Two passes in a row end the game.')} {t('Capture dead stones first: every stone left counts as alive.')}{' '}
-            {t('Leaving keeps the game; you can resume it.')}
-          </p>
+        {playing && (
+          <details className="how">
+            <summary>{t('How does a game end?')}</summary>
+            <p className="hint">{t('Both players pass in a row. Capture dead stones first: every stone left on the board counts as alive. You can leave and resume the game later.')}</p>
+          </details>
         )}
       </aside>
     </div>

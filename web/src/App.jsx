@@ -52,6 +52,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
   const [recordId, setRecordId] = useState(null) // game record to open straight away
   const [startMode, setStartMode] = useState('local') // picked on the home screen
   const [reviewing, setReviewing] = useState(null) // the replay of a game just played
+  const [authMode, setAuthMode] = useState('login')
   const [player, setPlayer] = useState(null) // whose profile is open
   // An invite link or a refresh goes straight to its game.
   const [view, setView] = useState(() =>
@@ -234,7 +235,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
           setStartMode('local')
           setView(next)
         }}
-        onProfile={() => openProfile(user.username)}
+        onProfile={() => openProfile(user?.username ?? null)}
       />
       <div className="page">
       <main>
@@ -244,7 +245,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             <button onClick={resume}>{t('Resume game')}</button>
           </div>
         )}
-        {view === 'account' && !user && <AuthPanel onSubmit={authenticate} />}
+        {view === 'account' && !user && <AuthPanel initialMode={authMode} onSubmit={authenticate} />}
 
         {view === 'account' && user && (
           <AccountPage
@@ -268,8 +269,21 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
 
         {view === 'search' && <SearchPage onPlayer={openProfile} />}
 
-        {view === 'profile' && player && (
-          <ProfilePage name={player} me={user?.username} onAccount={() => setView('account')} onLogOut={logOut} />
+        {view === 'profile' && (
+          <ProfilePage
+            name={player ?? user?.username}
+            me={user?.username}
+            onAccount={() => setView('account')}
+            onLogOut={logOut}
+            onSignUp={() => {
+              setAuthMode('register')
+              setView('account')
+            }}
+            onLogIn={() => {
+              setAuthMode('login')
+              setView('account')
+            }}
+          />
         )}
 
         {view === 'play' && !game && (
@@ -310,6 +324,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             onJoin={join}
             onResign={resign}
             onFlag={flag}
+            onProfile={() => openProfile(user?.username ?? null)}
             onReview={() =>
               api
                 .getGameReplay(game.id)
@@ -324,12 +339,15 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
       </main>
 
     </div>
-    <Footer
-      onNavigate={(next) => {
-        setView(next)
-        document.documentElement.scrollTop = 0
-      }}
-    />
+    {/* Nothing below a game: the board has the screen. */}
+    {!(view === 'play' && game) && (
+      <Footer
+        onNavigate={(next) => {
+          setView(next)
+          document.documentElement.scrollTop = 0
+        }}
+      />
+    )}
     </div>
   )
 }

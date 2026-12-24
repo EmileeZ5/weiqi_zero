@@ -37,13 +37,6 @@ export default function Footer({ onNavigate }) {
 
   return (
     <footer className="site-footer">
-      <div className="footer-cta">
-        <div>
-          <p className="footer-title">{t('Your move.')}</p>
-          <p>{t('Start a game in seconds. No account needed.')}</p>
-        </div>
-        <button onClick={() => onNavigate?.('play')}>{t('Play now')}</button>
-      </div>
       <div className="footer-inner">
         <div className="footer-about">
           <p className="footer-name">

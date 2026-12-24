@@ -179,6 +179,7 @@ class GameState(BaseModel):
     score_check: bool
     clock: ClockState | None
     timed_out: bool  # the game was lost on time
+    moves: list[tuple[int, int] | None]  # every move so far, None for a pass
     resigned: str | None
 
 
@@ -413,6 +414,7 @@ def _state(
         score_check=game.score_check,
         clock=_clock(game),
         timed_out=game.timed_out,
+        moves=[None if m is None else (m[0], m[1]) for m in game.moves],
         resigned=game.resigned,
     )
 

@@ -16,8 +16,66 @@ const AWARDS = [
   ['On a streak', 'Solve a puzzle three days in a row', (p) => p.streak >= 3, true],
 ]
 
+function Awards({ facts, own }) {
+  return (
+    <ul className="badges">
+      {AWARDS.filter(([, , , private_]) => own || !private_).map(([title, how, earned]) => (
+        <li key={title} className={facts && earned(facts) ? 'badge earned' : 'badge'}>
+          <span className="medal" aria-hidden="true" />
+          <strong>{t(title)}</strong>
+          <small>{t(how)}</small>
+          <small className="state">{t(facts && earned(facts) ? 'Earned' : 'Not yet')}</small>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// What a visitor without an account sees: what they have, and what signing up adds.
+function GuestProfile({ onSignUp, onLogIn }) {
+  const facts = { played: 0, wins: 0, solved: solvedIds().length, streak: streak() }
+  return (
+    <div className="profile">
+      <section className="card hero-card">
+        <div className="banner" aria-hidden="true" />
+        <div className="identity">
+          <span className="avatar big guest" aria-hidden="true">?</span>
+          <div>
+            <h2>{t('Guest')}</h2>
+            <p className="hint">{t('You are playing without an account.')}</p>
+          </div>
+        </div>
+        <div className="signup">
+          <div>
+            <h3>{t('Keep your games')}</h3>
+            <ul>
+              <li>{t('A profile with your record on every board size')}</li>
+              <li>{t('Every game against the computer saved to replay')}</li>
+              <li>{t('Ranked play when it arrives')}</li>
+            </ul>
+          </div>
+          <div className="signup-actions">
+            <button onClick={onSignUp}>{t('Create an account')}</button>
+            <button className="secondary" onClick={onLogIn}>{t('I already have an account')}</button>
+          </div>
+        </div>
+        <dl className="headline">
+          <div><dt>{t('Puzzles solved')}</dt><dd>{facts.solved}</dd></div>
+          <div><dt>{t('Day streak')}</dt><dd>{facts.streak}</dd></div>
+          <div><dt>{t('Games finished')}</dt><dd>–</dd></div>
+          <div><dt>{t('Win rate')}</dt><dd>–</dd></div>
+        </dl>
+      </section>
+      <section className="card">
+        <h3>{t('Awards')}</h3>
+        <Awards facts={facts} own />
+      </section>
+    </div>
+  )
+}
+
 // A player's page: who they are, how they play, and their games.
-export default function ProfilePage({ name, me, onAccount, onLogOut }) {
+export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, onLogIn }) {
   const [draft, setDraft] = useState(null) // the bio while you edit it
   const [profile, setProfile] = useState(null)
   const [games, setGames] = useState([])
@@ -30,10 +88,12 @@ export default function ProfilePage({ name, me, onAccount, onLogOut }) {
     setProfile(null)
     setError(null)
     setTab('overview')
+    if (!name) return
     getProfile(name).then(setProfile).catch((e) => setError(e.message))
     if (name === me) getMyGames().then(setGames).catch((e) => setError(e.message))
   }, [name, me])
 
+  if (!name) return <GuestProfile onSignUp={onSignUp} onLogIn={onLogIn} />
   if (replay) return <ReplayViewer replay={replay} onClose={() => setReplay(null)} />
   if (!profile) {
     return error ? <p role="alert" className="error">{error}</p> : <p className="hint">{t('Loading…')}</p>
@@ -42,27 +102,23 @@ export default function ProfilePage({ name, me, onAccount, onLogOut }) {
   const facts = { ...profile, solved: mine ? solvedIds().length : 0, streak: mine ? streak() : 0 }
   const tabs = [['overview', 'Overview'], ...(mine ? [['games', 'Games']] : []), ['awards', 'Awards']]
   const rate = profile.played ? Math.round((100 * profile.wins) / profile.played) : 0
-  const stat = (label, value) => (
-    <div className="stat" key={label}>
-      <small>{label}</small>
-      <strong>{value}</strong>
-    </div>
-  )
-
   return (
-    <div className="account">
-      <section className="card profile-head">
-        <span className="avatar big" aria-hidden="true">{profile.username[0].toUpperCase()}</span>
-        <div>
-          <h2>{profile.username}</h2>
-          <p className="hint">{t('Joined {date}', { date: day(`${profile.joined}T12:00:00`) })} · {t('Unranked: ranked play is coming soon')}</p>
-        </div>
-        {mine && (
-          <div className="row">
-            <button className="secondary" onClick={onAccount}>{t('Account and security')}</button>
-            <button className="secondary" onClick={onLogOut}>{t('Log out')}</button>
+    <div className="profile">
+      <section className="card hero-card">
+        <div className="banner" aria-hidden="true" />
+        <div className="identity">
+          <span className="avatar big" aria-hidden="true">{profile.username[0].toUpperCase()}</span>
+          <div>
+            <h2>{profile.username}</h2>
+            <p className="hint">{t('Joined {date}', { date: day(`${profile.joined}T12:00:00`) })} · {t('Unranked: ranked play is coming soon')}</p>
           </div>
-        )}
+          {mine && (
+            <div className="row">
+              <button className="secondary" onClick={onAccount}>{t('Account and security')}</button>
+              <button className="secondary" onClick={onLogOut}>{t('Log out')}</button>
+            </div>
+          )}
+        </div>
         {draft === null ? (
           <div className="bio">
             {profile.bio && <p>{profile.bio}</p>}
@@ -90,6 +146,14 @@ export default function ProfilePage({ name, me, onAccount, onLogOut }) {
             <button type="button" className="secondary" onClick={() => setDraft(null)}>{t('Cancel')}</button>
           </form>
         )}
+        <dl className="headline">
+          <div><dt>{t('Win rate')}</dt><dd>{rate}%</dd></div>
+          <div><dt>{t('Games finished')}</dt><dd>{profile.played}</dd></div>
+          <div><dt>{t('Wins')}</dt><dd className="good">{profile.wins}</dd></div>
+          <div><dt>{t('Losses')}</dt><dd className="bad">{profile.played - profile.wins}</dd></div>
+          {mine && <div><dt>{t('Puzzles solved')}</dt><dd>{facts.solved}</dd></div>}
+          {mine && <div><dt>{t('Day streak')}</dt><dd>{facts.streak}</dd></div>}
+        </dl>
       </section>
 
       <div className="chips" role="tablist">
@@ -103,19 +167,7 @@ export default function ProfilePage({ name, me, onAccount, onLogOut }) {
       {error && <p role="alert" className="error">{error}</p>}
 
       {tab === 'overview' && (
-        <>
-          <section className="card summary">
-            <div className="ring" style={{ '--rate': `${rate}%` }}>
-              <span><strong>{rate}%</strong><small>{t('Win rate')}</small></span>
-            </div>
-            <div className="numbers">
-              {stat(t('Games finished'), profile.played)}
-              {stat(t('Wins'), profile.wins)}
-              {stat(t('Losses'), profile.played - profile.wins)}
-              {mine && stat(t('Puzzles solved'), facts.solved)}
-              {mine && stat(t('Day streak'), facts.streak)}
-            </div>
-          </section>
+        <div className="columns">
           <section className="card">
             <h3>{t('Recent form')}</h3>
             {profile.form?.length ? (
@@ -138,7 +190,7 @@ export default function ProfilePage({ name, me, onAccount, onLogOut }) {
               </div>
             ))}
           </section>
-        </>
+        </div>
       )}
 
       {tab === 'games' && (
@@ -159,15 +211,9 @@ export default function ProfilePage({ name, me, onAccount, onLogOut }) {
       )}
 
       {tab === 'awards' && (
-        <div className="stats">
-          {AWARDS.filter(([, , , own]) => mine || !own).map(([title, how, earned]) => (
-            <div key={title} className={earned(facts) ? 'card stat award earned' : 'card stat award'}>
-              <strong>{t(title)}</strong>
-              <small>{t(how)}</small>
-              <small>{t(earned(facts) ? 'Earned' : 'Not yet')}</small>
-            </div>
-          ))}
-        </div>
+        <section className="card">
+          <Awards facts={facts} own={mine} />
+        </section>
       )}
     </div>
   )

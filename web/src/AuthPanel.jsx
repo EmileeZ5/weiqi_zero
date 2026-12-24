@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { t } from './i18n.js'
 
 // Log in or register. `onSubmit(mode, username, password)` should throw on failure.
-export default function AuthPanel({ onSubmit }) {
-  const [mode, setMode] = useState('login')
+export default function AuthPanel({ onSubmit, initialMode = 'login' }) {
+  const [mode, setMode] = useState(initialMode)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
