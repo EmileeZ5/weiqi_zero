@@ -54,7 +54,7 @@ export default function SearchPage({ onPlayer }) {
 
   return (
     <div className="account">
-      <section className="card">
+      <section className="card search-card">
         <h2>{t('Find a player')}</h2>
         <p className="hint">{t('Type the first letters of a username.')}</p>
         <input
@@ -90,7 +90,7 @@ export default function SearchPage({ onPlayer }) {
           </div>
         )}
       </section>
-      <section className="card">
+      <section className="card search-card">
         <h3>{t('Most active players')}</h3>
         {active.length === 0 ? (
           <p className="hint">{t('Nobody has finished a game yet. Create an account and be the first.')}</p>

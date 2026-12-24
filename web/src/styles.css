@@ -1402,3 +1402,40 @@ button.strip-who:hover { background: var(--hairline); }
 
 /* The menu starts under the logo; only the bottom group is pushed down. */
 .sidebar nav { margin: 8px 0 auto; }
+
+/* ----------------------------- profile: one inset (24px) for everything */
+
+.app main .profile .hero-card { padding: 0; }
+.profile .identity { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 0; padding: 24px; }
+.profile .identity .avatar.big { width: 72px; height: 72px; font-size: 1.9rem; border: 0; border-radius: 18px; }
+.profile .identity .row { margin: 0 0 0 auto; gap: 10px; }
+.profile .identity h2 { line-height: 1.2; }
+.profile .hero-card .bio { padding: 0 24px; }
+.profile .hero-card .bio:not(:empty) { padding-bottom: 20px; }
+.profile .signup { display: block; margin: 0; padding: 0 24px 24px; border-radius: 0; background: none; }
+.profile .signup h3 { margin: 0 0 8px; font-size: 0.95rem; }
+.profile .signup ul { display: flex; flex-wrap: wrap; gap: 6px 28px; padding-left: 18px; }
+.profile .headline { margin: 0; }
+.profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: var(--gap); align-items: stretch; }
+.profile-grid > .card { margin: 0; }
+.profile-grid > .card:only-child { grid-column: 1 / -1; }
+.profile .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 430px); }
+/* Awards read as a list, so there is never a ragged last row. */
+.profile .badges { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.profile .badge { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-rows: auto auto; justify-items: start; align-items: center; gap: 0 14px; padding: 10px 14px; text-align: left; }
+.profile .badge .medal { grid-row: 1 / 3; width: 36px; height: 36px; }
+.profile .badge strong { grid-column: 2; }
+.profile .badge small:not(.state) { grid-column: 2; }
+.profile .badge .state { grid-column: 3; grid-row: 1 / 3; justify-self: end; }
+@media (max-width: 900px) {
+  .profile-grid, .profile .columns { grid-template-columns: minmax(0, 1fr); }
+  .profile .identity .row { margin: 0; width: 100%; }
+}
+
+/* Heading, help, box and results each keep the same distance apart. */
+.search-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+.search-card :is(h2, h3, p, ul, .recent) { margin: 0; }
+.search-card h2 + p { margin-top: -8px; }
+.search-card .find-box { width: 100%; margin: 0; box-sizing: border-box; }
+.search-card ul.rows:empty { display: none; }
+.search-card .recent { display: grid; gap: 8px; }

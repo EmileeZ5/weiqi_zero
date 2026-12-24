@@ -38,27 +38,24 @@ function GuestProfile({ onSignUp, onLogIn }) {
   return (
     <div className="profile">
       <section className="card hero-card">
-        <div className="banner" aria-hidden="true" />
         <div className="identity">
           <span className="avatar big guest" aria-hidden="true">?</span>
           <div>
             <h2>{t('Guest')}</h2>
             <p className="hint">{t('You are playing without an account.')}</p>
           </div>
-        </div>
-        <div className="signup">
-          <div>
-            <h3>{t('Keep your games')}</h3>
-            <ul>
-              <li>{t('A profile with your record on every board size')}</li>
-              <li>{t('Every game against the computer saved to replay')}</li>
-              <li>{t('Ranked play when it arrives')}</li>
-            </ul>
-          </div>
-          <div className="signup-actions">
+          <div className="row">
             <button onClick={onSignUp}>{t('Create an account')}</button>
             <button className="secondary" onClick={onLogIn}>{t('I already have an account')}</button>
           </div>
+        </div>
+        <div className="signup">
+          <h3>{t('Keep your games')}</h3>
+          <ul>
+            <li>{t('A profile with your record on every board size')}</li>
+            <li>{t('Every game against the computer saved to replay')}</li>
+            <li>{t('Ranked play when it arrives')}</li>
+          </ul>
         </div>
         <dl className="headline">
           <div><dt>{t('Puzzles solved')}</dt><dd>{facts.solved}</dd></div>
@@ -67,11 +64,13 @@ function GuestProfile({ onSignUp, onLogIn }) {
           <div><dt>{t('Win rate')}</dt><dd>–</dd></div>
         </dl>
       </section>
-      <PuzzleProgress />
-      <section className="card">
-        <h3>{t('Awards')}</h3>
-        <Awards facts={facts} own />
-      </section>
+      <div className="profile-grid">
+        <PuzzleProgress />
+        <section className="card">
+          <h3>{t('Awards')}</h3>
+          <Awards facts={facts} own />
+        </section>
+      </div>
     </div>
   )
 }
@@ -107,7 +106,6 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
   return (
     <div className="profile">
       <section className="card hero-card">
-        <div className="banner" aria-hidden="true" />
         <div className="identity">
           <span className="avatar big" aria-hidden="true">{profile.username[0].toUpperCase()}</span>
           <div>
