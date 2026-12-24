@@ -238,7 +238,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
         <div className="actions">
           {playing && (
             <>
-              <button onClick={onPass} disabled={!playable}>{t('Pass')}</button>
+              <button onClick={onPass} disabled={!playable} title={t('Two passes in a row end the game.')}>{t('Pass')}</button>
               <button
                 className="secondary danger"
                 disabled={busy}
@@ -266,12 +266,6 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
           )}
           {!game.over && <button onClick={onLeave}>{t('Leave game')}</button>}
         </div>
-        {playing && (
-          <details className="how">
-            <summary>{t('How does a game end?')}</summary>
-            <p className="hint">{t('Both players pass in a row. Capture dead stones first: every stone left on the board counts as alive. You can leave and resume the game later.')}</p>
-          </details>
-        )}
       </aside>
     </div>
   )

@@ -400,6 +400,9 @@ const WORDS = [
   ['Music volume', '音乐音量', '音楽の音量', '음악 음량'],
   ['Replay game', '回放本局', '棋譜を再生', '다시 보기'],
   ['Music by', '音乐：', '音楽：', '음악:'],
+  ['Black to play', '黑先', '黒番', '흑 차례'],
+  ['Black to play · moves: {n}', '黑先 · {n} 手', '黒番 · {n}手', '흑 차례 · {n}수'],
+  ['Two passes in a row end the game.', '双方连续停一手即终局。', '両者が続けてパスすると終局です。', '두 번 연속 패스하면 대국이 끝납니다.'],
   // answers from the server
   ['too many requests, try again later', '请求过于频繁，请稍后再试', '操作が多すぎます。後でお試しください', '요청이 너무 많습니다. 잠시 후 다시 하세요'],
   ['Could not reach the server. Is it running?', '无法连接服务器。', 'サーバーに接続できません。', '서버에 연결할 수 없습니다.'],

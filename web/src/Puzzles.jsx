@@ -23,13 +23,8 @@ const goalOf = (puzzle) =>
         detail: t('Moves: {n}. White may answer in any way.', { n: puzzle.moves }),
       }
 
-const FEEDBACK = {
-  start: ['Your move', 'Black plays first. Click a point on the board.'],
-  continue: ['Good move', 'White has answered. Keep going.'],
-  solved: ['Solved', 'White cannot get out of this.'],
-  wrong: ['Not that one', 'White can escape now. Start over and look again.'],
-  illegal: ['Not allowed', 'You cannot play there. Pick another point.'],
-}
+// One short line after each move.
+const FEEDBACK = { continue: 'Good move', solved: 'Solved', wrong: 'Not that one', illegal: 'Not allowed' }
 
 // The list of puzzles, and the board for the one you pick.
 export default function Puzzles({ initialId = null }) {
@@ -200,7 +195,9 @@ export default function Puzzles({ initialId = null }) {
   }
 
   const reply = result?.reply
-  const [title, detail] = busy ? ['Reading…', 'White is working out an answer.'] : FEEDBACK[status]
+  const toPlay =
+    puzzle.kind === 'capture' ? t('Black to play · moves: {n}', { n: puzzle.moves }) : t('Black to play')
+  const line = busy ? t('Reading…') : status === 'start' ? toPlay : t(FEEDBACK[status])
 
   return (
     <div className="game-layout">
@@ -224,15 +221,10 @@ export default function Puzzles({ initialId = null }) {
         <div>
           <p className="eyebrow">{puzzle.title.startsWith(puzzle.level) ? puzzleName(puzzle.title) : `${t(puzzle.level)} · ${puzzleName(puzzle.title)}`}</p>
           <h2 className="goal">{goal.title}</h2>
-          <p className="hint">{goal.detail}</p>
-          {puzzle.title.startsWith('Gokyo') && (
-            <p className="hint">{t('Adapted from Gokyo Shumyo (1822): a wall was added and the answer checked by computer.')}</p>
-          )}
         </div>
-        <div role="status" className={`verdict ${status}`}>
-          <strong>{t(title)}</strong>
-          <span>{t(detail)}</span>
-        </div>
+        <p role="status" className={`verdict ${status}`}>
+          <strong>{line}</strong>
+        </p>
         {hint && (
           <p className="hint-point">
             {t('Try {point}.', { point: `${columnLabel(hint[1])}${puzzle.board.length - hint[0]}` })}
