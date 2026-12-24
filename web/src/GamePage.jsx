@@ -15,7 +15,7 @@ function PlayerRow({ colour, game }) {
       <span className="player-name">{t(capitalise(colour))}</span>
       {tag && <span className="tag">{t(tag)}</span>}
       {active && <span className="turn">{t('to play')}</span>}
-      <span className="area">{game.score[colour]}</span>
+      {game.score && <span className="area">{game.score[colour]}</span>}
     </li>
   )
 }
@@ -43,6 +43,17 @@ function InviteBox({ game }) {
       <p className="hint">{t('This page updates by itself when they join.')}</p>
     </div>
   )
+}
+
+// The rules agreed when the game was made, so both players know them.
+function RulesLine({ game }) {
+  if (!game.scoring) return null
+  const parts = [
+    t(game.scoring === 'japanese' ? 'Japanese counting' : 'Chinese counting'),
+    `${t('Komi')} ${game.komi}`,
+    game.score_check === false && t('Score hidden until the end'),
+  ]
+  return <p className="rules-line">{parts.filter(Boolean).join(' · ')}</p>
 }
 
 // Shows a game: the board, whose turn it is, and what you can do.
@@ -74,6 +85,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
           <div className="join">
             <h3>{t('You have been invited')}</h3>
             <p>{t('A friend started a {size} × {size} game. You would play {colour}.', { size: game.size, colour: t(capitalise(joinColour)) })}</p>
+            <RulesLine game={game} />
             <button onClick={onJoin} disabled={busy}>
               {busy ? t('Joining…') : t('Join as {colour}', { colour: t(capitalise(joinColour)) })}
             </button>
@@ -85,10 +97,11 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
               <PlayerRow colour="black" game={game} />
               <PlayerRow colour="white" game={game} />
             </ul>
+            <RulesLine game={game} />
             {game.waiting && seat !== null && <InviteBox game={game} />}
             {(finished || (showScore && counted)) && <Count game={game} reveal={finished} />}
             {showScore && !game.over && (
-              <p className="hint">{t('A rough count: it is only reliable once territories are closed.')}</p>
+              <p className="hint">{t('Shaded areas are an estimate of who holds what right now.')}</p>
             )}
           </>
         )}

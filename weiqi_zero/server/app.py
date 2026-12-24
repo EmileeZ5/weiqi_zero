@@ -103,6 +103,10 @@ class NewGame(BaseModel):
     # online: share an invite link; a friend joins the other seat.
     mode: Literal["ai", "local", "online"] = "ai"
     scoring: Literal["chinese", "japanese"] = "chinese"  # how the game is counted
+    # White's compensation for moving second; left out, the counting rules decide.
+    # Only half points, so that a game cannot be tied.
+    komi: Literal[0.5, 5.5, 6.5, 7.5] | None = None
+    score_check: bool = True  # may players look at the score before the game ends?
 
 
 class MoveRequest(BaseModel):
@@ -147,7 +151,7 @@ class GameState(BaseModel):
     human: str
     to_play: str
     over: bool
-    score: Score
+    score: Score | None  # None while a game that hides it is still going
     winner: str | None
     ai_move: PlayedMove | None
     last_move: PlayedMove | None  # the most recent move by either side
@@ -159,8 +163,9 @@ class GameState(BaseModel):
     rating_change: float | None  # set once a rated game has finished
     scoring: str  # "chinese" or "japanese"
     komi: float
-    detail: CountDetail
-    territory: list[list[int]]  # who surrounds each empty point
+    detail: CountDetail | None
+    territory: list[list[int]]  # empty points: estimated during play, exact at the end
+    score_check: bool
     resigned: str | None
 
 
@@ -251,6 +256,8 @@ class Game:
     moves: list = field(default_factory=list)  # [row, col] or None for a pass
     rating_change: float | None = None
     scoring: str = "chinese"
+    komi: float | None = None
+    score_check: bool = True
     resigned: str | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -335,8 +342,10 @@ def _state(
 ) -> GameState:
     """`viewer` is the colour of whoever is asking, if they hold a seat."""
     board = game.board
-    tally = count(board, game.moves, game.scoring)
     over = board.is_over() or game.resigned is not None
+    # Hidden here, on the server, so the page never receives what it may not show.
+    hidden = not over and not game.score_check
+    tally = count(board, game.moves, game.scoring, game.komi, estimate=not over)
     winner = None
     if game.resigned is not None:
         winner = "white" if game.resigned == "black" else "black"
@@ -349,7 +358,7 @@ def _state(
         human="both" if game.mode == "local" else _NAMES[game.human],
         to_play=_NAMES[board.to_play],
         over=over,
-        score=Score(black=tally.black.total, white=tally.white.total),
+        score=None if hidden else Score(black=tally.black.total, white=tally.white.total),
         winner=winner,
         ai_move=None if isinstance(ai_move, str) else _played(ai_move),
         last_move=_last_move(game),
@@ -361,8 +370,11 @@ def _state(
         rating_change=None if game.rating_change is None else round(game.rating_change, 1),
         scoring=game.scoring,
         komi=tally.komi,
-        detail=CountDetail(black=asdict(tally.black), white=asdict(tally.white)),
-        territory=tally.territory,
+        detail=None
+        if hidden
+        else CountDetail(black=asdict(tally.black), white=asdict(tally.white)),
+        territory=[] if hidden else tally.territory,
+        score_check=game.score_check,
         resigned=game.resigned,
     )
 
@@ -555,6 +567,8 @@ def create_app(
                 user_id=record.user_id,
                 mode=record.mode,
                 scoring=record.scoring,
+                komi=record.komi,
+                score_check=record.score_check,
                 resigned=record.resigned,
                 black_seat=record.black_seat,
                 white_seat=record.white_seat,
@@ -598,7 +612,7 @@ def create_app(
             if game.resigned:
                 winner = WHITE if game.resigned == "black" else BLACK
             else:
-                winner = count(game.board, game.moves, game.scoring).winner()
+                winner = count(game.board, game.moves, game.scoring, game.komi).winner()
             record.winner = _NAMES[winner]
             record.finished_at = utcnow()
             if record.user_id is not None:
@@ -1008,6 +1022,8 @@ def create_app(
             user_id=owner,
             mode=request.mode,
             scoring=request.scoring,
+            komi=request.komi,
+            score_check=request.score_check,
         )
         seat_token = None
         if request.mode == "online":
@@ -1028,6 +1044,8 @@ def create_app(
                 white_seat=game.white_seat,
                 moves=[],
                 scoring=game.scoring,
+                komi=game.komi,
+                score_check=game.score_check,
             )
         )
         db.commit()

@@ -92,7 +92,7 @@ test('starting a game against the computer asks for the chosen size and colour',
   const ai = panel()
   await userEvent.click(ai.getByRole('radio', { name: /13/ }))
   await userEvent.click(ai.getByRole('button', { name: /start game/i }))
-  expect(api.createGame).toHaveBeenCalledWith(13, 'black', 'ai')
+  expect(api.createGame).toHaveBeenCalledWith(13, 'black', 'ai', expect.anything())
   await waitFor(() => expect(screen.getAllByLabelText(/^point /)).toHaveLength(169))
 })
 
@@ -166,7 +166,7 @@ test('two players on one computer: both colours play from the same board', async
   await userEvent.click(
     panel().getByRole('button', { name: /start local game/i }),
   )
-  expect(api.createGame).toHaveBeenCalledWith(9, 'black', 'local')
+  expect(api.createGame).toHaveBeenCalledWith(9, 'black', 'local', expect.anything())
   expect(await screen.findByText(/black to play/i)).toBeTruthy()
 
   await userEvent.click(screen.getByLabelText('point 4,4'))
@@ -189,7 +189,7 @@ test('creating an online game shows an invite link and remembers your seat', asy
   await userEvent.click(
     panel().getByRole('button', { name: /create invite link/i }),
   )
-  expect(api.createGame).toHaveBeenCalledWith(9, 'black', 'online')
+  expect(api.createGame).toHaveBeenCalledWith(9, 'black', 'online', expect.anything())
   const link = await screen.findByLabelText(/invite link/i)
   expect(link.value).toMatch(/\?game=g1$/)
   expect(screen.getByText(/waiting for your friend/i)).toBeTruthy()
@@ -451,7 +451,7 @@ test('the Play screen starts a game from its panel', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Play' }))
   await userEvent.click(screen.getByRole('tab', { name: /one computer/i }))
   await userEvent.click(screen.getByRole('button', { name: /start local game/i }))
-  expect(api.createGame).toHaveBeenCalledWith(9, 'black', 'local')
+  expect(api.createGame).toHaveBeenCalledWith(9, 'black', 'local', expect.anything())
 })
 
 test('a theme picked in Settings keeps its colours in light and dark', async () => {

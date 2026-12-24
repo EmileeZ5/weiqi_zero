@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Board from './Board.jsx'
 import { COLOURS, ICONS, SIZES, Segmented } from './choices.jsx'
 import { t } from './i18n.js'
+import { useSettings } from './settings.js'
 
 const MODES = [
   ['local', 'Two players, one computer', 'Take turns on the same screen, like a real board.'],
@@ -11,11 +12,20 @@ const MODES = [
 
 const emptyBoard = (size) => Array.from({ length: size }, () => Array(size).fill(0))
 
-// The Play screen: the board beside the choices for a new game. `onStart(mode, size, color)` creates the game.
+const RULES = [['chinese', 'Chinese'], ['japanese', 'Japanese']]
+const KOMIS = [['usual', 'Usual'], [0.5, '0.5'], [5.5, '5.5'], [6.5, '6.5'], [7.5, '7.5']]
+const SCORE_CHECK = [[true, 'Any time'], [false, 'Only at the end']]
+
+// The Play screen: the board beside the choices for a new game.
+// `onStart(mode, size, color, rules)` creates the game.
 export default function PlayPage({ onStart, busy, error, initialMode = 'local' }) {
   const [mode, setMode] = useState(initialMode)
   const [size, setSize] = useState(9)
   const [color, setColor] = useState('black')
+  const usual = useSettings().scoring
+  const [scoring, setScoring] = useState(null)
+  const [komi, setKomi] = useState('usual')
+  const [scoreCheck, setScoreCheck] = useState(true)
 
   const action = { local: 'Start local game', online: 'Create invite link', ai: 'Start game' }[mode]
   const text = MODES.find(([name]) => name === mode)[2]
@@ -51,10 +61,23 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
             {mode !== 'local' && (
               <Segmented name="color" legend="You play" options={COLOURS} value={color} onChange={setColor} />
             )}
+            <details className="rules">
+              <summary>{t('Game rules')}</summary>
+              <Segmented name="scoring" legend="Counting rules" options={RULES} value={scoring ?? usual} onChange={setScoring} />
+              <Segmented name="komi" legend="Komi" options={KOMIS} value={komi} onChange={setKomi} />
+              <Segmented name="score-check" legend="Checking the score" options={SCORE_CHECK} value={scoreCheck} onChange={setScoreCheck} />
+              {mode === 'online' && <p className="rules-line">{t('Your friend sees these rules before joining.')}</p>}
+            </details>
             <button
               className="start"
               disabled={busy}
-              onClick={() => onStart(mode, size, mode === 'local' ? 'black' : color)}
+              onClick={() =>
+                onStart(mode, size, mode === 'local' ? 'black' : color, {
+                  scoring: scoring ?? usual,
+                  komi: komi === 'usual' ? null : komi,
+                  score_check: scoreCheck,
+                })
+              }
             >
               {t(busy ? 'Starting…' : action)}
             </button>

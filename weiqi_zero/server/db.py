@@ -85,6 +85,8 @@ class GameRecord(Base):
     rating_delta: Mapped[float | None]
     scoring: Mapped[str] = mapped_column(String(8), default="chinese")
     resigned: Mapped[str | None] = mapped_column(String(5))  # who gave up, if anyone
+    komi: Mapped[float | None]  # None: the usual komi for the counting rules
+    score_check: Mapped[bool] = mapped_column(default=True)  # may the score be seen mid-game?
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     finished_at: Mapped[datetime | None]
 
@@ -99,6 +101,8 @@ _NEW_COLUMNS = {
         "white_seat": "VARCHAR(64)",
         "scoring": "VARCHAR(8) NOT NULL DEFAULT 'chinese'",
         "resigned": "VARCHAR(5)",
+        "komi": "FLOAT",
+        "score_check": "BOOLEAN NOT NULL DEFAULT 1",
     }
 }
 

@@ -113,12 +113,11 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
               key={`area-${r}-${c}`}
               data-testid="territory"
               className={owner === 1 ? 'area-black' : 'area-white'}
-              style={{ animationDelay: `${(r + c) * 0.05}s` }}
-              x={pos(c) - CELL * 0.17}
-              y={pos(r) - CELL * 0.17}
-              width={CELL * 0.34}
-              height={CELL * 0.34}
-              rx={3}
+              style={{ animationDelay: `${(r + c) * 0.03}s` }}
+              x={pos(c) - CELL / 2}
+              y={pos(r) - CELL / 2}
+              width={CELL}
+              height={CELL}
               pointerEvents="none"
             />
           ),

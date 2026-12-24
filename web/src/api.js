@@ -41,8 +41,8 @@ const post = (path, body, seatToken = null) =>
   )
 
 // mode is 'ai' (default), 'local' (two people, one screen) or 'online' (invite a friend)
-export const createGame = (size, color, mode = 'ai') =>
-  post('/games', { size, color, mode, scoring: getSettings().scoring })
+export const createGame = (size, color, mode = 'ai', rules = {}) =>
+  post('/games', { size, color, mode, scoring: getSettings().scoring, ...rules })
 
 export const resignGame = (id, seatToken = null) =>
   request(`/games/${id}/resign`, { method: 'POST' }, seatToken)

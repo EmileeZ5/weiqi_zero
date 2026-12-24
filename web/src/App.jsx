@@ -185,9 +185,9 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
     }
   }, [])
 
-  const start = (mode, size, color) =>
+  const start = (mode, size, color, rules) =>
     run(async () => {
-      const state = await api.createGame(size, color, mode)
+      const state = await api.createGame(size, color, mode, rules)
       setView('play')
       return state
     })
