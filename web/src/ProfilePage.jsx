@@ -22,7 +22,7 @@ function Awards({ facts, own }) {
     <ul className="badges">
       {AWARDS.filter(([, , , private_]) => own || !private_).map(([title, how, earned]) => (
         <li key={title} className={facts && earned(facts) ? 'badge earned' : 'badge'}>
-          <span className="medal" aria-hidden="true" />
+          <span className="go-stone" aria-hidden="true" />
           <strong>{t(title)}</strong>
           <small>{t(how)}</small>
           <small className="state">{t(facts && earned(facts) ? 'Earned' : 'Not yet')}</small>
@@ -36,34 +36,18 @@ function Awards({ facts, own }) {
 function GuestProfile({ onSignUp, onLogIn }) {
   const facts = { played: 0, wins: 0, solved: solvedIds().length, streak: streak() }
   return (
-    <div className="profile">
-      <section className="card hero-card">
-        <div className="identity">
-          <span className="avatar big guest" aria-hidden="true">?</span>
-          <div>
-            <h2>{t('Guest')}</h2>
-            <p className="hint">{t('You are playing without an account.')}</p>
-          </div>
-          <div className="row">
-            <button onClick={onSignUp}>{t('Create an account')}</button>
-            <button className="secondary" onClick={onLogIn}>{t('I already have an account')}</button>
-          </div>
+    <div className="profile folio">
+      <header className="folio-head">
+        <div>
+          <h2>{t('Guest')}</h2>
+          <p>{t('You are playing without an account.')}</p>
+          <p>{t('Puzzles solved')}: <b>{facts.solved}</b> · {t('Day streak')}: <b>{facts.streak}</b></p>
         </div>
-        <div className="signup">
-          <h3>{t('Keep your games')}</h3>
-          <ul>
-            <li>{t('A profile with your record on every board size')}</li>
-            <li>{t('Every game against the computer saved to replay')}</li>
-            <li>{t('Ranked play when it arrives')}</li>
-          </ul>
+        <div className="row">
+          <button onClick={onSignUp}>{t('Create an account')}</button>
+          <button className="link" onClick={onLogIn}>{t('I already have an account')}</button>
         </div>
-        <dl className="headline">
-          <div><dt>{t('Puzzles solved')}</dt><dd>{facts.solved}</dd></div>
-          <div><dt>{t('Day streak')}</dt><dd>{facts.streak}</dd></div>
-          <div><dt>{t('Games finished')}</dt><dd>–</dd></div>
-          <div><dt>{t('Win rate')}</dt><dd>–</dd></div>
-        </dl>
-      </section>
+      </header>
       <div className="profile-grid">
         <PuzzleProgress />
         <section className="card">
@@ -104,10 +88,9 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
   const tabs = [['overview', 'Overview'], ...(mine ? [['games', 'Games']] : []), ['awards', 'Awards']]
   const rate = profile.played ? Math.round((100 * profile.wins) / profile.played) : 0
   return (
-    <div className="profile">
-      <section className="card hero-card">
+    <div className="profile folio">
+      <section className="hero-card">
         <div className="identity">
-          <span className="avatar big" aria-hidden="true">{profile.username[0].toUpperCase()}</span>
           <div>
             <h2>{profile.username}</h2>
             <p className="hint">{t('Joined {date}', { date: day(`${profile.joined}T12:00:00`) })} · {t('Unranked: ranked play is coming soon')}</p>

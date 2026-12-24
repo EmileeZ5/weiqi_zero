@@ -53,8 +53,8 @@ export default function SearchPage({ onPlayer }) {
   }, [query])
 
   return (
-    <div className="account">
-      <section className="card search-card">
+    <div className="account folio">
+      <section className="search-card">
         <h2>{t('Find a player')}</h2>
         <p className="hint">{t('Type the first letters of a username.')}</p>
         <input
@@ -73,7 +73,7 @@ export default function SearchPage({ onPlayer }) {
           {names?.map((name) => (
             <li key={name}>
               <button className="found" onClick={() => open(name)}>
-                <span className="avatar" aria-hidden="true">{name[0].toUpperCase()}</span>
+                <span className="go-stone" aria-hidden="true" />
                 {name}
               </button>
             </li>
@@ -82,15 +82,13 @@ export default function SearchPage({ onPlayer }) {
         {recent.length > 0 && (
           <div className="recent">
             <h3>{t('Recently viewed')}</h3>
-            <div className="row">
-              {recent.map((name) => (
-                <button key={name} className="secondary" onClick={() => open(name)}>{name}</button>
-              ))}
-            </div>
+            {recent.map((name) => (
+              <button key={name} className="link" onClick={() => open(name)}>{name}</button>
+            ))}
           </div>
         )}
       </section>
-      <section className="card search-card">
+      <section className="search-card">
         <h3>{t('Most active players')}</h3>
         {active.length === 0 ? (
           <p className="hint">{t('Nobody has finished a game yet. Create an account and be the first.')}</p>
@@ -105,7 +103,7 @@ export default function SearchPage({ onPlayer }) {
                   <td>{i + 1}</td>
                   <td>
                     <button className="found" onClick={() => open(player.username)}>
-                      <span className="avatar" aria-hidden="true">{player.username[0].toUpperCase()}</span>
+                      <span className="go-stone" aria-hidden="true" />
                       {player.username}
                     </button>
                   </td>

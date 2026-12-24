@@ -27,7 +27,12 @@ export default function PuzzleProgress() {
         return (
           <div className="size-row level-row" key={level}>
             <span>{t(level)}</span>
-            <span className="bar" aria-hidden="true"><i style={{ width: `${(100 * done) / all.length}%` }} /></span>
+            {/* Ten points on a line; a stone for each tenth you have solved. */}
+            <span className="stone-line" aria-hidden="true">
+              {Array.from({ length: 10 }, (_, i) => (
+                <i key={i} className={done > 0 && i < Math.ceil((10 * done) / all.length) ? 'played' : ''} />
+              ))}
+            </span>
             <small>{done} / {all.length}</small>
           </div>
         )
