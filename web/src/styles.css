@@ -1821,7 +1821,7 @@ img.kitten { object-fit: cover; display: block; flex: none; }
 .about ul, .about ol { padding: 0; list-style: none; }
 .about h3 { font-family: var(--serif); font-size: 1.5rem; }
 .about p { line-height: 1.65; }
-.about-names, .about-sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.about-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .about-names li { display: grid; justify-items: center; gap: 4px; padding: 18px 8px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--hairline); }
 .about-names span { font-family: var(--serif); font-size: 2.4rem; line-height: 1.2; }
 .about-names small, .about-culture small, .timeline time { color: var(--muted); }
@@ -1830,12 +1830,6 @@ img.kitten { object-fit: cover; display: block; flex: none; }
 .timeline li::before { content: ''; position: absolute; left: -8px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #5a5a5a, #050505 70%); box-shadow: 0 0 0 1px var(--muted); }
 .timeline li:nth-child(even)::before { background: radial-gradient(circle at 35% 30%, #fff, #bdbbb0 90%); }
 .timeline time { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; }
-.about-sizes { align-items: end; }
-.about-sizes li { display: grid; justify-items: center; gap: 8px; }
-.size-grid { width: 100%; max-width: 190px; }
-.size-grid rect { fill: #d2a35e; }
-.size-grid path { stroke: #5a4020; stroke-width: 0.06; fill: none; }
-.size-grid circle { fill: #3c2a12; }
 .about-culture { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .about-culture li { display: grid; align-content: start; gap: 6px; padding: 16px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--hairline); }
 .about-culture h4, .timeline h4 { font-size: 1.05rem; }
@@ -1869,14 +1863,19 @@ img.kitten { object-fit: cover; display: block; flex: none; }
 .about-cameos li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); column-gap: 12px; padding: 10px 0; border-top: 1px solid var(--hairline); }
 .about-cameos time { grid-row: span 2; color: var(--muted); font-size: 0.85rem; }
 .about-cameos span { font-size: 0.92rem; line-height: 1.5; }
-.about-art { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; align-items: start; }
-.about-art figure { margin: 0; display: grid; gap: 8px; }
-.about-art .wide { grid-column: 1 / -1; }
-.about-art .tall { grid-row: span 2; }
-.about-art img { display: block; width: 100%; height: auto; border-radius: 10px; }
-.about-art figcaption, .about-credit { font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
-.about-art figcaption strong { color: var(--text, inherit); }
-@media (max-width: 760px) {
-  .about-art { grid-template-columns: minmax(0, 1fr); }
-  .about-art .tall { grid-row: auto; }
-}
+.about .slideshow { margin: 0; display: grid; gap: 10px; }
+.slide { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #141414; }
+.slide a, .slide img { display: block; width: 100%; height: 100%; }
+.slide img { object-fit: contain; animation: slide-in 0.5s ease; }
+.app main .slide button { position: absolute; top: 50%; translate: 0 -50%; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.55); color: #fff; font-size: 1.6rem; line-height: 1; transform: none; }
+.app main .slide .previous { left: 10px; }
+.app main .slide .following { right: 10px; }
+.slideshow figcaption { min-height: 4.4em; font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
+.slideshow figcaption small { display: block; }
+@keyframes slide-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .slide img { animation: none; } }
+.app .music-controls .volume-icon { width: 32px; height: 32px; min-height: 0; flex: none; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); display: grid; place-items: center; }
+.music-controls .volume-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* A scrolling card cannot use the edge-light overlay: it would cut across the middle. */
+.card.dialog::before, .card.dialog::after { display: none; }
+.card.dialog { border: 1px solid var(--hairline); }

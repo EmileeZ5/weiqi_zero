@@ -113,10 +113,12 @@ describe('Learn', () => {
 })
 
 describe('About', () => {
-  it('tells the history of the game', () => {
+  it('tells the history of the game', async () => {
     render(<About />)
     expect(screen.getByRole('heading', { name: 'About Go' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Go in popular culture' })).toBeTruthy()
-    expect(screen.getAllByRole('img', { name: /Go|Accomplishments/ })).toHaveLength(4)
+    expect(screen.getByRole('img', { name: 'The Four Accomplishments' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Previous picture' }))
+    expect(screen.getByRole('img', { name: 'Farting Upsets a Game of Go' })).toBeTruthy()
   })
 })

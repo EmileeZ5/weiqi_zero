@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
+import Icon from './Icon.jsx'
 import { isDark, saveSetting, useSettings } from './settings.js'
-import { TRACKS, trackAfter, trackFor } from './music.js'
+import { TRACKS, trackFor } from './music.js'
 import { THEMES } from './themes.js'
 import { LANGUAGES, t } from './i18n.js'
 
@@ -17,6 +18,11 @@ function Switch({ label, checked, onChange }) {
 export default function SettingsDialog({ onClose }) {
   const settings = useSettings()
   const close = useRef(null)
+  const loud = useRef(0.4) // the volume to come back to after muting
+  const mute = () => {
+    if (settings.volume > 0) loud.current = settings.volume
+    saveSetting('volume', settings.volume > 0 ? 0 : loud.current)
+  }
 
   useEffect(() => {
     close.current.focus()
@@ -80,8 +86,10 @@ export default function SettingsDialog({ onClose }) {
             ))}
           </ol>
           <div className="music-controls">
-            <button className="secondary" aria-label={t('Previous track')} onClick={() => saveSetting('track', trackAfter(settings.track, -1))}>⏮︎</button>
-            <button className="secondary" aria-label={t('Next track')} onClick={() => saveSetting('track', trackAfter(settings.track))}>⏭︎</button>
+            {/* Shows whether there is any sound; tapping it mutes and unmutes. */}
+            <button className="volume-icon" aria-label={t('Mute')} aria-pressed={settings.volume === 0} onClick={mute}>
+              <Icon name={settings.volume === 0 ? 'muted' : 'sound'} />
+            </button>
             <input type="range" min="0" max="1" step="0.05" aria-label={t('Music volume')} value={settings.volume} onChange={(e) => saveSetting('volume', Number(e.target.value))} />
           </div>
           <p className="credit">

@@ -120,6 +120,7 @@ set from games against known players, so adjust it as ranked games come in.
 | `WEIQI_DATABASE_URL` | where games and accounts are kept |
 | `WEIQI_CHECKPOINT` | the trained network for Medium and Hard |
 | `WEIQI_KATAGO_MODEL` | a [KataGo](https://github.com/lightvector/KataGo) network file: KataGo then plays every level and board size instead |
+| `WEIQI_KATAGO_VISITS` | how hard KataGo thinks on Hard (default 200); lower it on a slow server |
 | `WEIQI_KATAGO`, `WEIQI_KATAGO_CONFIG` | the program and its config, if not `katago` and the config beside the model |
 
 Behind a proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`, or

@@ -91,6 +91,9 @@ AI = Callable[[Board], Move]
 
 # Thinking about a move takes a whole processor core, so only this many at once.
 AI_AT_ONCE = 2
+# How many more may wait their turn. Past this they are told to try again, so that
+# waiting never uses up the threads everything else is served from (40).
+AI_QUEUE = 24
 # Names nobody may take: they could pass for the site or for a seat at the board.
 RESERVED_NAMES = frozenset(
     {"admin", "administrator", "moderator", "system", "support", "weiqi_zero", "weiqizero",
@@ -562,6 +565,8 @@ def create_app(
     origins: list[str] | None = None,
     levels: dict[str, AI] | None = None,
     opponent: str = OWN_AI,
+    ai_at_once: int = AI_AT_ONCE,
+    ai_queue: int = AI_QUEUE,
 ) -> FastAPI:
     """Build the app.
 
@@ -581,7 +586,8 @@ def create_app(
     sessions = make_sessions(engine)
     cache: dict[str, Game] = {}  # games in memory; the database is the source of truth
     cache_lock = threading.Lock()
-    thinking = threading.BoundedSemaphore(AI_AT_ONCE)
+    thinking = threading.BoundedSemaphore(ai_at_once)
+    queue = threading.BoundedSemaphore(ai_at_once + ai_queue)
     # Two games of one player may end together; rate them one at a time.
     rating_lock = threading.Lock()
 
@@ -764,8 +770,17 @@ def create_app(
         board = game.board
         if game.mode != "ai" or board.is_over() or board.to_play == game.human:
             return "none"
-        with thinking:
-            move = players[game.level](board)
+        if not queue.acquire(blocking=False):
+            raise HTTPException(
+                status_code=503,
+                detail="the computer is busy, try again in a moment",
+                headers={"Retry-After": "3"},
+            )
+        try:
+            with thinking:
+                move = players[game.level](board)
+        finally:
+            queue.release()
         board.play(move, board.to_play)
         game.moves.append(None if move is PASS else [move[0], move[1]])
         return move
@@ -1260,6 +1275,7 @@ def create_app(
         db.commit()
         with cache_lock:
             remember(game_id, game)
+        db.commit()  # hand the connection back: waiting must not hold one
         with game.lock:
             ai_move = apply_ai_turn(game)  # the AI opens when the human is white
             if game.left is not None and game.moves:
@@ -1272,6 +1288,7 @@ def create_app(
     def join_game(game_id: str, db: Session = Depends(get_db)) -> GameState:
         """Take the free seat of an online game (this is what an invite link does)."""
         game = load_game(db, game_id)
+        db.commit()  # hand the connection back: waiting must not hold one
         with game.lock:
             if game.mode != "online":
                 raise HTTPException(status_code=409, detail="this game cannot be joined")
@@ -1296,6 +1313,7 @@ def create_app(
     ) -> GameState:
         game = load_game(db, game_id)
         authorize(game, user)
+        db.commit()  # hand the connection back: waiting must not hold one
         with game.lock:
             tick(db, game_id, game)
             return _state(game_id, game, viewer=_seat_color(game, x_seat_token))
@@ -1310,6 +1328,7 @@ def create_app(
     ) -> GameState:
         game = load_game(db, game_id)
         authorize(game, user)
+        db.commit()  # hand the connection back: waiting must not hold one
         with game.lock:
             board = game.board
             viewer = _seat_color(game, x_seat_token)
@@ -1358,6 +1377,7 @@ def create_app(
         """Give the game up. On a shared screen, whoever's turn it is resigns."""
         game = load_game(db, game_id)
         authorize(game, user)
+        db.commit()  # hand the connection back: waiting must not hold one
         with game.lock:
             viewer = _seat_color(game, x_seat_token)
             if game.mode == "online" and viewer is None:
@@ -1402,6 +1422,7 @@ def create_app(
         """
         game = load_game(db, game_id)
         authorize(game, user)
+        db.commit()  # hand the connection back: waiting must not hold one
         with game.lock:
             viewer = drawer(game, x_seat_token)
             tick(db, game_id, game)
@@ -1422,6 +1443,7 @@ def create_app(
     ) -> GameState:
         game = load_game(db, game_id)
         authorize(game, user)
+        db.commit()  # hand the connection back: waiting must not hold one
         with game.lock:
             viewer = drawer(game, x_seat_token)
             game.draw_offer = None

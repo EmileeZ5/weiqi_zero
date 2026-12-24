@@ -11,10 +11,15 @@ async function request(path, options = {}, seatToken = null) {
   if (seatToken) headers['X-Seat-Token'] = seatToken
 
   let response
-  try {
-    response = await fetch(BASE + path, { ...options, headers })
-  } catch {
-    throw new Error(t('Could not reach the server. Is it running?'))
+  // 503: the computer has a queue and nothing was saved, so it is safe to ask again.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      response = await fetch(BASE + path, { ...options, headers })
+    } catch {
+      throw new Error(t('Could not reach the server. Is it running?'))
+    }
+    if (response.status !== 503 || attempt === 3) break
+    await new Promise((done) => setTimeout(done, attempt * 1500))
   }
   if (!response.ok) {
     let detail = response.statusText
