@@ -3,12 +3,6 @@ import { isDark, saveSetting, useSettings } from './settings.js'
 import { THEMES } from './themes.js'
 import { LANGUAGES, t } from './i18n.js'
 
-const BOARDS = [
-  ['wood', 'Match theme'],
-  ['slate', 'Slate'],
-  ['jade', 'Jade'],
-]
-
 function Switch({ label, checked, onChange }) {
   return (
     <label className="switch">
@@ -48,18 +42,6 @@ export default function SettingsDialog({ onClose }) {
             ))}
           </div>
         </fieldset>
-        <fieldset className="segmented">
-          <legend>{t('Counting rules')}</legend>
-          <div>
-            {[['chinese', 'Chinese (area)'], ['japanese', 'Japanese (territory)']].map(([value, label]) => (
-              <label key={value}>
-                <input type="radio" name="scoring" checked={settings.scoring === value} onChange={() => saveSetting('scoring', value)} />
-                <span>{t(label)}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <p className="hint">{t('Applies to games you start from now on.')}</p>
         <fieldset className="themes">
           <legend>{t('Theme')}</legend>
           {THEMES.map((theme) => {
@@ -76,21 +58,10 @@ export default function SettingsDialog({ onClose }) {
             )
           })}
         </fieldset>
-        <Switch label={t('Stone sounds (press M anywhere)')} checked={settings.sound} onChange={(v) => saveSetting('sound', v)} />
+        <Switch label={t('Stone sounds')} checked={settings.sound} onChange={(v) => saveSetting('sound', v)} />
         <Switch label={t('Board coordinates')} checked={settings.coordinates} onChange={(v) => saveSetting('coordinates', v)} />
         <Switch label={t('Stone animations')} checked={settings.animations} onChange={(v) => saveSetting('animations', v)} />
         <Switch label={t('Moving background')} checked={settings.background} onChange={(v) => saveSetting('background', v)} />
-        <fieldset className="segmented">
-          <legend>{t('Board')}</legend>
-          <div>
-            {BOARDS.map(([value, label]) => (
-              <label key={value}>
-                <input type="radio" name="board" checked={settings.boardStyle === value} onChange={() => saveSetting('boardStyle', value)} />
-                <span>{t(label)}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
       </div>
     </div>
   )

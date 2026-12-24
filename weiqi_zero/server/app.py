@@ -337,7 +337,7 @@ def game_view(record: GameRecord, username: str | None) -> Replay:
         ],
     )
     mine = record.human == BLACK
-    return Replay(
+    replay = Replay(
         size=record.size,
         black=("Black" if username is None else username if mine else "weiqi_zero AI"),
         white=("White" if username is None else "weiqi_zero AI" if mine else username),
@@ -352,6 +352,7 @@ def game_view(record: GameRecord, username: str | None) -> Replay:
             for s in replay_moves(played)
         ],
     )
+    return replay.model_copy(update={"rules": record.scoring})
 
 
 def _played(move: Move) -> PlayedMove:

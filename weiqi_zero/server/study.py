@@ -47,6 +47,7 @@ class Replay(BaseModel):
     black_setup: list[Point]
     white_setup: list[Point]
     moves: list[ReplayMove]
+    rules: str = "chinese"  # how the game is counted
 
 
 class PuzzleState(BaseModel):

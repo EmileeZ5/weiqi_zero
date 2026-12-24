@@ -36,7 +36,7 @@ const WORDS = [
   ['Jade garden', '翠园', '翡翠の庭', '비취 정원'],
   ['Paper', '宣纸', '和紙', '한지'],
   ['Cherry blossom', '樱花', '桜', '벚꽃'],
-  ['Stone sounds (press M anywhere)', '落子声（按 M 静音）', '着手音（Mキーで切替）', '착수음 (M 키로 전환)'],
+  ['Stone sounds', '落子声', '着手音', '착수음'],
   ['Board coordinates', '棋盘坐标', '盤の座標', '바둑판 좌표'],
   ['Stone animations', '落子动画', '石のアニメーション', '돌 애니메이션'],
   ['Moving background', '动态背景', '動く背景', '움직이는 배경'],
@@ -384,6 +384,9 @@ const WORDS = [
   ['Recently viewed', '最近查看', '最近見た対局者', '최근 본 기사'],
   ['Most active players', '最活跃的棋手', 'よく打っている人', '가장 활발한 기사'],
   ['Nobody has finished a game yet. Create an account and be the first.', '还没有人下完过对局。注册账号，成为第一个吧。', 'まだ誰も対局を終えていません。アカウントを作って一番乗りしましょう。', '아직 대국을 마친 사람이 없습니다. 계정을 만들고 첫 번째가 되어 보세요.'],
+  ['Counting rules (the same for both players)', '数子规则（双方相同）', 'ルール（両者共通）', '계가 규칙 (양쪽 동일)'],
+  ['Stones and territory', '子与地', '石と地', '돌과 집'],
+  ['Territory and captures', '地与提子', '地とアゲハマ', '집과 사석'],
   // answers from the server
   ['too many requests, try again later', '请求过于频繁，请稍后再试', '操作が多すぎます。後でお試しください', '요청이 너무 많습니다. 잠시 후 다시 하세요'],
   ['Could not reach the server. Is it running?', '无法连接服务器。', 'サーバーに接続できません。', '서버에 연결할 수 없습니다.'],

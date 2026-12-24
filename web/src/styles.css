@@ -357,12 +357,6 @@ body {
 /* Choices from the settings. */
 :root[data-coordinates='off'] .coord { display: none; }
 :root[data-animations='off'] .dropping, :root[data-animations='off'] .dissolving { animation-duration: 0.01s; }
-:root:root[data-board='slate'] { --wood-light: #9aa3ab; --wood-dark: #7b858f; --line: #252b31; --coord: rgba(20, 26, 32, 0.7); }
-:root:root[data-board='jade'] { --wood-light: #9dbfa9; --wood-dark: #769d88; --line: #1f3a2d; --coord: rgba(18, 46, 32, 0.7); }
-:root[data-board='slate'] .board, :root[data-board='jade'] .board {
-  background: linear-gradient(135deg, var(--wood-light), var(--wood-dark));
-  box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.45);
-}
 
 
 /* ----------------------------------------------------------- controls */

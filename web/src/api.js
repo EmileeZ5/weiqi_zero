@@ -1,5 +1,4 @@
 // Talks to the FastAPI server in weiqi_zero/server/app.py.
-import { getSettings } from './settings.js'
 import { getToken } from './session.js'
 import { t } from './i18n.js'
 
@@ -42,7 +41,7 @@ const post = (path, body, seatToken = null) =>
 
 // mode is 'ai' (default), 'local' (two people, one screen) or 'online' (invite a friend)
 export const createGame = (size, color, mode = 'ai', rules = {}) =>
-  post('/games', { size, color, mode, scoring: getSettings().scoring, ...rules })
+  post('/games', { size, color, mode, ...rules })
 
 export const resignGame = (id, seatToken = null) =>
   request(`/games/${id}/resign`, { method: 'POST' }, seatToken)
@@ -82,7 +81,7 @@ export const analyse = (replay) =>
     moves: replay.moves.map(({ color, point }) => ({ color, point })),
     black_setup: replay.black_setup ?? [],
     white_setup: replay.white_setup ?? [],
-    rules: getSettings().scoring,
+    rules: replay.rules ?? 'chinese',
   })
 
 export const getGameReplay = (id) => request(`/games/${encodeURIComponent(id)}/replay`)

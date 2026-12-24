@@ -38,3 +38,11 @@ def test_resigning_ends_the_game_for_good():
     move = web.post(f"/games/{game['id']}/move", json={"row": 1, "col": 1})
     assert move.status_code == 409
     assert web.post(f"/games/{game['id']}/resign").status_code == 409
+
+
+def test_a_replay_keeps_the_counting_rule_the_game_was_played_with():
+    web = client()
+    game = web.post("/games", json={"size": 9, "mode": "local", "scoring": "japanese"}).json()
+    for _ in range(2):
+        web.post(f"/games/{game['id']}/move", json={"is_pass": True})
+    assert web.get(f"/games/{game['id']}/replay").json()["rules"] == "japanese"

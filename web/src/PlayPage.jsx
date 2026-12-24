@@ -3,7 +3,6 @@ import Board from './Board.jsx'
 import { COLOURS, ICONS, SIZES, Segmented } from './choices.jsx'
 import Logo from './Logo.jsx'
 import { t } from './i18n.js'
-import { useSettings } from './settings.js'
 
 const MODES = [
   ['local', 'Two players, one computer', 'Take turns on the same screen, like a real board.'],
@@ -20,6 +19,7 @@ const SCORE_CHECK = [[true, 'Any time'], [false, 'Only at the end']]
 // Minutes each, and seconds added after every move.
 const CLOCKS = [['none', 'No clock'], ['3+2', '3 + 2'], ['5+5', '5 + 5'], ['10+5', '10 + 5'], ['20+10', '20 + 10']]
 
+const RULE_NOTES = { chinese: 'Stones and territory', japanese: 'Territory and captures' }
 const SIZE_NOTES = { 9: 'Quick', 13: 'Medium', 19: 'Full board' }
 const CLOCK_NOTES = { none: 'Relaxed', '3+2': 'Blitz', '5+5': 'Rapid', '10+5': 'Standard', '20+10': 'Long' }
 
@@ -64,8 +64,7 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
   const [size, setSize] = useState(9)
   const [color, setColor] = useState('black')
   const [clock, setClock] = useState('none')
-  const usual = useSettings().scoring
-  const [scoring, setScoring] = useState(null)
+  const [scoring, setScoring] = useState('chinese')
   const [komi, setKomi] = useState('usual')
   const [scoreCheck, setScoreCheck] = useState(true)
 
@@ -110,12 +109,12 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
               <Segmented name="color" legend="You play" options={COLOURS} value={color} onChange={setColor} />
             )}
             <Segmented name="clock" legend="Clock (minutes + seconds a move)" options={CLOCKS} value={clock} onChange={setClock} notes={CLOCK_NOTES} />
+            <Segmented name="scoring" legend="Counting rules (the same for both players)" options={RULES} value={scoring} onChange={setScoring} notes={RULE_NOTES} />
             <details className="rules">
               <summary>
                 <span>{t('Game rules')}</span>
-                <small>{t(RULES.find(([name]) => name === (scoring ?? usual))[1])} · {t('Komi')} {komi === 'usual' ? t('Usual') : komi}</small>
+                <small>{t('Komi')} {komi === 'usual' ? t('Usual') : komi}</small>
               </summary>
-              <Segmented name="scoring" legend="Counting rules" options={RULES} value={scoring ?? usual} onChange={setScoring} />
               <Segmented name="komi" legend="Komi" options={KOMIS} value={komi} onChange={setKomi} />
               <Segmented name="score-check" legend="Checking the score" options={SCORE_CHECK} value={scoreCheck} onChange={setScoreCheck} />
               {mode === 'online' && <p className="rules-line">{t('Your friend sees these rules before joining.')}</p>}
@@ -125,7 +124,7 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local' }
               disabled={busy}
               onClick={() =>
                 onStart(mode, size, mode === 'local' ? 'black' : color, {
-                  scoring: scoring ?? usual,
+                  scoring,
                   komi: komi === 'usual' ? null : komi,
                   score_check: scoreCheck,
                   ...clockRules(clock),
