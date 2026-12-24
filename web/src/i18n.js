@@ -363,6 +363,10 @@ const WORDS = [
   ['A profile with your record on every board size', '记录每种棋盘战绩的个人主页', 'すべての盤の戦績が残るプロフィール', '모든 판 크기의 전적이 남는 프로필'],
   ['Every game against the computer saved to replay', '与电脑的每局都可回放', 'コンピュータ戦はすべて再生可能', '컴퓨터와의 모든 대국 다시 보기'],
   ['Ranked play when it arrives', '上线后即可参加排位', 'ランク戦の開始後に参加', '랭크전 출시 후 참여'],
+  ['Player 1', '玩家 1', 'プレイヤー1', '플레이어 1'],
+  ['Player 2', '玩家 2', 'プレイヤー2', '플레이어 2'],
+  ['Friend', '好友', '友達', '친구'],
+  ['Waiting for a friend…', '等待好友…', '友達を待っています…', '친구를 기다리는 중…'],
   // answers from the server
   ['too many requests, try again later', '请求过于频繁，请稍后再试', '操作が多すぎます。後でお試しください', '요청이 너무 많습니다. 잠시 후 다시 하세요'],
   ['Could not reach the server. Is it running?', '无法连接服务器。', 'サーバーに接続できません。', '서버에 연결할 수 없습니다.'],

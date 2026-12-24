@@ -2,34 +2,47 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import Clock from './Clock.jsx'
 import Count from './Count.jsx'
+import Logo from './Logo.jsx'
 import { canPlay, capitalise, columnLabel, inviteUrl, seatOf, statusText } from './board.js'
 import { t } from './i18n.js'
 import { liveFrames } from './replay.js'
 
-function Who({ as: Tag = 'span', children, ...rest }) {
-  return (
-    <Tag className="strip-who" {...rest}>
-      {children}
-    </Tag>
-  )
+// Who sits on a side. The server only knows colours, so names come from here:
+// your account if you have one, and otherwise what kind of player it is.
+function identity(colour, game, username) {
+  const seat = seatOf(game)
+  const you = { name: username ?? t('Guest'), letter: username?.[0].toUpperCase() ?? '?', you: true }
+  if (game.mode === 'local') {
+    if (colour === 'black') return { ...you, name: username ?? t('Player 1'), letter: username?.[0].toUpperCase() ?? '1' }
+    return { name: t('Player 2'), letter: '2' }
+  }
+  if (seat === colour) return you
+  if (game.mode === 'ai') return { name: 'weiqi_zero AI', ai: true }
+  if (game.waiting) return { name: t('Waiting for a friend…'), letter: '…' }
+  return { name: t(seat === null ? capitalise(colour) : 'Friend'), letter: seat === null ? '?' : 'F' }
 }
 
-// One player's strip, above or below the board: who they are and their time.
-function PlayerBar({ colour, game, captured, onFlag, onProfile }) {
-  const seat = seatOf(game)
+// One player's strip, above or below the board: picture, name and time.
+function PlayerBar({ colour, game, username, captured, onFlag, onProfile }) {
+  const player = identity(colour, game, username)
   const active = !game.over && !game.waiting && game.to_play === colour
-  const tag = seat === colour ? 'You' : seat === 'both' ? null : game.mode === 'ai' ? 'AI' : null
+  // Your own picture and name open your profile.
+  const Who = player.you && onProfile ? 'button' : 'span'
   return (
     <div className={active ? 'player active' : 'player'}>
-      {/* Your own strip opens your profile. */}
-      <Who
-        {...(onProfile && (seat === colour || seat === 'both') ? { as: 'button', onClick: onProfile, title: t('View profile') } : {})}
-      >
-        <span className={`dot dot-${colour}`} aria-hidden="true" />
-        <span className="player-name">{t(capitalise(colour))}</span>
-        {tag && <span className="tag">{t(tag)}</span>}
+      <Who className="strip-who" {...(Who === 'button' ? { onClick: onProfile, title: t('View profile') } : {})}>
+        <span className={player.ai ? 'portrait ai' : player.you ? 'portrait you' : 'portrait'} aria-hidden="true">
+          {player.ai ? <Logo /> : player.letter}
+          <span className={`dot dot-${colour}`} />
+        </span>
+        <span className="identity-lines">
+          <span className="player-name">{player.name}</span>
+          <span className="sub">
+            {t(capitalise(colour))}
+            {captured > 0 && ` · ${t('Captured {n}', { n: captured })}`}
+          </span>
+        </span>
       </Who>
-      {captured > 0 && <span className="captured">{t('Captured {n}', { n: captured })}</span>}
       {active && <span className="turn">{t('to play')}</span>}
       {game.clock && (
         <Clock seconds={game.clock[colour]} running={!game.over && game.clock.running === colour} onFlag={onFlag} />
@@ -124,7 +137,7 @@ function RulesLine({ game }) {
 }
 
 // Shows a game: the board between the two players, and the controls beside it.
-export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onJoin, onResign, onReview, onFlag, onProfile }) {
+export default function GamePage({ game, busy, pending, error, onPlay, onPass, onLeave, onJoin, onResign, onReview, onFlag, onProfile, username }) {
   const [showScore, setShowScore] = useState(false)
   const [viewing, setViewing] = useState(null) // an earlier move, or null for the live board
   const counted = Boolean(game.detail) && !game.resigned
@@ -145,7 +158,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
   // Your own side sits at the bottom, as at a real board.
   const bottom = seat === 'white' ? 'white' : 'black'
   const top = bottom === 'black' ? 'white' : 'black'
-  const bar = (colour) => <PlayerBar colour={colour} game={game} captured={captured[colour]} onFlag={onFlag} onProfile={onProfile} />
+  const bar = (colour) => <PlayerBar colour={colour} game={game} username={username} captured={captured[colour]} onFlag={onFlag} onProfile={onProfile} />
   const playing = !game.over && !joinOffer && seat !== null && !game.waiting
 
   return (

@@ -1161,3 +1161,20 @@ button.strip-who { background: none; border: 0; box-shadow: none; padding: 4px 6
 button.strip-who:hover { background: var(--hairline); }
 .strip-who { display: flex; align-items: center; gap: 10px; }
 @media (max-width: 640px) { .identity .row { margin: 0; } .headline div { border-right: 0; } }
+
+/* ---------------------------------------- player strips: picture and name */
+
+.playing .player { min-height: 60px; padding: 8px 14px; gap: 12px; }
+.strip-who { min-width: 0; text-align: left; }
+.portrait {
+  position: relative; width: 44px; height: 44px; flex: none; border-radius: 10px; display: grid; place-items: center;
+  background: var(--well); color: var(--muted); font-weight: 700; font-size: 1.15rem;
+}
+.portrait.you { background: var(--accent); color: var(--bg); }
+.portrait.ai { background: none; }
+.portrait .logo { width: 44px; height: 44px; border-radius: 10px; }
+/* The stone on the corner shows which colour they play. */
+.portrait .dot { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; }
+.identity-lines { display: grid; gap: 1px; min-width: 0; }
+.identity-lines .player-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.identity-lines .sub { color: var(--muted); font-size: 0.8rem; font-weight: 500; }

@@ -324,6 +324,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             onJoin={join}
             onResign={resign}
             onFlag={flag}
+            username={user?.username}
             onProfile={() => openProfile(user?.username ?? null)}
             onReview={() =>
               api
