@@ -363,6 +363,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
         {view === 'account' && user && (
           <AccountPage
             user={user}
+            onBack={() => openProfile(user.username)}
             onLogOut={logOut}
             onDeleted={() => {
               setToken(null)
@@ -436,7 +437,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
 
         {view === 'review' && reviewing && <ReplayViewer
             replay={reviewing}
-            closeLabel={game ? 'Back to the game' : undefined}
+            closeLabel={game ? '← Back to the game' : undefined}
             onClose={() => {
               forgetReplayUrl()
               setView(game ? 'play' : 'home')
@@ -476,7 +477,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
 
     </div>
     {/* Nothing below the board on the play screen, so it never needs to scroll. */}
-    {view !== 'play' && (
+    {view !== 'play' && view !== 'leaderboard' && (
       <Footer
         onNavigate={(next) => {
           setView(next)

@@ -1,4 +1,5 @@
 import Avatar from './Avatar.jsx'
+import Icon from './Icon.jsx'
 import { useEffect, useState } from 'react'
 import { findPlayers, getActivePlayers } from './api.js'
 import { t } from './i18n.js'
@@ -54,70 +55,68 @@ export default function SearchPage({ onPlayer }) {
   }, [query])
 
   return (
-    <div className="profile">
+    <div className="profile search-page">
       <article className="card ledger">
-      <section className="ledger-section search-ledger">
-        <h2>{t('Find a player')}</h2>
-        <input
-          type="search"
-          className="find-box"
-          aria-label={t('Username')}
-          placeholder={t('Username')}
-          value={query}
-          maxLength={32}
-          autoFocus
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        {error && <p role="alert" className="error">{error}</p>}
-        {names?.length === 0 && <p className="hint">{t('no such player')}</p>}
-        <ul className="rows">
-          {names?.map((name) => (
-            <li key={name}>
-              <button className="found" onClick={() => open(name)}>
-                <span className="avatar" aria-hidden="true">{name[0].toUpperCase()}</span>
-                {name}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {recent.length > 0 && (
-          <div className="recent">
-            <h3>{t('Recently viewed')}</h3>
-            <div className="row">
-              {recent.map((name) => (
-                <button key={name} className="link" onClick={() => open(name)}>{name}</button>
-              ))}
+        <section className="ledger-section search-ledger">
+          <h2>{t('Find a player')}</h2>
+          <label className="find-field">
+            <Icon name="search" />
+            <input
+              type="search"
+              className="find-box"
+              aria-label={t('Username')}
+              placeholder={t('Username')}
+              value={query}
+              maxLength={32}
+              autoFocus
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          {error && <p role="alert" className="error">{error}</p>}
+          {names?.length === 0 && query.trim() && (
+            <div className="no-match" role="status">
+              <Icon name="search" />
+              <p>{t('No player called “{name}”', { name: query.trim() })}</p>
+              <small>{t('Try the first few letters of their name.')}</small>
             </div>
-          </div>
-        )}
-      </section>
-      <section className="ledger-section search-ledger">
-        <h3>{t('Most active players')}</h3>
-        {active.length === 0 ? (
-          <p className="hint">{t('Nobody has finished a game yet. Create an account and be the first.')}</p>
-        ) : (
-          <table className="players">
-            <thead>
-              <tr><th>#</th><th>{t('Player')}</th><th>{t('Games finished')}</th><th>{t('Win rate')}</th></tr>
-            </thead>
-            <tbody>
-              {active.map((player, i) => (
-                <tr key={player.username}>
-                  <td>{i + 1}</td>
-                  <td>
+          )}
+          <ul className="rows">
+            {names?.map((name) => (
+              <li key={name}>
+                <button className="found" onClick={() => open(name)}>
+                  <span className="avatar" aria-hidden="true">{name[0].toUpperCase()}</span>
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {!query.trim() && recent.length > 0 && (
+            <div className="recent">
+              <h3>{t('Recently viewed')}</h3>
+              <div className="chips">
+                {recent.map((name) => (
+                  <button key={name} className="chip" onClick={() => open(name)}>{name}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {!query.trim() && active.length > 0 && (
+            <div className="active-players">
+              <h3>{t('Most active players')}</h3>
+              <ul className="rows">
+                {active.map((player) => (
+                  <li key={player.username}>
                     <button className="found" onClick={() => open(player.username)}>
                       <Avatar name={player.username} cat={player.avatar} />
-                      {player.username}
+                      <span className="name">{player.username}</span>
+                      <small>{t('{wins} won of {played}', player)}</small>
                     </button>
-                  </td>
-                  <td>{player.played}</td>
-                  <td>{Math.round((100 * player.wins) / player.played)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
       </article>
     </div>
   )

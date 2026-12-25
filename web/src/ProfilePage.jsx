@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Avatar, { KITTENS, kittenUrl } from './Avatar.jsx'
 import PuzzleProgress from './PuzzleProgress.jsx'
 import ReplayViewer from './ReplayViewer.jsx'
@@ -9,33 +10,46 @@ import { solvedIds, streak } from './progress.js'
 
 const day = (iso) => new Date(iso).toLocaleDateString(locale(), { dateStyle: 'medium' })
 
-// Earned from what you have really done; nothing is handed out for free.
-const AWARDS = [
-  ['First game', 'Finish a game', (p) => p.played >= 1],
-  ['First win', 'Win a game', (p) => p.wins >= 1],
-  ['Ten games', 'Finish ten games', (p) => p.played >= 10],
-  ['Puzzle solver', 'Solve ten puzzles', (p) => p.solved >= 10, true],
-  ['On a streak', 'Solve a puzzle three days in a row', (p) => p.streak >= 3, true],
-]
-
-function Awards({ facts, own }) {
-  return (
-    <ul className="badges">
-      {AWARDS.filter(([, , , private_]) => own || !private_).map(([title, how, earned]) => (
-        <li key={title} className={facts && earned(facts) ? 'badge earned' : 'badge'}>
-          <span className="medal" aria-hidden="true" />
-          <strong>{t(title)}</strong>
-          <small>{t(how)}</small>
-          <small className="state">{t(facts && earned(facts) ? 'Earned' : 'Not yet')}</small>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 // The player's seal: their initial cut in red, as on a signed scroll.
 function Seal({ name }) {
   return <span className="seal" aria-hidden="true">{name}</span>
+}
+
+// The pictures to choose from, over the page so that nothing under it moves.
+function PicturePicker({ name, current, onChoose, onClose }) {
+  const close = useRef(null)
+  useEffect(() => {
+    const opener = document.activeElement
+    close.current.focus()
+    const onKey = (event) => event.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      opener?.focus()
+    }
+  }, [onClose])
+
+  return createPortal(
+    <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="card dialog" role="dialog" aria-modal="true" aria-label={t('Choose a picture')}>
+        <header>
+          <h2>{t('Choose a picture')}</h2>
+          <button ref={close} className="secondary" onClick={onClose}>{t('Done')}</button>
+        </header>
+        <div className="kitten-picker">
+          <button className="initial" aria-label={t('Use my initial')} title={t('Use my initial')} aria-pressed={!current} onClick={() => onChoose(0)}>
+            {name[0].toUpperCase()}
+          </button>
+          {Array.from({ length: KITTENS }, (_, i) => i + 1).map((n) => (
+            <button key={n} aria-label={t('Kitten {n}', { n })} aria-pressed={current === n} onClick={() => onChoose(n)}>
+              <img src={kittenUrl(n)} alt="" />
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
 }
 
 // Numbers read as one line of writing, not a row of boxes.
@@ -57,8 +71,8 @@ function GuestProfile({ onSignUp, onLogIn }) {
   const facts = { played: 0, wins: 0, solved: solvedIds().length, streak: streak() }
   return (
     <div className="profile">
-      <article className="card ledger">
-        <header className="ledger-head">
+      <article className="card ledger person">
+        <header className="ledger-side">
           <Seal name="客" />
           <div className="who">
             <h2>{t('Guest')}</h2>
@@ -69,6 +83,7 @@ function GuestProfile({ onSignUp, onLogIn }) {
             <button className="link" onClick={onLogIn}>{t('I already have an account')}</button>
           </div>
         </header>
+        <div className="ledger-main">
         <Figures items={[['Puzzles solved', facts.solved], ['Day streak', facts.streak]]} />
         <section className="ledger-section signup">
           <h3>{t('Keep your games')}</h3>
@@ -80,10 +95,7 @@ function GuestProfile({ onSignUp, onLogIn }) {
         </section>
         <div className="ledger-columns">
           <PuzzleProgress />
-          <section>
-            <h3>{t('Awards')}</h3>
-            <Awards facts={facts} own />
-          </section>
+        </div>
         </div>
       </article>
     </div>
@@ -100,6 +112,7 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
   const [replay, setReplay] = useState(null)
   const [error, setError] = useState(null)
   const mine = name === me
+  const closePicker = useCallback(() => setPicking(false), [])
 
   useEffect(() => {
     setProfile(null)
@@ -112,7 +125,7 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
   }, [name, me])
 
   if (!name) return <GuestProfile onSignUp={onSignUp} onLogIn={onLogIn} />
-  if (replay) return <ReplayViewer replay={replay} onClose={() => setReplay(null)} />
+  if (replay) return <ReplayViewer replay={replay} closeLabel="← Profile" onClose={() => setReplay(null)} />
   if (!profile) {
     return error ? <p role="alert" className="error">{error}</p> : <p className="hint">{t('Loading…')}</p>
   }
@@ -124,33 +137,39 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
     white: game.colour === 'white' ? profile.username : t('Computer'),
   })
 
-  const choose = (avatar) =>
-    changeAvatar(avatar)
-      .then(() => {
-        setProfile({ ...profile, avatar })
-        setPicking(false)
-        onAvatar(avatar)
-      })
-      .catch((e) => setError(e.message))
+  const show = (avatar) => {
+    setProfile((now) => ({ ...now, avatar }))
+    onAvatar(avatar)
+  }
+  const choose = (avatar) => {
+    const before = profile.avatar
+    setPicking(false)
+    setError(null)
+    show(avatar)
+    changeAvatar(avatar).catch((e) => {
+      show(before)
+      setError(e.message)
+    })
+  }
 
   const seal = profile.avatar
     ? <Avatar name={profile.username} cat={profile.avatar} className="seal" />
     : <Seal name={profile.username[0].toUpperCase()} />
 
   const facts = { ...profile, solved: mine ? solvedIds().length : 0, streak: mine ? streak() : 0 }
-  const tabs = [['overview', 'Overview'], ...(mine ? [['games', 'Games']] : []), ['awards', 'Awards']]
+  const tabs = [['overview', 'Overview'], ['games', 'Games']]
   const rate = profile.played ? Math.round((100 * profile.wins) / profile.played) : 0
   return (
     <div className="profile">
-      <article className="card ledger">
-        <header className="ledger-head">
+      <article className="card ledger person">
+        <header className="ledger-side">
           {mine ? (
             <button
               className="picture-button"
               aria-label={t('Change picture')}
-              aria-expanded={picking}
+              aria-haspopup="dialog"
               title={t('Change picture')}
-              onClick={() => setPicking(!picking)}
+              onClick={() => setPicking(true)}
             >
               {seal}
               <span aria-hidden="true">{t('Change')}</span>
@@ -198,16 +217,10 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
         </header>
 
         {mine && picking && (
-          <div className="kitten-picker" role="group" aria-label={t('Choose a picture')}>
-            {Array.from({ length: KITTENS }, (_, i) => i + 1).map((n) => (
-              <button key={n} aria-label={t('Kitten {n}', { n })} aria-pressed={profile.avatar === n} onClick={() => choose(n)}>
-                <img src={kittenUrl(n)} alt="" />
-              </button>
-            ))}
-            <button className="link" onClick={() => choose(0)}>{t('Use my initial')}</button>
-          </div>
+          <PicturePicker name={profile.username} current={profile.avatar} onChoose={choose} onClose={closePicker} />
         )}
 
+        <div className="ledger-main">
         <Figures
           items={[
             ['Games finished', profile.played],
@@ -218,6 +231,7 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
           ]}
         />
 
+        <div className="ledger-panel">
         <div className="ledger-tabs" role="tablist">
           {tabs.map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
@@ -226,6 +240,7 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
           ))}
         </div>
 
+        <div className="ledger-body" role="tabpanel" tabIndex={0} key={tab}>
         {error && <p role="alert" className="error">{error}</p>}
 
         {tab === 'overview' && (
@@ -250,9 +265,8 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
           </div>
         )}
 
-        {tab === 'overview' && (
-          <section className="ledger-section recent-games">
-            <h3>{t('Recent games')}</h3>
+        {tab === 'games' && !mine && (
+          <section className="ledger-section">
             {!profile.recent?.length && <p className="hint">{t('No games yet.')}</p>}
             <ul className="game-list">
               {profile.recent?.map((game) => (
@@ -268,7 +282,7 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
           </section>
         )}
 
-        {tab === 'games' && (
+        {tab === 'games' && mine && (
           <section className="ledger-section">
             {games.length === 0 && <p className="hint">{t('No games yet.')}</p>}
             <ul className="plain">
@@ -284,12 +298,9 @@ export default function ProfilePage({ name, me, onAccount, onLogOut, onSignUp, o
             </ul>
           </section>
         )}
-
-        {tab === 'awards' && (
-          <section className="ledger-section">
-            <Awards facts={facts} own={mine} />
-          </section>
-        )}
+        </div>
+        </div>
+        </div>
       </article>
     </div>
   )

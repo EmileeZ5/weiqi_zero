@@ -7,8 +7,8 @@ import { paintLeafTree, paintPine } from './trees.js'
 
 const PALETTES = {
   'paper-light': {
-    skyTop: '#eee5d2', horizon: '#faf6ee', ink: '#46403a', stone: '#9c9288',
-    moss: '#6d645b', azurite: '#d9d0c1', mist: '#faf6ee', sun: '#c4503a',
+    skyTop: '#f4e0e3', horizon: '#fdf6f6', ink: '#5a2a35', stone: '#b98f97',
+    moss: '#8c5a64', azurite: '#eccfd4', mist: '#fdf6f6', sun: '#2f8a83',
   },
   'original-dark': {
     skyTop: '#060c1d', horizon: '#2c4a70', ink: '#040915', stone: '#15263f',
@@ -20,7 +20,7 @@ const PALETTES = {
   },
   'jade-dark': {
     skyTop: '#04100e', horizon: '#24503f', ink: '#030d0a', stone: '#0f2a21',
-    moss: '#0a1f18', azurite: '#4f9a7d', mist: '#22493a', sun: '#e6f0d8',
+    moss: '#0a1f18', azurite: '#4f9a7d', mist: '#22493a', sun: '#fbe3e6',
   },
   'original-light': {
     skyTop: '#a9c6ea', horizon: '#dbe7f6', ink: '#1f3a63', stone: '#5f80aa',
@@ -32,11 +32,11 @@ const PALETTES = {
   },
   'jade-light': {
     skyTop: '#dbeee5', horizon: '#f8fcfa', ink: '#2f6350', stone: '#86b6a3',
-    moss: '#4b8a72', azurite: '#c6e2d6', mist: '#f8fcfa', sun: '#e2b866',
+    moss: '#4b8a72', azurite: '#c6e2d6', mist: '#f8fcfa', sun: '#e58fa0',
   },
   'paper-dark': {
-    skyTop: '#100b0a', horizon: '#4c2e25', ink: '#0a0706', stone: '#261914',
-    moss: '#1a100d', azurite: '#a8705a', mist: '#432a21', sun: '#f0c9a0',
+    skyTop: '#14060a', horizon: '#56202d', ink: '#0c0305', stone: '#2e1118',
+    moss: '#200b10', azurite: '#a85a6c', mist: '#4a1c27', sun: '#cfeee9',
   },
   // Blossom by moonlight.
   'blossom-dark': {

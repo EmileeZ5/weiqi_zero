@@ -7,7 +7,7 @@ import { t } from './i18n.js'
 const STEP_MS = 900
 
 // Step through a finished game with buttons, the slider or the arrow keys.
-export default function ReplayViewer({ replay, onClose, closeLabel = 'Back to all games' }) {
+export default function ReplayViewer({ replay, onClose, closeLabel = '← All games' }) {
   const frames = useMemo(() => replayFrames(replay), [replay])
   const total = frames.length - 1
   const [move, setMove] = useState(0)
@@ -51,6 +51,7 @@ export default function ReplayViewer({ replay, onClose, closeLabel = 'Back to al
         <Board game={{ size: replay.size, board: frame.board, last_move: frame.last }} disabled />
       </div>
       <aside className="card side">
+        <button className="link back" onClick={onClose}>{t(closeLabel)}</button>
         <h2 className="status">
           {replay.black} <span className="versus">vs</span> {replay.white}
         </h2>
@@ -102,7 +103,6 @@ export default function ReplayViewer({ replay, onClose, closeLabel = 'Back to al
         </p>
         {/* One of your own games with no result yet is still being played. */}
         {!(replay.id && !replay.result) && <SaveGame replay={replay} linkId={replay.id} />}
-        <button className="link" onClick={onClose}>{t(closeLabel)}</button>
       </aside>
     </div>
   )

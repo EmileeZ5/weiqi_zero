@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon from './Icon.jsx'
 import ReplayViewer from './ReplayViewer.jsx'
 import { getRecord, getRecords, replayRecord } from './api.js'
 import { loadLibrary, matches, saveLibrary } from './library.js'
@@ -16,6 +17,7 @@ export default function Games({ initialId = null }) {
   const [newFolder, setNewFolder] = useState('')
   const [replay, setReplay] = useState(null)
   const [error, setError] = useState(null)
+  const [notice, setNotice] = useState(null)
 
   useEffect(() => {
     getRecords().then(setClassics).catch((e) => setError(e.message))
@@ -38,6 +40,7 @@ export default function Games({ initialId = null }) {
 
   async function importFiles(files) {
     setError(null)
+    setNotice(null)
     const added = []
     const failed = []
     for (const file of files) {
@@ -59,6 +62,7 @@ export default function Games({ initialId = null }) {
     if (added.length > 0) {
       keep({ ...library, games: [...added, ...library.games] })
       if (!library.folders.includes(folder)) setFolder(ALL)
+      setNotice(t('Games added to {folder}: {n}', { folder: destination, n: added.length }))
     }
     if (failed.length > 0) setError(t('Could not import {files}', { files: failed.join('; ') }))
   }
@@ -81,6 +85,9 @@ export default function Games({ initialId = null }) {
     setFolder(ALL)
   }
 
+  // Where an import will land: the open folder, otherwise just "My games".
+  const destination = library.folders.includes(folder) ? folder : t('My games')
+
   const change = (id, fields) =>
     keep({ ...library, games: library.games.map((g) => (g.id === id ? { ...g, ...fields } : g)) })
 
@@ -97,7 +104,15 @@ export default function Games({ initialId = null }) {
   const title = folder === CLASSICS ? t('Classic games') : folder === ALL ? t('My games') : folder
 
   const entry = (value, label, count) => (
-    <button key={value} aria-current={folder === value} onClick={() => setFolder(value)}>
+    <button
+      key={value}
+      className={library.folders.includes(value) ? 'subfolder' : undefined}
+      aria-current={folder === value}
+      onClick={() => {
+        setNotice(null)
+        setFolder(value)
+      }}
+    >
       <span>{label}</span>
       <span>{count}</span>
     </button>
@@ -121,24 +136,31 @@ export default function Games({ initialId = null }) {
           />
           <button type="submit">{t('Add')}</button>
         </form>
+        <label className="file-button import-games">
+          {t('Import games')}
+          <input
+            type="file"
+            accept=".sgf"
+            multiple
+            onChange={(event) => {
+              const files = [...event.target.files]
+              event.target.value = ''
+              importFiles(files)
+            }}
+          />
+        </label>
+        <p className="import-target">{t('Imports go into')} <strong>{destination}</strong></p>
       </nav>
 
       <section className="card" aria-label={title}>
         <div className="toolbar">
           <h2>{title}</h2>
-          <label className="file-button">
-            {t('Import games')}
-            <input
-              type="file"
-              accept=".sgf"
-              multiple
-              onChange={(event) => {
-                const files = [...event.target.files]
-                event.target.value = ''
-                importFiles(files)
-              }}
-            />
-          </label>
+          {library.folders.includes(folder) && (
+            <button className="link" onClick={removeFolder}>{t('Delete folder')}</button>
+          )}
+        </div>
+        <label className="games-search">
+          <Icon name="search" />
           <input
             type="search"
             aria-label={t('Search games')}
@@ -146,10 +168,7 @@ export default function Games({ initialId = null }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {library.folders.includes(folder) && (
-            <button className="link" onClick={removeFolder}>{t('Delete folder')}</button>
-          )}
-        </div>
+        </label>
         {folder === CLASSICS && classics.length > 0 && (
           <p className="hint">
             {t('Games of Honinbo Shusaku (1829–1862), from')}{' '}
@@ -158,6 +177,7 @@ export default function Games({ initialId = null }) {
             </a>
           </p>
         )}
+        {notice && <p role="status" className="notice">{notice}</p>}
         {error && <p role="alert" className="error">{error}</p>}
         {shown.length === 0 && (
           <p className="hint">
@@ -172,7 +192,7 @@ export default function Games({ initialId = null }) {
               >
                 <strong>{game.black} vs {game.white}</strong>
                 <span>
-                  {[game.event, game.date, game.result, t('{n} moves', { n: game.moves })].filter(Boolean).join(' · ')}
+                  {[game.event, game.date, game.result, t('{n} moves', { n: game.moves }), game.name && `${game.name}.sgf`].filter(Boolean).join(' · ')}
                 </span>
               </button>
               {game.sgf && (

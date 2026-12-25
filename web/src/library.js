@@ -18,6 +18,14 @@ export function saveLibrary(library) {
   }
 }
 
+// Keep a game under "My games", in no folder. The same record is never added twice.
+export function addToLibrary(game) {
+  const library = loadLibrary()
+  if (library.games.some((kept) => kept.sgf === game.sgf)) return
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  saveLibrary({ ...library, games: [{ id, folder: '', ...game }, ...library.games] })
+}
+
 // Every word typed has to appear somewhere in the game's details.
 export function matches(game, query) {
   const text = [game.black, game.white, game.event, game.date, game.result, game.name]

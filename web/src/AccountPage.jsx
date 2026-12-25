@@ -129,7 +129,7 @@ function DeleteAccount({ user, onDeleted }) {
 }
 
 // Your password, where you are signed in, and deleting the account.
-export default function AccountPage({ user, onLogOut, onDeleted }) {
+export default function AccountPage({ user, onBack, onLogOut, onDeleted }) {
   const [sessions, setSessions] = useState([])
   const [error, setError] = useState(null)
 
@@ -145,6 +145,7 @@ export default function AccountPage({ user, onLogOut, onDeleted }) {
   return (
     <div className="account">
       <div className="card settings-card">
+        <button className="link back" onClick={onBack}>{t('← Profile')}</button>
         <header>
           <Avatar name={user.username} cat={user.avatar} className="avatar big" />
           <div>
