@@ -3,10 +3,24 @@
 [![CI](https://github.com/EmileeZ5/weiqi_zero/actions/workflows/ci.yml/badge.svg)](https://github.com/EmileeZ5/weiqi_zero/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A web platform for Go (weiqi) with its own rules engine, a self-play trained neural network
-and a life-and-death solver.
+A full-stack web platform for Go (weiqi), built from the rules up: a game engine, an
+AlphaZero-style network trained by self-play, a life-and-death solver, and a React and FastAPI
+site to play on.
 
 ![Home page](docs/screenshots/home.jpg)
+
+## Highlights
+
+- **Self-play learning.** A policy and value network, trained only on its own games, guides a
+  Monte Carlo tree search. After 200 training rounds it beat the unguided search 29 to 11 on 9x9,
+  a gap of roughly 170 Elo.
+- **Exhaustive solver.** A life-and-death search on bitboards, using Benson's algorithm, checks
+  the answers to the site's problems, including adaptations from the *Gokyo Shumyo* (1822).
+- **Load tested.** Simulating 200 players exposed database pool exhaustion while the computer was
+  thinking. Connections are now released first, and a bounded queue turns away excess load.
+- **Secure by default.** Argon2 password hashing, hashed session tokens, rate and size limits, and
+  security headers.
+- **Tested.** More than 500 backend and frontend tests, run with linting in CI.
 
 ## Features
 
@@ -35,16 +49,16 @@ and a life-and-death solver.
 | Neural network | PyTorch |
 | Optional opponent | [KataGo](https://github.com/lightvector/KataGo), over GTP |
 
-## Engineering notes
-
-- **Engine.** Monte Carlo tree search guided by a policy and value network trained only by self
-  play. After 200 training rounds it beat unguided tree search 29 to 11 on 9x9.
-- **Solver.** Exhaustive life-and-death search using bitboards and Benson's algorithm. Problems
-  include adaptations from the *Gokyo Shumyo* (1822).
-- **Performance.** A load test with 200 simulated players exposed database pool exhaustion while
-  the computer was thinking. Connections are now released first, and a bounded queue rejects excess load.
-- **Security.** Argon2 password hashing, hashed session tokens, rate and size limits, and security headers.
-- **Testing.** More than 500 backend and frontend tests, run with linting in CI.
+```mermaid
+flowchart LR
+    web[React client] -->|HTTP and JSON| api[FastAPI server]
+    api --> db[(SQLite)]
+    api --> engine[Rules engine]
+    api --> player[Computer player]
+    player --> search[Tree search and own network]
+    player --> katago[KataGo, optional]
+    train[Self-play training] --> search
+```
 
 ## Getting started
 
