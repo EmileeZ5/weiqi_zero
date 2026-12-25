@@ -47,8 +47,10 @@ export function gameToReplay(game, today = new Date()) {
 
 export const replayUrl = (id, location = window.location) => `${location.origin}${location.pathname}?replay=${id}`
 
+export const sgfName = (replay) => `${replay.black}-vs-${replay.white}-${replay.date}`.replace(/[^\p{L}\p{N}-]+/gu, '_')
+
 export function downloadSgf(replay) {
-  const name = `${replay.black}-vs-${replay.white}-${replay.date}`.replace(/[^\p{L}\p{N}-]+/gu, '_')
+  const name = sgfName(replay)
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([toSgf(replay)], { type: 'application/x-go-sgf' }))
   link.download = `${name}.sgf`

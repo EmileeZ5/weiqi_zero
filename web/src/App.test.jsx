@@ -548,7 +548,7 @@ test('a shared replay link opens the game, ready to download', async () => {
   expect(await screen.findByRole('button', { name: 'Download SGF' })).toBeTruthy()
   expect(api.getGameReplay).toHaveBeenCalledWith('g9')
   expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy()
-  await userEvent.click(screen.getByRole('button', { name: 'Back to all games' }))
+  await userEvent.click(screen.getByRole('button', { name: '← All games' }))
   expect(window.location.search).toBe('')
 })
 
@@ -582,7 +582,7 @@ test('closing the replay of a game you just played returns to it', async () => {
   render(<App />)
   await startAi()
   await userEvent.click(await screen.findByRole('button', { name: 'Replay game' }))
-  await userEvent.click(await screen.findByRole('button', { name: 'Back to the game' }))
+  await userEvent.click(await screen.findByRole('button', { name: '← Back to the game' }))
   expect(screen.getByRole('button', { name: 'Replay game' })).toBeTruthy()
 })
 

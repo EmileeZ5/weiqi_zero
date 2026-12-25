@@ -51,6 +51,10 @@ const ART = [
   ['1991.125.k', 'Farting Upsets a Game of Go', '1800s', 'A sketch showing that not every game ends politely.'],
 ]
 
+// Only the folding screen is wide enough to fill the frame on its own; the others
+// sit beside their captions.
+const WIDE = '1979.46.1'
+
 // The artworks one at a time, moving on by itself until you look closer.
 function Slideshow() {
   const [at, setAt] = useState(0)
@@ -65,7 +69,7 @@ function Slideshow() {
   }, [at, held])
 
   return (
-    <figure className="slideshow" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
+    <figure className={id === WIDE ? 'slideshow' : 'slideshow beside'} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
       <div className="slide">
         <a href={`https://clevelandart.org/art/${id}`} target="_blank" rel="noreferrer">
           <img key={id} src={`${import.meta.env.BASE_URL}art/${id}_web.jpg`} alt={title} />
@@ -74,7 +78,8 @@ function Slideshow() {
         <button className="following" aria-label={t('Next picture')} onClick={() => step(1)}>›</button>
       </div>
       <figcaption>
-        <strong>{title}</strong>, {year}. {t(line)}
+        <strong>{title}</strong>
+        {id === WIDE ? ', ' : ''}{year}. {t(line)}
         <small>{t('Images: Cleveland Museum of Art, public domain.')}</small>
       </figcaption>
     </figure>
@@ -85,11 +90,10 @@ function Slideshow() {
 export default function About() {
   return (
     <article className="about">
-      <section className="card">
-        <p className="eyebrow" lang="zh">圍棋</p>
+      <section className="card about-top">
         <h2>{t('About Go')}</h2>
+        <p className="lead">{t('The Chinese name means “the surrounding game”, which is the whole idea: surround more of the board than your opponent.')}</p>
         <Slideshow />
-        <p>{t('The Chinese name means “the surrounding game”, which is the whole idea: surround more of the board than your opponent.')}</p>
         <ul className="about-names">
           {NAMES.map(([lang, script, name, country]) => (
             <li key={name}>
@@ -107,8 +111,10 @@ export default function About() {
           {HISTORY.map(([when, title, text]) => (
             <li key={title}>
               <time>{t(when)}</time>
-              <h4>{t(title)}</h4>
-              <p>{t(text)}</p>
+              <div>
+                <h4>{t(title)}</h4>
+                <p>{t(text)}</p>
+              </div>
             </li>
           ))}
         </ol>
