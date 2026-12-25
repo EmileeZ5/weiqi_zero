@@ -129,13 +129,8 @@ def test_times_say_they_are_utc_so_browsers_show_the_local_day(client):
     assert client.get("/users/me/games", headers=headers).json()[0]["created_at"].endswith("+00:00")
 
 
-def test_the_built_page_allows_pictures_from_every_news_site():
-    """The server only passes on a photo hosted by the feed's own site."""
+def test_the_built_page_loads_no_pictures_from_other_sites():
     from pathlib import Path
-    from urllib.parse import urlsplit
-
-    from weiqi_zero.server.news import FEEDS
 
     policy = (Path(__file__).parent.parent / "web" / "vite.config.js").read_text()
-    for feed in FEEDS.values():
-        assert f"https://{urlsplit(feed).netloc}" in policy
+    assert "\"img-src 'self' data:\"" in policy

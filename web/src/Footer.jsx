@@ -1,4 +1,5 @@
 import Logo from './Logo.jsx'
+import { CONTACT } from './contact.js'
 import { LANGUAGES, t } from './i18n.js'
 import { saveSetting, useSettings } from './settings.js'
 const REPO = 'https://github.com/EmileeZ5/weiqi_zero'
@@ -58,7 +59,9 @@ export default function Footer({ onNavigate }) {
         </Column>
         <Column title="Project">
           <Out href={REPO}>GitHub</Out>
-          <Out href={`${REPO}/issues`}>{t('Report a problem')}</Out>
+          <Out href={CONTACT ? `mailto:${CONTACT}` : `${REPO}/issues`}>{t('Report a problem')}</Out>
+          {page('privacy', 'Privacy')}
+          {page('terms', 'Terms')}
         </Column>
       </div>
       <div className="footer-bar">

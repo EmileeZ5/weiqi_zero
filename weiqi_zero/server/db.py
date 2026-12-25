@@ -166,3 +166,10 @@ def make_engine(url: str) -> Engine:
 
 def make_sessions(engine: Engine) -> sessionmaker:
     return sessionmaker(engine, expire_on_commit=False)
+
+
+def delete_user(db, user_id: int) -> None:
+    """Remove an account and everything stored about it. The caller commits."""
+    for table in (GameRecord, Rating, AuthToken):
+        db.query(table).filter(table.user_id == user_id).delete()
+    db.query(User).filter(User.id == user_id).delete()

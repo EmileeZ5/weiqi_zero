@@ -1082,11 +1082,6 @@ button.destructive { background: var(--error); color: var(--bg); }
 /* The review panel is long: keep the board in view beside it. */
 @media (min-width: 901px) { .game-layout > .board-wrap { position: sticky; top: 16px; align-self: start; } }
 
-.home .art.photo { position: relative; display: block; margin: 0; border-radius: 22px; overflow: hidden; min-height: 420px; border: 1px solid var(--hairline); color: #fff; text-decoration: none; }
-.art.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.6s ease; }
-.art.photo:hover img { scale: 1.05; }
-.art.photo span { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 4px; padding: 60px 20px 18px; background: linear-gradient(transparent, rgba(5, 8, 20, 0.88)); }
-.art.photo small { color: rgba(255, 255, 255, 0.75); }
 
 /* ------------------------------------------------------- the game screen */
 
@@ -2072,3 +2067,11 @@ img.kitten { object-fit: cover; display: block; flex: none; }
 @media (max-width: 760px) {
   .app main .puzzle-home .today .mini-board { margin-inline: auto; justify-self: center; align-self: center; }
 }
+
+/* Privacy and terms: one readable column. */
+.app main .legal { width: 100%; max-width: 720px; margin: 0 auto; }
+.app main .legal > .card { padding: 28px; margin: 0; }
+.legal h2 { margin: 0 0 4px; font-size: 1.75rem; }
+.legal h3 { margin: 24px 0 8px; font-size: 1.2rem; }
+.legal p { margin: 0 0 10px; line-height: 1.6; }
+.form .agree button.link { display: inline; min-height: 0; padding: 0; }

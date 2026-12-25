@@ -39,6 +39,7 @@ from weiqi_zero.server.db import (
     GameRecord,
     Rating,
     User,
+    delete_user,
     make_engine,
     make_sessions,
     utcnow,
@@ -1065,9 +1066,7 @@ def create_app(
             for game_id, game in list(cache.items()):
                 if game.user_id == user.id:
                     del cache[game_id]
-        for table in (GameRecord, Rating, AuthToken):
-            db.query(table).filter(table.user_id == user.id).delete()
-        db.query(User).filter(User.id == user.id).delete()
+        delete_user(db, user.id)
         db.commit()
         return Response(status_code=204)
 

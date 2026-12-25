@@ -11,8 +11,7 @@ const contentPolicy = () => ({
     const policy = [
       "default-src 'self'",
       `connect-src 'self' ${api}`,
-      // The only outside hosts: photos in the Go news come from the sites it is read from.
-      "img-src 'self' data: https://www.eurogofed.org https://britgo.org https://www.intergofed.org",
+      "img-src 'self' data:",
       "style-src 'self' 'unsafe-inline'",
       "object-src 'none'",
       "base-uri 'self'",
