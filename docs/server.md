@@ -62,3 +62,18 @@ set from games against known players, so adjust it as ranked games come in.
 
 Behind a proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`, or
 all visitors share one rate limit. Run a single server process.
+
+## Before launch
+
+The privacy page, terms and "Report a problem" show the address in
+`web/src/contact.js`; build with `VITE_CONTACT_EMAIL` to use another.
+
+To remove something abusive (same `WEIQI_DATABASE_URL` as the server, then
+restart it):
+
+```sh
+python -m weiqi_zero.server.admin delete-user NAME
+python -m weiqi_zero.server.admin clear-bio NAME
+python -m weiqi_zero.server.admin delete-game ID
+```
+

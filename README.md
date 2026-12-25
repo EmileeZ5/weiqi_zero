@@ -139,6 +139,8 @@ The ko rule compares only the previous position; superko is not detected.
 
 MIT. See [LICENSE](LICENSE).
 
+KataGo's licence is in [THIRD_PARTY.md](THIRD_PARTY.md).
+
 ## Credits
 
 Background piano music recorded by Kevin MacLeod ([incompetech.com](https://incompetech.com)):

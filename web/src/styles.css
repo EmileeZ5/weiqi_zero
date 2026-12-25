@@ -1064,29 +1064,11 @@ button.destructive { background: var(--error); color: var(--bg); }
 
 /* --------------------------------------------- home: picture and news */
 
-.news-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; align-items: stretch; }
-.news-row.alone { grid-template-columns: minmax(0, 420px); justify-content: center; }
-.news-row > .news { margin: 0; }
 .home figure.art { margin: 0; border-radius: 22px; min-height: 460px; border: 1px solid var(--hairline); overflow: hidden; }
-.key-art { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
-.key-art { object-fit: cover; }
-.key-art .mist { animation: mist 18s ease-in-out infinite alternate; }
-.key-art .mist.slow { animation-duration: 27s; animation-direction: alternate-reverse; }
-.key-art .pine { animation: sway 9s ease-in-out infinite; transform-origin: 0 36px; }
-@keyframes mist { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
-@keyframes sway { 50% { transform: rotate(1.6deg); } }
-:root[data-animations='off'] .key-art * { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .key-art * { animation: none !important; } }
-@media (max-width: 900px) { .news-row, .news-row.alone { grid-template-columns: minmax(0, 1fr); } }
 
 /* The review panel is long: keep the board in view beside it. */
 @media (min-width: 901px) { .game-layout > .board-wrap { position: sticky; top: 16px; align-self: start; } }
 
-.home .art.photo { position: relative; display: block; margin: 0; border-radius: 22px; overflow: hidden; min-height: 420px; border: 1px solid var(--hairline); color: #fff; text-decoration: none; }
-.art.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.6s ease; }
-.art.photo:hover img { scale: 1.05; }
-.art.photo span { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 4px; padding: 60px 20px 18px; background: linear-gradient(transparent, rgba(5, 8, 20, 0.88)); }
-.art.photo small { color: rgba(255, 255, 255, 0.75); }
 
 /* ------------------------------------------------------- the game screen */
 
@@ -1370,7 +1352,7 @@ button.strip-who:hover { background: var(--hairline); }
 .app { --gap: 20px; --width: 1080px; }
 .page { padding: 32px 24px 48px; }
 .app main :is(.home, .play-screen, .account, .profile, .library, .puzzle-home) { width: 100%; max-width: var(--width); margin: 0 auto; }
-.app main :is(.account, .profile, .library, .puzzle-home, .columns, .today-pair, .news-row, .table) { gap: var(--gap); }
+.app main :is(.account, .profile, .library, .puzzle-home, .columns, .today-pair, .table) { gap: var(--gap); }
 .app main :is(.account, .profile, .puzzle-home) > .card { margin: 0; }
 .app main .card { border-radius: 20px; }
 .app main .card:not(.hero-card, .tile) { padding: 24px; }
@@ -1387,7 +1369,7 @@ button.strip-who:hover { background: var(--hairline); }
 
 /* One grid for the home page: the same two columns in every row, so edges line up. */
 .app[data-view='home'] .hero.split,
-.app[data-view='home'] :is(.today-pair, .news-row:not(.alone)) {
+.app[data-view='home'] .today-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
   gap: var(--gap);
@@ -1400,7 +1382,7 @@ button.strip-who:hover { background: var(--hairline); }
 .home .starts button, .home .today-pair .card, .home .live { animation: none; }
 @media (max-width: 900px) {
   .app[data-view='home'] .hero.split,
-  .app[data-view='home'] :is(.today-pair, .news-row:not(.alone)) { grid-template-columns: minmax(0, 1fr); }
+  .app[data-view='home'] .today-pair { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* The menu starts under the logo; only the bottom group is pushed down. */
@@ -1677,7 +1659,7 @@ h1, h2, h3, .figures dd { letter-spacing: -0.022em; }
 .app[data-view='home'] { --gap: 24px; }
 .app main .home .hero.split { column-gap: var(--gap); row-gap: var(--gap); padding-top: 0; }
 .app main .home .feed { margin-top: var(--gap); }
-.app main .home :is(.feed, .today-pair, .news-row) { gap: var(--gap); }
+.app main .home :is(.feed, .today-pair) { gap: var(--gap); }
 @media (min-width: 1000px) {
   .home .pitch > * { margin-block: 0; }
   .home .pitch .eyebrow { margin-bottom: 16px; }
@@ -1688,7 +1670,7 @@ h1, h2, h3, .figures dd { letter-spacing: -0.022em; }
   /* The first screen holds the invitation and today's two cards, nothing cut off. */
   .app main .home .hero.split { min-height: calc(100dvh - 32px - var(--gap) - 144px - 32px); align-items: center; }
   .app main .home .feed { margin-top: 0; padding-top: var(--gap); }
-  .app main .home .news-row { margin-top: 32px; }
+  .app main .home .news { margin-top: 32px; }
 }
 
 /* Find a player: one narrow column, the box first and names under it. */
@@ -2072,3 +2054,11 @@ img.kitten { object-fit: cover; display: block; flex: none; }
 @media (max-width: 760px) {
   .app main .puzzle-home .today .mini-board { margin-inline: auto; justify-self: center; align-self: center; }
 }
+
+/* Privacy and terms: one readable column. */
+.app main .legal { width: 100%; max-width: 720px; margin: 0 auto; }
+.app main .legal > .card { padding: 28px; margin: 0; }
+.legal h2 { margin: 0 0 4px; font-size: 1.75rem; }
+.legal h3 { margin: 24px 0 8px; font-size: 1.2rem; }
+.legal p { margin: 0 0 10px; line-height: 1.6; }
+.form .agree button.link { display: inline; min-height: 0; padding: 0; }

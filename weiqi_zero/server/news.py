@@ -1,18 +1,15 @@
 """Headlines from Go federations' public RSS feeds, fetched and cached by the server.
 
-Only the title, link, date and the address of the story's picture are kept; the
-articles and photos stay on their own sites.
+Only the title, link and date are kept; the articles stay on their own sites.
 """
 
 from __future__ import annotations
 
-import re
 import time
 import urllib.request
 from collections.abc import Callable
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 from pydantic import BaseModel
@@ -31,23 +28,12 @@ class Headline(BaseModel):
     link: str
     source: str
     date: str  # YYYY-MM-DD
-    image: str = ""  # a picture from the story, if the feed has a usable one
 
 
 def fetch_url(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "weiqi_zero news reader"})
     with urllib.request.urlopen(request, timeout=6) as response:
         return response.read(MAX_BYTES + 1)
-
-
-def story_image(item: ElementTree.Element, site: str) -> str:
-    """The first picture in the story, only if the news site itself hosts it."""
-    body = item.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or ""
-    body += item.findtext("description") or ""
-    for url in re.findall(r"""<img[^>]+?src=["'](https://[^"'\s<>]+)["']""", body):
-        if urlsplit(url).netloc == site:
-            return url[:500]
-    return ""
 
 
 def parse_feed(data: bytes, source: str) -> list[Headline]:
@@ -70,16 +56,7 @@ def parse_feed(data: bytes, source: str) -> list[Headline]:
         # Only web links: never a javascript: address.
         if title and link.startswith(("https://", "http://")):
             day = when.date().isoformat()
-            site = urlsplit(FEEDS.get(source, "")).netloc
-            headlines.append(
-                Headline(
-                    title=title[:160],
-                    link=link,
-                    source=source,
-                    date=day,
-                    image=story_image(item, site),
-                )
-            )
+            headlines.append(Headline(title=title[:160], link=link, source=source, date=day))
     return headlines
 
 

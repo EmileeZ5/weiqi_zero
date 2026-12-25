@@ -1,4 +1,5 @@
 import About from './About.jsx'
+import Legal from './Legal.jsx'
 import Learn from './Learn.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AccountPage from './AccountPage.jsx'
@@ -358,7 +359,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             <button onClick={resume}>{t('Resume game')}</button>
           </div>
         )}
-        {view === 'account' && !user && <AuthPanel initialMode={authMode} onSubmit={authenticate} />}
+        {view === 'account' && !user && <AuthPanel initialMode={authMode} onSubmit={authenticate} onLegal={setView} />}
 
         {view === 'account' && user && (
           <AccountPage
@@ -391,6 +392,8 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
         )}
 
         {view === 'about' && <About />}
+
+        {(view === 'privacy' || view === 'terms') && <Legal page={view} />}
 
         {view === 'search' && <SearchPage onPlayer={openProfile} />}
 

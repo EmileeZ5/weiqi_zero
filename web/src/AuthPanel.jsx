@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { t } from './i18n.js'
 
 // Log in or register. `onSubmit(mode, username, password)` should throw on failure.
-export default function AuthPanel({ onSubmit, initialMode = 'login' }) {
+export default function AuthPanel({ onSubmit, initialMode = 'login', onLegal }) {
   const [mode, setMode] = useState(initialMode)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -69,6 +69,13 @@ export default function AuthPanel({ onSubmit, initialMode = 'login' }) {
       </label>
       {registering && (
         <p className="hint">{t('3 to 32 letters, numbers or underscores. Password: at least 8 characters.')}</p>
+      )}
+      {registering && (
+        <p className="hint agree">
+          {t('By creating an account you confirm you are 13 or older and accept these:')}{' '}
+          <button type="button" className="link" onClick={() => onLegal?.('terms')}>{t('Terms')}</button>{' '}
+          <button type="button" className="link" onClick={() => onLegal?.('privacy')}>{t('Privacy')}</button>
+        </p>
       )}
       <button type="submit" disabled={busy}>
         {t(busy ? 'Please wait…' : registering ? 'Register' : 'Log in')}
