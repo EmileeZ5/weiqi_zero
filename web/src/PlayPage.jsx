@@ -16,8 +16,8 @@ const RULES = [['chinese', 'Chinese'], ['japanese', 'Japanese']]
 const KOMIS = [['usual', 'Usual'], [0.5, '0.5'], [5.5, '5.5'], [6.5, '6.5'], [7.5, '7.5']]
 const SCORE_CHECK = [[true, 'Any time'], [false, 'Only at the end']]
 
-// Minutes each, and seconds added after every move.
-const CLOCKS = [['none', 'No clock'], ['3+2', '3 + 2'], ['5+5', '5 + 5'], ['10+5', '10 + 5'], ['20+10', '20 + 10']]
+// Main minutes each, then byo-yomi as "periods x seconds".
+const CLOCKS = [['none', 'No clock'], ['10+3x30', '10m'], ['20+5x30', '20m'], ['30+5x60', '30m'], ['60+5x60', '60m']]
 
 
 // Who will sit on each side of the board with these choices.
@@ -52,8 +52,8 @@ const LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]
 
 const clockRules = (choice) => {
   if (choice === 'none') return {}
-  const [minutes, increment] = choice.split('+').map(Number)
-  return { minutes, increment }
+  const [minutes, periods, period_seconds] = choice.split(/[+x]/).map(Number)
+  return { minutes, periods, period_seconds }
 }
 
 // The Play screen: the board beside the choices for a new game.
@@ -108,6 +108,10 @@ export default function PlayPage({ onStart, busy, error, initialMode = 'local', 
               <Segmented name="color" legend="You play" options={COLOURS} value={color} onChange={setColor} />
             )}
             <Segmented name="clock" legend="Clock" options={CLOCKS} value={clock} onChange={setClock} />
+            {/* Always takes its line, so choosing a clock doesn't move what's below. */}
+            <p className="clock-note">
+              {clock === 'none' ? '\u00a0' : t('Byo-yomi {n} × {s}s', { n: clockRules(clock).periods, s: clockRules(clock).period_seconds })}
+            </p>
             <details className="rules">
               <summary>
                 <span>{t('Game rules')}</span>

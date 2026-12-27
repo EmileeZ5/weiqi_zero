@@ -52,7 +52,11 @@ function PlayerBar({ colour, game, username, computer, avatar, captured, busy, o
         </span>
       </Who>
       {game.clock && (
-        <Clock seconds={game.clock[colour]} running={!game.over && game.clock.running === colour} onFlag={onFlag} />
+        <Clock
+          seconds={game.clock[colour]}
+          periods={game.clock.periods}
+          periodSeconds={game.clock.period_seconds}
+          running={!game.over && game.clock.running === colour} onFlag={onFlag} />
       )}
     </div>
   )
@@ -126,7 +130,6 @@ function InviteBox({ game, onCancel }) {
         <input id="invite-link" readOnly value={url} aria-label={t('Invite link')} onFocus={(e) => e.target.select()} />
         <button onClick={copy}>{t(copied ? 'Copied!' : 'Copy link')}</button>
       </div>
-      <p className="hint">{t('This page updates by itself when they join.')}</p>
       <button className="cancel-invite" onClick={onCancel}>{t('Cancel invite')}</button>
     </div>
   )
@@ -139,7 +142,7 @@ function RulesLine({ game }) {
     t(game.scoring === 'japanese' ? 'Japanese counting' : 'Chinese counting'),
     `${t('Komi')} ${game.komi}`,
     game.score_check === false && t('Score hidden until the end'),
-    game.clock && (game.clock.increment ? t('Clock +{n}s a move', { n: game.clock.increment }) : t('Timed game')),
+    game.clock && (game.clock.periods ? t('Byo-yomi {n} × {s}s', { n: game.clock.periods, s: game.clock.period_seconds }) : t('Timed game')),
   ]
   return <p className="rules-line">{parts.filter(Boolean).join(' · ')}</p>
 }

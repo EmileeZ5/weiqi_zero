@@ -8,7 +8,7 @@ const CELL = 40
 // Draws the grid, stones and click targets as one SVG.
 // `ghost` is the colour of the preview stone shown under the mouse (or null).
 // `pending` is the stone the player just placed while the AI thinks.
-export default function Board({ game, onPlay, disabled, pending, ghost, marked, crop, territory, suggest, tallying, breaths, labels }) {
+export default function Board({ game, onPlay, disabled, pending, ghost, marked, crop, territory, suggest, tallying, breaths, labels, numbers }) {
   const { size, board } = game
   const lastMove = game.last_move ?? game.ai_move
   const [hover, setHover] = useState(null)
@@ -164,6 +164,21 @@ export default function Board({ game, onPlay, disabled, pending, ghost, marked, 
           className="last-move"
         />
       )}
+
+      {/* The order of a line of moves, written on its stones. */}
+      {numbers?.map(({ row, col, text, colour }) => (
+        <text
+          key={`number-${text}`}
+          data-testid="number"
+          className={colour === 1 ? 'number-black' : 'number-white'}
+          x={pos(col)}
+          y={pos(row) + 6}
+          textAnchor="middle"
+          pointerEvents="none"
+        >
+          {text}
+        </text>
+      ))}
 
       {labels?.map(({ row, col, text }) => {
         // Wider for Chinese, Japanese and Korean characters, and kept on the board.

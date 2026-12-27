@@ -40,7 +40,7 @@ export default function Home({ onPlay, onLearn, onPuzzle, onRecord, error }) {
           <span lang="zh">圍棋</span> · Weiqi
         </p>
         <h2>{t('Play Go with anyone.')}</h2>
-        <p>{t('Share a screen, send a friend a link, or challenge the computer. No account needed.')}</p>
+        <p>{t('Replay classic games and explore the history of Go.')}</p>
         <div className="starts">
           {MODES.map(([mode, label]) => (
             <button key={mode} className="tilt" onClick={() => onPlay(mode)}>

@@ -117,8 +117,10 @@ describe('About', () => {
     render(<About />)
     expect(screen.getByRole('heading', { name: 'About Go' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Go in popular culture' })).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'The Four Accomplishments' })).toBeTruthy()
-    await userEvent.click(screen.getByRole('button', { name: 'Previous picture' }))
+    // One artwork, and every film card with a picture of its own.
     expect(screen.getByRole('img', { name: 'Farting Upsets a Game of Go' })).toBeTruthy()
+    const cards = screen.getByRole('heading', { name: 'The Glory' }).closest('ul')
+    expect(cards.querySelectorAll('li').length).toBe(9)
+    expect(cards.querySelectorAll('.poster, .mini-board').length).toBe(9)
   })
 })

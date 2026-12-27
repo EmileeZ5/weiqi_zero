@@ -1,5 +1,11 @@
-Artworks from the Cleveland Museum of Art, Open Access (CC0).
-1979.46.1_web.jpg   The Four Accomplishments  https://clevelandart.org/art/1979.46.1
-1985.269_web.jpg    The Four Accomplishments  https://clevelandart.org/art/1985.269
-1964.260_web.jpg    Dish with Two Men Playing Go  https://clevelandart.org/art/1964.260
-1991.125.k_web.jpg  Farting Upsets a Game of Go  https://clevelandart.org/art/1991.125.k
+
+1964.260_web.jpg    Dish with Two Men Playing Go  https://clevelandart.org/art/1964.260 (Cleveland Museum of Art, CC0)
+
+gennan.webp: an AI-generated picture of Gennan Inseki, made for this site with Google Gemini.
+
+Public domain or CC0 pictures from Wikimedia Commons (https://commons.wikimedia.org).
+weiqi-emperor.jpg          Emperor Minghuang and Consort Yang Playing Weiqi, 17th century (CC0), cropped
+kuniyoshi-go.jpg           Utagawa Kuniyoshi, warrior beside a go board, 1845
+shusai-shuei-karigane.jpg  Honinbo Shusai, Honinbo Shuei and Karigane Junichi
+shusai.jpg                 Honinbo Shusai
+korschelt.jpg              Oskar Korschelt

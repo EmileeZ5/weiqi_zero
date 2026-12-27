@@ -9,7 +9,7 @@ export function toSgf(replay) {
     'GM[1]FF[4]CA[UTF-8]AP[weiqi_zero]',
     field('SZ', replay.size),
     field('KM', replay.komi),
-    field('RU', replay.rules === 'japanese' ? 'Japanese' : 'Chinese'),
+    field('RU', replay.rules === '' ? '' : replay.rules === 'japanese' ? 'Japanese' : 'Chinese'),
     field('PB', replay.black),
     field('PW', replay.white),
     field('RE', replay.result),

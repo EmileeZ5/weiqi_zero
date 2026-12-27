@@ -1,33 +1,39 @@
 import { useEffect, useMemo, useState } from 'react'
 import Board from './Board.jsx'
 import SaveGame from './SaveGame.jsx'
+import MoveSlider from './MoveSlider.jsx'
 import { replayFrames } from './replay.js'
+import LeadGraph from './LeadGraph.jsx'
+import PlayButton from './PlayButton.jsx'
+import { useAnalysis } from './useAnalysis.js'
+import { columnLabel } from './board.js'
 import { t } from './i18n.js'
 
-const STEP_MS = 900
+// "What was played, and what would have been better", in words.
+function verdict(replay, move, { best, loss }) {
+  const { color, point } = replay.moves[move - 1]
+  const name = (at) => (at ? `${columnLabel(at[1])}${replay.size - at[0]}` : t('a pass'))
+  const values = { played: name(point), best: name(best), points: Math.round(loss) }
+  if (loss < 1) return t(color === 'black' ? 'Black played {played}, which was as good as any move.' : 'White played {played}, which was as good as any move.', values)
+  return t(color === 'black' ? 'Black played {played}. KataGo preferred {best}, about {points} points better.' : 'White played {played}. KataGo preferred {best}, about {points} points better.', values)
+}
 
 // Step through a finished game with buttons, the slider or the arrow keys.
 export default function ReplayViewer({ replay, onClose, closeLabel = '← All games' }) {
   const frames = useMemo(() => replayFrames(replay), [replay])
   const total = frames.length - 1
   const [move, setMove] = useState(0)
-  const [playing, setPlaying] = useState(false)
   const frame = frames[Math.min(move, total)]
+  const { leads, error, busy, mistakes, checking, reviews, asked, asking, start, ask } = useAnalysis(replay)
+  // One of your own games with no result yet is still being played.
+  const finished = !(replay.id && !replay.result)
+  // What was suggested instead of the move about to be played, if it was asked for.
+  const review = asked === move + 1 ? reviews?.[asked] : null
+  const better = review && review.loss >= 1
 
   const go = (next) => {
-    setPlaying(false)
     setMove((current) => Math.max(0, Math.min(total, next(current))))
   }
-
-  useEffect(() => {
-    if (!playing) return undefined
-    if (move >= total) {
-      setPlaying(false)
-      return undefined
-    }
-    const timer = setTimeout(() => setMove(move + 1), STEP_MS)
-    return () => clearTimeout(timer)
-  }, [playing, move, total])
 
   useEffect(() => {
     const onKey = (event) => {
@@ -48,7 +54,7 @@ export default function ReplayViewer({ replay, onClose, closeLabel = '← All ga
   return (
     <div className="game-layout">
       <div className="board-wrap">
-        <Board game={{ size: replay.size, board: frame.board, last_move: frame.last }} disabled />
+        <Board game={{ size: replay.size, board: frame.board, last_move: frame.last }} suggest={better ? review.best : null} disabled />
       </div>
       <aside className="card side">
         <button className="link back" onClick={onClose}>{t(closeLabel)}</button>
@@ -76,33 +82,52 @@ export default function ReplayViewer({ replay, onClose, closeLabel = '← All ga
             {move > 0 && !replay.moves[move - 1].point && ` ${t('(pass)')}`}
           </span>
         </form>
-        <input
-          type="range"
-          aria-label={t('Move number')}
-          min="0"
-          max={total}
-          value={move}
-          onChange={(e) => go(() => Number(e.target.value))}
-        />
+        <MoveSlider move={move} total={total} onChange={(to) => go(() => to)} />
         <div className="replay-controls">
           {control(t('First move'), '⏮︎', () => go(() => 0))}
           {control(t('Previous move'), '‹', () => go((n) => n - 1))}
-          <button
-            onClick={() => {
-              if (!playing && move >= total) setMove(0)
-              setPlaying(!playing)
-            }}
-          >
-            {t(playing ? 'Pause' : 'Play')}
-          </button>
+          <PlayButton key={`${replay.id}-${total}`} move={Math.min(move, total)} total={total} onMove={setMove} />
           {control(t('Next move'), '›', () => go((n) => n + 1))}
           {control(t('Last move'), '⏭︎', () => go(() => total))}
         </div>
         <p className="hint">
           {t('Captured: Black {black}, White {white}', frame.captures)}
         </p>
-        {/* One of your own games with no result yet is still being played. */}
-        {!(replay.id && !replay.result) && <SaveGame replay={replay} linkId={replay.id} />}
+        {finished && total > 0 && !leads && (
+          <button className="secondary" onClick={start} disabled={busy}>{t(busy ? 'Analysing…' : 'Analyse game')}</button>
+        )}
+        {error && <p className="error" role="alert">{error}</p>}
+        {leads && <LeadGraph leads={leads} move={move} onPick={(to) => go(() => to)} />}
+        {leads && (
+          <section className="mistakes">
+            <h3>{t('Key mistakes')}</h3>
+            <ul>
+              {mistakes.map(({ move: at, loss }) => (
+                <li key={at}>
+                  <button
+                    className="secondary"
+                    aria-current={asked === at && move === at - 1}
+                    onClick={() => {
+                      go(() => at - 1)
+                      ask(at)
+                    }}
+                  >
+                    {t(replay.moves[at - 1].color === 'black' ? 'Move {move}: Black lost about {points}' : 'Move {move}: White lost about {points}', { move: at, points: Math.round(loss) })}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {checking && <p className="hint">{t('Checking for mistakes…')}</p>}
+            {!checking && !error && mistakes.length === 0 && <p className="hint">{t('No big mistakes found.')}</p>}
+            {move < total && !review && (
+              <button className="link" onClick={() => ask(move + 1)} disabled={asking === move + 1}>
+                {t(asking === move + 1 ? 'Looking…' : 'Show a better move')}
+              </button>
+            )}
+            {review && <p className="better" role="status">{verdict(replay, asked, review)}</p>}
+          </section>
+        )}
+        {finished && <SaveGame replay={replay} linkId={replay.id} />}
       </aside>
     </div>
   )

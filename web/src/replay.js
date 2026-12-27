@@ -18,6 +18,16 @@ export function replayFrames(replay) {
   return frames
 }
 
+// A board with one more stone on it, and whatever it captured taken off.
+export function playOn(board, point, colour) {
+  const next = board.map((row) => [...row])
+  next[point[0]][point[1]] = colour
+  for (const [r, c] of around(next.length, point)) {
+    if (next[r][c] === -colour) removeIfDead(next, [r, c])
+  }
+  return next
+}
+
 // The same, for a live game, which only lists where each stone went.
 export function liveFrames(size, moves) {
   const grid = Array.from({ length: size }, () => Array(size).fill(0))

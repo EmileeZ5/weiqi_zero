@@ -13,7 +13,7 @@ const PAGES = [
   ['puzzles', 'Puzzles'],
   ['games', 'Games'],
   ['learn', 'Learn'],
-  ['about', 'About'],
+  ['about', 'History'],
   ['leaderboard', 'Ranked'],
   ['search', 'Search'],
 ]
@@ -80,7 +80,7 @@ export default function Sidebar({ view, user, onNavigate, onProfile }) {
           <div className="sheet-backdrop" onClick={() => setMoreOpen(false)}>
             <div className="sheet" onClick={(e) => e.stopPropagation()}>
               {item('learn', 'Learn', () => go('learn'))}
-              {item('about', 'About Go', () => go('about'))}
+              {item('about', 'History', () => go('about'))}
               {item('leaderboard', 'Ranked', () => go('leaderboard'))}
               {item('search', 'Search', () => go('search'))}
               {item('settings', 'Settings', () => {
@@ -91,7 +91,7 @@ export default function Sidebar({ view, user, onNavigate, onProfile }) {
                 setMoreOpen(false)
                 onProfile()
               })}
-              {item('user', user ? 'Account and security' : 'Log in / Register', () => go('account'))}
+              {user && item('user', 'Account and security', () => go('account'))}
             </div>
           </div>
         )}
@@ -122,20 +122,15 @@ export default function Sidebar({ view, user, onNavigate, onProfile }) {
               </span>
             </button>
           ) : (
-            <>
-            <button className={view === 'profile' ? 'item active' : 'item'} aria-label={t('Profile')} onClick={onProfile}>
+            // Signing in starts from here too: the guest profile offers both.
+            <button
+              className={view === 'profile' || view === 'account' ? 'item active' : 'item'}
+              aria-label={t('Profile')}
+              onClick={onProfile}
+            >
               <span className="avatar guest" aria-hidden="true">?</span>
               <span>{t('Profile')}</span>
             </button>
-            <button
-              className={view === 'account' ? 'item active' : 'item'}
-              aria-label={t('Log in / Register')}
-              onClick={() => onNavigate('account')}
-            >
-              <Icon name="user" />
-              <span>{t('Log in')}</span>
-            </button>
-            </>
           )}
         </div>
       </header>

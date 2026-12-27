@@ -1,19 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import { t } from './i18n.js'
+import MiniBoard from './MiniBoard.jsx'
+import Story from './Story.jsx'
+import Chapter from './history/Chapter.jsx'
+import Shusaku, { useShusaku } from './history/Shusaku.jsx'
+import GameScreen from './history/GameScreen.jsx'
+import { toTop } from './scroll.js'
+import { CHAPTERS } from './history/chapters.js'
+import { CHAPTERS as STORIES } from './stories.js'
+import './history/history.css'
 
 // The game's name in the three countries where it grew up.
 const NAMES = [
   ['zh', '围棋', 'Weiqi', 'China'],
   ['ja', '囲碁', 'Igo', 'Japan'],
   ['ko', '바둑', 'Baduk', 'Korea'],
-]
-
-const HISTORY = [
-  ['Before 300 BC', 'Ancient China', 'Go began in China more than 2,500 years ago, and early written mentions of it date from before 300 BC. Legend says Emperor Yao made it to teach his son. It became one of the four arts of a scholar, beside music, calligraphy and painting.'],
-  ['Over 1,000 years ago', 'Across East Asia', 'The game reached Korea and Japan well over a thousand years ago. The board also grew: old boards of 17 × 17 lines survive, while today’s standard is 19 × 19.'],
-  ['1600s', 'Japan’s great houses', 'From the early 1600s the Japanese government paid four Go houses to study and teach the game. Their rivalry produced famous players such as Honinbo Shusaku, whose games you can replay here.'],
-  ['1900s', 'The modern game', 'In the twentieth century, players such as Go Seigen rethought how to open a game. Professional Go spread through newspapers and television, and China, Korea and Japan became fierce rivals.'],
-  ['2016', 'People and machines', 'Go was long thought too deep for computers. In 2016 AlphaGo beat Lee Sedol, one of the best players in the world, four games to one. Its successor AlphaZero learned by playing only against itself, the same idea behind weiqi_zero.'],
 ]
 
 // Titles are left as they are; the line under each is translated.
@@ -43,94 +44,164 @@ const CAMEOS = [
   ['Devs', '2020', 'A childhood memory: Lily playing with her father.'],
 ]
 
-// Public domain works from the Cleveland Museum of Art: see public/art/CREDITS.txt.
-const ART = [
-  ['1979.46.1', 'The Four Accomplishments', 'late 1500s', 'Painted screen. Scholars bend over a board under the pines.'],
-  ['1985.269', 'The Four Accomplishments', 'c. 1620–50', 'Music, Go, painting and calligraphy, the arts of a cultured person.'],
-  ['1964.260', 'Dish with Two Men Playing Go', '1700s', 'A game in a garden, painted on a small dish.'],
-  ['1991.125.k', 'Farting Upsets a Game of Go', '1800s', 'A sketch showing that not every game ends politely.'],
-]
+// A picture for each card, drawn in stones on a small board: # is black, o white.
+const DRAWN = {
+  'The Glory': '...###... ..#ooo#.. .#oo#oo#. .#o###o#. .#oo#oo#. ..#ooo#.. ...###... ....#.... ...##....',
+  'A Beautiful Mind': '....#.... ..##.##.. .#.....#. .#..o..#. .#.ooo.#. .#..o..#. .#.....#. ..##.##.. ....#....',
+  'Hikaru no Go': '...ooo... ..ooooo.. .ooooooo. .oo#o#oo. .ooooooo. .ooooooo. .ooooooo. .ooooooo. .o.o.o.o.',
+  'Knives Out': '........o .......oo ......oo. .....oo.. ....oo... .#.oo.... ..##..... .##.#.... ##.......',
+  'Reply 1988': '..#...#.. ...#.#... ....#.... ######### #ooooo#o# #ooooo### #ooooo#o# ######### .#.....#.',
+  'Love O2O': '......... .##...oo. ####.oooo ####ooooo ####ooooo .###oooo. ..##ooo.. ...#oo... ....o....',
+  'Pi': '......... .######## #..#..#.. ...#..#.. ...#..#.. ...#..#.. ..#...#.. ..#...#.# .#.....#.',
+  'The Match': '..#####.. .####ooo. ####o#ooo ####ooooo #####oooo ####ooooo ###o#oooo .###oooo. ..ooooo..',
+  'The Master of Go': '...ooo... ..ooooo.. ..ooooo.. .#######. ######### ######### ######### .#######. ..#####..',
+}
 
-// Only the folding screen is wide enough to fill the frame on its own; the others
-// sit beside their captions.
-const WIDE = '1979.46.1'
+// A picture saved in posters/ (see its README) takes the drawing's place.
+const POSTERS = import.meta.glob('./posters/*.{jpg,jpeg,png,webp}', { eager: true, query: '?url', import: 'default' })
+const posterFor = (title) => {
+  const name = title.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  return Object.entries(POSTERS).find(([path]) => path.split('/').at(-1).split('.')[0] === name)?.[1]
+}
 
-// The artworks one at a time, moving on by itself until you look closer.
-function Slideshow() {
-  const [at, setAt] = useState(0)
-  const [held, setHeld] = useState(false)
-  const [id, title, year, line] = ART[at]
-  const step = (by) => setAt((now) => (now + by + ART.length) % ART.length)
+const toBoard = (rows) => rows.split(' ').map((row) => [...row].map((point) => (point === '#' ? 1 : point === 'o' ? -1 : 0)))
 
-  useEffect(() => {
-    if (held || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const timer = setTimeout(() => step(1), 6000)
-    return () => clearTimeout(timer)
-  }, [at, held])
+const GROUPS = [...new Set(CHAPTERS.map((each) => each.group))]
+// Games the site has commentary for.
+const ANNOTATED = STORIES.flatMap((chapter) => chapter.games ?? [])
 
+// The side list: the introduction, then the chapters by period. On a phone it is a menu.
+function Contents({ chapter, onChapter }) {
   return (
-    <figure className={id === WIDE ? 'slideshow' : 'slideshow beside'} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
-      <div className="slide">
-        <a href={`https://clevelandart.org/art/${id}`} target="_blank" rel="noreferrer">
-          <img key={id} src={`${import.meta.env.BASE_URL}art/${id}_web.jpg`} alt={title} />
-        </a>
-        <button className="previous" aria-label={t('Previous picture')} onClick={() => step(-1)}>‹</button>
-        <button className="following" aria-label={t('Next picture')} onClick={() => step(1)}>›</button>
+    <nav className="card history-nav" aria-label={t('History')}>
+      <select aria-label="Chapter" value={chapter?.id ?? ''} onChange={(event) => onChapter(CHAPTERS.find((each) => each.id === event.target.value) ?? null)}>
+        <option value="">{t('Introduction')}</option>
+        {GROUPS.map((group) => (
+          <optgroup key={group} label={group || t('Introduction')}>
+            {CHAPTERS.filter((each) => each.group === group).map((each) => <option key={each.id} value={each.id}>{each.nav}</option>)}
+          </optgroup>
+        ))}
+      </select>
+      <div>
+        <button aria-current={chapter ? undefined : 'true'} onClick={() => onChapter(null)}>{t('Introduction')}</button>
       </div>
-      <figcaption>
-        <strong>{title}</strong>
-        {id === WIDE ? ', ' : ''}{year}. {t(line)}
-        <small>{t('Images: Cleveland Museum of Art, public domain.')}</small>
-      </figcaption>
-    </figure>
+      {GROUPS.map((group) => (
+        <div key={group} lang="en">
+          {group && <p>{group}</p>}
+          {CHAPTERS.filter((each) => each.group === group).map((each) => (
+            <button key={each.id} aria-current={chapter === each ? 'true' : undefined} onClick={() => onChapter(each)}>{each.nav}</button>
+          ))}
+        </div>
+      ))}
+    </nav>
   )
 }
 
-// Where the game comes from, and where you might have seen it.
-export default function About() {
+// The History tab: where the game comes from, the people who played it, and their games.
+export default function About({ onSearch }) {
+  const [chapter, setChapter] = useState(null)
+  const [open, setOpen] = useState(null) // the game being looked at
+  // Shusaku's place is kept here, so it survives a look at another chapter.
+  const [view, setView] = useState('life')
+  const [filter, setFilter] = useState({})
+  const shusaku = useShusaku(chapter?.id === 'shusaku')
+  const left = useRef(null) // where the reader was, to put them back after a game
+
+  useEffect(toTop, [chapter])
+  // The chapter stays in place behind the game, so coming back lands on the same line.
+  useLayoutEffect(() => {
+    if (!open && left.current !== null) document.documentElement.scrollTop = left.current
+  }, [open])
+
+  const study = (what) => {
+    if (!open) left.current = document.documentElement.scrollTop
+    setOpen(what)
+    toTop()
+  }
+  const read = (next) => {
+    left.current = null
+    setOpen(null)
+    setChapter(next)
+  }
+  const annotated = open && ANNOTATED.find((each) => each.record === open.record)
+  const at = CHAPTERS.indexOf(chapter)
+
   return (
-    <article className="about">
-      <section className="card about-top">
-        <h2>{t('About Go')}</h2>
-        <p className="lead">{t('The Chinese name means “the surrounding game”, which is the whole idea: surround more of the board than your opponent.')}</p>
-        <Slideshow />
-        <ul className="about-names">
-          {NAMES.map(([lang, script, name, country]) => (
-            <li key={name}>
-              <span lang={lang}>{script}</span>
-              <strong>{name}</strong>
-              <small>{t(country)}</small>
-            </li>
-          ))}
-        </ul>
+    <>
+    {open && (
+      <div className="history history-page">
+        {annotated
+          ? <article className="about"><Story game={annotated} start={open.at} onBack={() => setOpen(null)} /></article>
+          : <GameScreen key={open.library ?? open.record} open={open} onOpen={study} onBack={() => setOpen(null)} />}
+      </div>
+    )}
+    <div className="history history-page" hidden={Boolean(open)}>
+      <Contents chapter={chapter} onChapter={read} />
+      {chapter?.id === 'shusaku' && (
+        <Shusaku data={shusaku} view={view} setView={setView} filter={filter} setFilter={setFilter} onOpen={study} />
+      )}
+      {chapter?.sections && (
+        <Chapter key={chapter.id} chapter={chapter} onOpen={study} onSearch={onSearch} onChapter={read} previous={CHAPTERS[at - 1]} next={CHAPTERS[at + 1]} />
+      )}
+      {!chapter && (
+      <article className="card about intro">
+      <section className="about-hero">
+        <div>
+          <h2>{t('About Go')}</h2>
+          <p className="lead">{t('The Chinese name means “the surrounding game”, which is the whole idea: surround more of the board than your opponent.')}</p>
+          <ul className="about-names">
+            {NAMES.map(([lang, script, name, country]) => (
+              <li key={name}>
+                <span lang={lang}>{script}</span>
+                <strong>{name}</strong>
+                <small>{t(country)}</small>
+              </li>
+            ))}
+          </ul>
+          <button className="start-reading" lang="en" onClick={() => read(CHAPTERS[0])}>Start reading</button>
+        </div>
+        <figure className="one-picture">
+          <a href="https://clevelandart.org/art/1991.125.k" target="_blank" rel="noreferrer">
+            <img src={`${import.meta.env.BASE_URL}art/1991.125.k_web.jpg`} alt="Farting Upsets a Game of Go" />
+          </a>
+          <figcaption>
+            <strong>Farting Upsets a Game of Go</strong>, 1800s. {t('Images: Cleveland Museum of Art, public domain.')}
+          </figcaption>
+        </figure>
       </section>
 
-      <section className="card">
-        <h3>{t('History')}</h3>
-        <ol className="timeline">
-          {HISTORY.map(([when, title, text]) => (
-            <li key={title}>
-              <time>{t(when)}</time>
-              <div>
-                <h4>{t(title)}</h4>
-                <p>{t(text)}</p>
-              </div>
+      <section lang="en">
+        <h3>The story</h3>
+        <ol className="chapter-cards">
+          {CHAPTERS.map((each) => (
+            <li key={each.id}>
+              <button aria-label={`Read: ${each.title}`} onClick={() => read(each)}>
+                <small>{each.years}</small>
+                <strong>{each.title}</strong>
+                <span>{each.lede}</span>
+              </button>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="card">
+      <section>
         <h3>{t('Go in popular culture')}</h3>
         <ul className="about-culture">
           {CULTURE.map(([title, kind, year, line]) => (
             <li key={title}>
+              {posterFor(title) ? (
+                <img className="poster" src={posterFor(title)} alt={title} />
+              ) : (
+                <MiniBoard board={toBoard(DRAWN[title])} />
+              )}
               <small>{t(kind)} · {year}</small>
               <h4>{title}</h4>
               <p>{t(line)}</p>
             </li>
           ))}
         </ul>
+        <p className="hint" lang="en">Card photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>. They are not from the works themselves.</p>
         <h4 className="cameo-head">{t('Blink and you’ll miss it')}</h4>
         <ul className="about-cameos">
           {CAMEOS.map(([title, year, line]) => (
@@ -142,6 +213,9 @@ export default function About() {
           ))}
         </ul>
       </section>
-    </article>
+      </article>
+      )}
+    </div>
+    </>
   )
 }

@@ -16,6 +16,7 @@ import Puzzles from './Puzzles.jsx'
 import Scenery from './Scenery.jsx'
 import SearchPage from './SearchPage.jsx'
 import Sidebar from './Sidebar.jsx'
+import { toTop } from './scroll.js'
 import { useSettings } from './settings.js'
 import * as api from './api.js'
 import { forgetCurrent, getCurrent, keepCurrent } from './current.js'
@@ -61,6 +62,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
   const settings = useSettings()
   const [puzzleId, setPuzzleId] = useState(null) // puzzle to open straight away
   const [recordId, setRecordId] = useState(null) // game record to open straight away
+  const [librarySearch, setLibrarySearch] = useState(null) // and a search to open the library with
   const [startMode, setStartMode] = useState('local') // picked on the home screen
   const [reviewing, setReviewing] = useState(null) // the replay of a game just played
   const [authMode, setAuthMode] = useState('login')
@@ -240,7 +242,10 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
   const openProfile = (name) => {
     setPlayer(name)
     setView('profile')
+    toTop()
   }
+
+  useEffect(toTop, [view])
 
   // Put the game away. Anything still on its way from the server is out of date.
   const closeGame = () => {
@@ -343,6 +348,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
         onNavigate={(next) => {
           setPuzzleId(null)
           setRecordId(null)
+          setLibrarySearch(null)
           setStartMode('local')
           // Going home puts the game away; the home screen offers it back.
           if (next === 'home') return leave()
@@ -377,7 +383,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
 
         {view === 'puzzles' && <Puzzles initialId={puzzleId} />}
 
-        {view === 'games' && <Games initialId={recordId} />}
+        {view === 'games' && <Games initialId={recordId} initialSearch={librarySearch} />}
 
         {view === 'leaderboard' && <Leaderboard />}
 
@@ -391,7 +397,15 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
           />
         )}
 
-        {view === 'about' && <About />}
+        {view === 'about' && (
+          <About
+            onSearch={(filters) => {
+              setRecordId(null)
+              setLibrarySearch(filters)
+              setView('games')
+            }}
+          />
+        )}
 
         {(view === 'privacy' || view === 'terms') && <Legal page={view} />}
 
@@ -428,6 +442,7 @@ export default function App({ pollMs = 2000, replyMs = 650 }) {
             }}
             onRecord={(id) => {
               setRecordId(id)
+              setLibrarySearch(null)
               setView('games')
             }}
             onPuzzle={(id) => {

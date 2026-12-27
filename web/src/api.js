@@ -50,6 +50,12 @@ const post = (path, body, seatToken = null) =>
   )
 
 // mode is 'ai' (default), 'local' (two people, one screen) or 'online' (invite a friend)
+const toJudge = ({ size, komi, black_setup, white_setup, moves }) =>
+  ({ size, komi: komi ?? null, black_setup, white_setup, moves: moves.map(({ color, point }) => ({ color, point })) })
+export const analyseGame = (replay) => post('/analysis/leads', toJudge(replay))
+// move counts from 1.
+export const reviewMove = (replay, move) => post('/analysis/move', { ...toJudge(replay), move })
+
 export const createGame = (size, color, mode = 'ai', rules = {}) =>
   post('/games', { size, color, mode, ...rules })
 
@@ -107,6 +113,8 @@ export const getNews = () => request('/news')
 
 // Game records and puzzles
 export const getRecords = () => request('/records')
+export const getLibrary = (filters) => request(`/library?${new URLSearchParams(filters)}`)
+export const getLibraryGame = (id) => request(`/library/${encodeURIComponent(id)}`)
 export const getRecord = (id) => request(`/records/${encodeURIComponent(id)}`)
 export const replayRecord = (sgf) => post('/records/replay', { sgf })
 export const getPuzzles = () => request('/puzzles')
