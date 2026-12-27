@@ -85,6 +85,18 @@ Open http://localhost:5173. Run tests with `pytest` and `npm test`.
 
 See the [server reference](docs/server.md) for the API and configuration.
 
+## Game library
+
+The Games tab can search a large library of game records. The records are not
+in this repository: build the index from any folder of `.sgf` files, for example
+[Andries Brouwer's archive](https://homepages.cwi.nl/~aeb/go/games/index.html).
+
+```bash
+python -m weiqi_zero.server.library path/to/games
+```
+
+It writes `data/library.db`; set `WEIQI_LIBRARY` to keep it somewhere else.
+
 ## Engine usage
 
 Points are `(row, col)` tuples with `(0, 0)` in the top left.
@@ -162,7 +174,7 @@ Background piano music recorded by Kevin MacLeod ([incompetech.com](https://inco
 [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 The MIT license of this project does not cover these recordings.
 
-Paintings on the About page: Cleveland Museum of Art, public domain (CC0); see
+Paintings in the History tab: Cleveland Museum of Art, public domain (CC0); see
 [CREDITS.txt](web/public/art/CREDITS.txt).
 
 Game records: 20 games of Honinbo Shusaku from
