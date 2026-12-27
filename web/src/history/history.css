@@ -192,3 +192,69 @@
 .history-page .references h4.more { margin-top: 28px; }
 .history-page .references ul { margin: 0; padding-left: 24px; font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
 .app main .history-page .references ol li { list-style: decimal outside; }
+
+/* Plain headings and asides, set the way a reference book would. */
+.history-page .history-nav p { font-size: 0.8rem; letter-spacing: normal; text-transform: none; color: var(--muted); }
+.history-page .rail h4, .history-page .references h4 { font-size: 0.9rem; letter-spacing: normal; text-transform: none; color: var(--text); }
+.history-page .players { padding: 0 0 0 20px; border-left: 1px solid var(--hairline); border-radius: 0; background: none; }
+.history-page .players strong { font-size: 0.86rem; letter-spacing: normal; text-transform: none; color: var(--muted); }
+
+/* Set like a printed reference article: a slim contents column, a book face at a
+   comfortable width, and rules between parts where there were boxes. */
+.history-page { --reading: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; }
+
+@media (min-width: 901px) {
+  .app main .history.history-page { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
+  .app main .history.history-page > .history-nav { position: sticky; top: 16px; grid-template-columns: minmax(0, 1fr); max-height: calc(100vh - 32px); gap: 16px; padding: 16px 8px; box-shadow: none; }
+}
+.history-page .history-nav p { font-size: 0.78rem; font-weight: 600; color: var(--text); }
+.app main .history-page .history-nav button { min-height: 28px; padding: 4px 12px; font-size: 0.83rem; font-weight: 400; }
+.app main .history-page .history-nav button[aria-current] { font-weight: 600; }
+
+.history-page .sheet :is(.opening h2, .opening .lead, .part h3, .part > p, .players p) { font-family: var(--reading); }
+/* The sheet is only as wide as its text needs, and the text fills it. */
+.app main .history.history-page > .about.chapter { max-width: 900px; }
+.history-page .sheet .lead { max-width: none; }
+.app main .history-page .chapter > .sheet { box-shadow: none; padding: 40px 36px 36px; }
+.app main .history-page .chapter .opening h2 { font-size: 2.6rem; letter-spacing: -0.01em; }
+.history-page .sheet .opening .lead { font-size: 1.2rem; line-height: 1.55; color: var(--muted); }
+.history-page .sheet .entry-body { display: block; }
+.history-page .prose .part p:not(.eyebrow) { font-size: 1.2rem; line-height: 1.7; }
+
+.history-page .prose .part + .part { margin-top: 40px; padding-top: 36px; border-top: 1px solid var(--hairline); }
+.app main .history-page .chapter .prose .part h3 { font-size: 1.55rem; }
+
+/* Games sit in the text like illustrations. */
+.app main .history-page .openings button { padding: 0; border: 0; border-radius: 0; background: none; }
+.app main .history-page .openings button:hover strong { color: var(--accent); }
+.history-page .openings .go { display: none; }
+.app main .history-page .story-games { margin: 24px 0 0; }
+.app main .history-page .story-games button { padding: 20px 0; border: 0; border-block: 1px solid var(--hairline); border-radius: 0; background: none; box-shadow: none; }
+.app .page:has(.history-page) { max-width: 1140px; }
+
+/* One face for every heading in the section, and one sheet for every article. */
+.history-page :is(.opening h2, .opening .lead, .about.intro h2, .about.intro h3, .game-screen h2) { font-family: var(--reading); }
+.app main .history-page .chapter:has(> header.opening + .sheet) { gap: 0; }
+.app main .history-page .chapter > header.opening:has(+ .sheet) { border-radius: 20px 20px 0 0; box-shadow: none; padding: 40px 36px 0; }
+.app main .history-page .chapter > header.opening + .sheet { border-radius: 0 0 20px 20px; padding-top: 8px; }
+.app main .history-page .chapter:has(> header.opening + .sheet) > .hint { margin-top: 14px; }
+
+/* Pictures stand between paragraphs, so no line of text is squeezed beside one. */
+.app main .history-page .prose .part figure.picture:not(.weiqi-emperor, .shusai-shuei-karigane) { float: none; width: fit-content; max-width: min(440px, 100%); margin: 8px auto 24px; }
+.app main .history-page .prose .part figure.picture:not(.weiqi-emperor, .shusai-shuei-karigane) img { width: auto; max-width: 100%; max-height: 380px; margin-inline: auto; }
+.history-page .picture figcaption { contain: inline-size; text-align: center; }
+
+/* Every game in the text reads the same way: board first, then what it is. */
+@media (min-width: 701px) {
+  .app main .history-page .story-games button { flex-direction: row-reverse; justify-content: flex-end; }
+}
+
+.app main .game-screen > :is(h2, .hint), .app main .game-screen .game-board > .hint { text-align: center; }
+
+/* The way on to the next chapter is a pair of links, not two more buttons. */
+.app main .history-page .turn button { background: var(--glass-solid); box-shadow: none; border: 0; color: var(--text); font-weight: 500; }
+
+/* The whole list of chapters fits a laptop window without scrolling on its own. */
+.app main .history-page .history-nav button { min-height: 26px; padding-block: 3px; }
+.app main .history-page > .history-nav { gap: 12px; }
+.app main .history-page .chapter:has(> header.opening + .sheet) > :is(header.opening, .sheet) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; border-block: 0; }

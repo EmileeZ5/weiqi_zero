@@ -255,7 +255,7 @@ export default function GamePage({ game, busy, pending, error, onPlay, onPass, o
         <div className="actions">
           {playing && (
             <>
-              <button onClick={onPass} disabled={!canPlay(game) || viewing !== null} title={t('Two passes in a row end the game.')}>{t('Pass')}</button>
+              <button className="secondary" onClick={onPass} disabled={!canPlay(game) || viewing !== null} title={t('Two passes in a row end the game.')}>{t('Pass')}</button>
               {game.mode !== 'ai' && !offered && (
                 <button className="secondary" disabled={game.draw_offer === seat} onClick={askDraw}>
                   <Icon name="draw" />

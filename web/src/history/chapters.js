@@ -39,12 +39,6 @@ export const CHAPTERS = [
     years: '',
     title: 'The rules in brief',
     lede: 'Go is a game for two players, who place black and white stones on a grid and try to surround more of it than the opponent.',
-    facts: [
-      ['Board', 'Usually 19×19; also 13×13 and 9×9'],
-      ['First move', 'Black'],
-      ['Ways to win', 'More of the board when both pass, or the opponent resigns'],
-      ['Strength', 'Kyu grades, then dan grades'],
-    ],
     sections: [
       {
         heading: 'The board and the stones',
@@ -76,8 +70,7 @@ export const CHAPTERS = [
     nav: 'How play changed',
     years: '196 to today',
     title: 'How play changed',
-    lede: 'Eighteen centuries of openings, one after another. Each board shows a real game about thirty moves in, so the change can be seen.',
-    facts: [['196', 'Date given to the oldest surviving record'], ['about 1580', 'Japanese games begin on an empty board'], ['1933', 'The new opening'], ['2016', 'AlphaGo beats Lee Sedol']],
+    lede: 'Eighteen centuries of openings, each shown in a real game about thirty moves in.',
     sections: [
       {
         heading: 'Stones set out in advance',
@@ -120,13 +113,6 @@ export const CHAPTERS = [
     years: '548 BC to AD 600',
     title: 'Go in ancient China',
     lede: 'Go, called weiqi (“the surrounding game”) in Chinese, began in China. Its inventor is unknown, and it was already familiar when it first appears in writing.',
-    facts: [
-      ['547–548 BC', 'Event recorded in the Zuo Zhuan that mentions the game'],
-      ['5th–4th century BC', 'Confucius and, later, Mencius refer to it'],
-      ['1st century AD', 'A dictionary defines it as “the surrounding board game”'],
-      ['220–265', 'A manual describes a board of 17 lines'],
-      ['557–618', 'Date of a 19-line board found at Anyang'],
-    ],
     sections: [
       {
         heading: 'Legend and origin',
@@ -174,12 +160,6 @@ export const CHAPTERS = [
     years: '618 to 1644',
     title: 'Legends and classics, Tang to Ming',
     lede: 'Between the 7th and 17th centuries Go gathered the legends and the books that later players in China, Japan and Korea inherited.',
-    facts: [
-      ['618–907', 'Tang dynasty'],
-      ['about 750', 'A silk painting found at Turfan shows a woman playing'],
-      ['early 12th century', 'The anthology Wangyou Qingle Ji'],
-      ['1347', 'Preface of the Xuanxuan Qijing'],
-    ],
     sections: [
       {
         heading: 'The legend of Wang Jixin',
@@ -219,11 +199,6 @@ export const CHAPTERS = [
     years: '1644 to 1911',
     title: 'The masters of Qing China',
     lede: 'Under the Qing dynasty, China’s own style of Go reached its height. Each side began with two stones already on the board, so fighting started at once.',
-    facts: [
-      ['1644', 'Qing dynasty begins'],
-      ['late 17th century', 'Huang Longshi is the leading player'],
-      ['1739', 'Fan Xiping and Shi Xiangxia play at Danghu'],
-    ],
     sections: [
       {
         heading: 'Huang Longshi',
@@ -241,8 +216,7 @@ export const CHAPTERS = [
         game: {
           record: 'danghu-1739',
           at: 156,
-          hook: 'White led for a hundred and fifty moves. How can one stone in a corner undo all of that?',
-          action: 'Watch the first game',
+          hook: 'White led for more than 150 moves, until one stone in a corner turned the game.',
         },
       },
     ],
@@ -260,12 +234,6 @@ export const CHAPTERS = [
     years: '400s to 1600',
     title: 'Go reaches Korea and Japan',
     lede: 'Go passed from China to Korea, where it is called baduk, and on to Japan, where it is called igo.',
-    facts: [
-      ['475', 'Fall of the Paekche capital after the affair of the priest To-lim'],
-      ['about 735', 'Traditional date for Kibi no Makibi’s return from China'],
-      ['about 880', 'Oldest surviving Korean board, at Haein Temple'],
-      ['1588', 'The monk Nikkai wins Hideyoshi’s competition'],
-    ],
     sections: [
       {
         heading: 'Korea',
@@ -290,8 +258,7 @@ export const CHAPTERS = [
         ],
         game: {
           record: 'sansa',
-          hook: 'This is how the man who started the first Go house actually played, four hundred years ago. Which moves would you still play?',
-          action: 'See a game of Sansa’s',
+          hook: 'A game by Sansa, founder of the first Go house, from some four hundred years ago.',
           title: 'Sansa at the board',
           line: 'One of the oldest Japanese game records.',
         },
@@ -315,13 +282,6 @@ export const CHAPTERS = [
     years: '1603 to 1800',
     title: 'Go as a profession',
     lede: 'For two and a half centuries the Japanese government paid the heads of four families to play Go. The system produced the strongest players the game had yet seen.',
-    facts: [
-      ['1603', 'Sansa is made godokoro'],
-      ['1612', 'Stipends granted to the leading players'],
-      ['1667', 'Castle games held regularly at Edo from about this year'],
-      ['1677', 'Dosaku becomes the fourth Honinbo'],
-      ['1678', 'Dosaku is appointed Meijin godokoro'],
-    ],
     sections: [
       {
         heading: 'Four houses',
@@ -352,8 +312,7 @@ export const CHAPTERS = [
         game: {
           record: 'dosaku-1684',
           at: 214,
-          hook: 'He gave his opponent two stones and lost by a single point. Why would the strongest player alive be remembered for a loss?',
-          action: 'Play through it',
+          hook: 'Dosaku gave two stones and lost by a single point.',
         },
         find: [['All of Dosaku’s games', { player: 'Dosaku' }]],
       },
@@ -374,13 +333,6 @@ export const CHAPTERS = [
     years: '1800 to 1868',
     title: 'The golden age and its quarrels',
     lede: 'The last generations before the fall of the shogun produced brilliant Go and bitter struggles for the title of Meijin.',
-    facts: [
-      ['1827', 'Jowa becomes the 12th Honinbo'],
-      ['1831', 'Jowa is made Meijin godokoro'],
-      ['1835', 'Jowa defeats Akaboshi Intetsu'],
-      ['1839', 'Jowa is made to retire'],
-      ['1846', 'Shusaku plays the “ear-reddening” game'],
-    ],
     sections: [
       {
         heading: 'Jowa takes the office',
@@ -398,8 +350,7 @@ export const CHAPTERS = [
         game: {
           record: 'blood-vomiting',
           at: 68,
-          hook: 'A young man sits down to ruin the Meijin, and nearly does it. What did Jowa see that nobody else in the room saw?',
-          action: 'Find the ghost moves',
+          hook: 'Akaboshi Intetsu, Gennan’s pupil, challenges the Meijin Jowa.',
         },
         find: [['The game in the library', { player: 'Akaboshi', opponent: 'Jowa', since: '1835', until: '1835' }]],
       },
@@ -443,13 +394,6 @@ export const CHAPTERS = [
     years: '1868 to 1941',
     title: 'Go without a patron',
     lede: 'The fall of the shogunate in 1868 ended the players’ stipends. Over the next seventy years Go found new supporters in clubs, newspapers and a national association.',
-    facts: [
-      ['1868', 'The shogunate falls'],
-      ['1879', 'The Hoensha is founded'],
-      ['1924', 'The Nihon Ki-in is founded'],
-      ['1938', 'Shusai plays his retirement game'],
-      ['1941', 'First winner of the Honinbo title'],
-    ],
     sections: [
       {
         heading: 'The end of the stipends',
@@ -465,8 +409,7 @@ export const CHAPTERS = [
         ],
         game: {
           record: 'shuho-1886',
-          hook: 'The great outsider and the old house make peace at last. What did Shuho’s Go look like in the year he finally won the name?',
-          action: 'See Shuho play',
+          hook: 'Shuho in 1886, the year he finally won the name Honinbo.',
           title: 'Shuho in 1886',
           line: 'The year Shuho became Honinbo.',
         },
@@ -487,8 +430,7 @@ export const CHAPTERS = [
         pros: 'Kitani insisted on sealed moves: the player to move at an adjournment had to write the next move down before leaving. Until then the senior player could stop on his turn and study the position at leisure. {5,6}',
         game: {
           record: 'retirement-1938',
-          hook: 'An old master’s last game, spread over six months while a future Nobel laureate sat watching. Where does it slip away?',
-          action: 'Replay the farewell',
+          hook: 'Shusai’s last game, played over six months with Kawabata Yasunari watching.',
           title: 'The retirement game',
           line: 'Shusai against Kitani Minoru, 1938.',
         },
@@ -511,14 +453,6 @@ export const CHAPTERS = [
     years: '1914 to 2014',
     title: 'Go Seigen',
     lede: 'Go Seigen, born in China, moved to Japan as a boy and became the outstanding player of the mid-20th century.',
-    facts: [
-      ['1914', 'Born in Fuzhou'],
-      ['1928', 'Moves to Japan'],
-      ['1933', 'New opening; plays Shusai'],
-      ['1939–56', 'Dominates the ten-game matches'],
-      ['1961', 'Injured in a motorcycle accident'],
-      ['2014', 'Dies in Japan, aged 100'],
-    ],
     sections: [
       {
         heading: 'From Fuzhou to Tokyo',
@@ -544,8 +478,7 @@ export const CHAPTERS = [
         game: {
           record: 'go-seigen-shusai-1933',
           at: 160,
-          hook: 'A teenager opens in the centre against the Meijin. Three months later one white move settles it. Whose move was it really?',
-          action: 'See move 160',
+          hook: 'Go Seigen, still a teenager, opens in the centre against the Meijin.',
         },
       },
       {
@@ -572,12 +505,6 @@ export const CHAPTERS = [
     years: '1945',
     title: 'The atomic bomb game',
     lede: 'On 6 August 1945, two of Japan’s strongest players were replaying a title game outside Hiroshima when the atomic bomb exploded.',
-    facts: [
-      ['Match', 'Third Honinbo title, game two'],
-      ['Players', 'Iwamoto Kaoru (Black), Hashimoto Utaro (White)'],
-      ['Dates', '4–6 August 1945'],
-      ['Result', 'White won by five points'],
-    ],
     sections: [
       {
         heading: 'A match in wartime',
@@ -593,8 +520,7 @@ export const CHAPTERS = [
         ],
         game: {
           record: 'atomic-1945',
-          hook: 'A bomb has just shaken the building apart around them. They set the position up again. What did they play next?',
-          action: 'Open the game',
+          hook: 'The title game being replayed outside Hiroshima when the bomb fell.',
           title: 'The atomic bomb game',
           line: 'Iwamoto Kaoru against Hashimoto Utaro, 1945.',
         },
@@ -613,13 +539,6 @@ export const CHAPTERS = [
     years: '1950s to 1990s',
     title: 'Japan’s title era',
     lede: 'After the war, newspaper sponsorship multiplied the professional titles, and Japan was the centre of world Go.',
-    facts: [
-      ['1955', 'Komi of 5.5 points first adopted, by the Oza'],
-      ['1962', 'First Meijin title tournament'],
-      ['1965', 'Rin Kaiho wins the Meijin at 23'],
-      ['1983', 'Cho Chikun beats Fujisawa for the Kisei'],
-      ['1987', 'Cho has held all seven major titles'],
-    ],
     sections: [
       {
         heading: 'Sakata, Fujisawa and Rin',
@@ -666,13 +585,6 @@ export const CHAPTERS = [
     years: '1945 to today',
     title: 'China and Korea take the lead',
     lede: 'From the 1980s the strongest players increasingly came from China and South Korea.',
-    facts: [
-      ['1945', 'Cho Namchul opens a Go club in Seoul'],
-      ['1985', 'Nie Weiping leads China past Japan'],
-      ['1989', 'Cho Hunhyun wins the first Ing Cup'],
-      ['2000', 'Rui Naiwei wins Korea’s Guksu'],
-      ['2014', 'Lee Sedol beats Gu Li 6–2'],
-    ],
     sections: [
       {
         heading: 'China returns',
@@ -682,8 +594,7 @@ export const CHAPTERS = [
         ],
         game: {
           record: 'nie-1985',
-          hook: 'China’s last man against Japan’s captain, one game to decide the match. What does a board feel like with a country watching?',
-          action: 'See Nie win',
+          hook: 'The deciding game between China’s last player and Japan’s captain.',
           title: 'Nie against Fujisawa',
           line: 'The deciding game of the team match, 1985.',
         },
@@ -698,8 +609,7 @@ export const CHAPTERS = [
         game: {
           record: 'ing-cup-1989',
           at: 130,
-          hook: 'Korea sent one man. He was level at two games each with China’s hero. What happened in the fifth?',
-          action: 'Watch the decider',
+          hook: 'The fifth game of the final, with the match level at two each.',
         },
       },
       {
@@ -739,12 +649,6 @@ export const CHAPTERS = [
     years: '1877 to today',
     title: 'Go in the West',
     lede: 'Go was slow to reach Europe and America, arriving in the late 19th century through travellers, scholars and chess players.',
-    facts: [
-      ['1877', 'Herbert Giles describes the game in English'],
-      ['1880', 'Oskar Korschelt publishes on Go in German'],
-      ['about 1905', 'Edward Lasker takes up the game'],
-      ['1957', 'First European Go Congress'],
-    ],
     sections: [
       {
         heading: 'From Tokyo to Europe',
@@ -780,13 +684,6 @@ export const CHAPTERS = [
     years: '1968 to today',
     title: 'Computers and Go',
     lede: 'Go resisted computers long after chess. That changed in 2016, when a program beat one of the world’s best players.',
-    facts: [
-      ['1968', 'Probably the first Go program, by Albert Zobrist'],
-      ['1997', 'Deep Blue beats the world chess champion'],
-      ['2006', 'Monte Carlo tree search is described'],
-      ['2016', 'AlphaGo beats Lee Sedol 4–1'],
-      ['2017', 'AlphaGo Zero learns from self-play alone'],
-    ],
     sections: [
       {
         heading: 'Why Go was hard',
@@ -803,8 +700,7 @@ export const CHAPTERS = [
         game: {
           record: 'move-37',
           at: 37,
-          hook: 'A move almost no human would have played. Why does move 37 still get talked about?',
-          action: 'See move 37',
+          hook: 'Move 37 is one almost no human would have played.',
           title: 'Move 37',
           line: 'AlphaGo against Lee Sedol, game 2, 2016.',
         },
@@ -815,8 +711,7 @@ export const CHAPTERS = [
         game: {
           record: 'alphago-lee-4',
           at: 78,
-          hook: 'Three games down, one man against the machine. Where do you find a move it has not thought of?',
-          action: 'Play move 78',
+          hook: 'Three games down, Lee Sedol wins with the help of move 78.',
         },
       },
       {

@@ -1,7 +1,7 @@
 import { cropToStones } from './crop.js'
 
 // A small picture of a puzzle position, for the list.
-export default function MiniBoard({ board }) {
+export default function MiniBoard({ board, target }) {
   const { top, left, span } = cropToStones(board, 1)
   const size = board.length
   const lines = [...Array(span).keys()]
@@ -21,6 +21,7 @@ export default function MiniBoard({ board }) {
           ) : null
         }),
       )}
+      {target && <circle className="mark" cx={target[1] - left} cy={target[0] - top} r="0.2" />}
     </svg>
   )
 }

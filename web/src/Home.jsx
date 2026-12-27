@@ -40,10 +40,9 @@ export default function Home({ onPlay, onLearn, onPuzzle, onRecord, error }) {
           <span lang="zh">圍棋</span> · Weiqi
         </p>
         <h2>{t('Play Go with anyone.')}</h2>
-        <p>{t('Replay classic games and explore the history of Go.')}</p>
         <div className="starts">
-          {MODES.map(([mode, label]) => (
-            <button key={mode} className="tilt" onClick={() => onPlay(mode)}>
+          {MODES.map(([mode, label], i) => (
+            <button key={mode} className={i ? 'tilt secondary' : 'tilt'} onClick={() => onPlay(mode)}>
               <svg className="mode-icon" viewBox="0 0 24 24" aria-hidden="true">{ICONS[mode]}</svg>
               {t(label)}
             </button>

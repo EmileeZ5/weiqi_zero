@@ -1,3 +1,4 @@
+import { yearOf } from './sgf.js'
 import { useEffect, useMemo, useState } from 'react'
 import { replayFrames } from './replay.js'
 import { useSettings } from './settings.js'
@@ -52,7 +53,7 @@ export default function LiveBoard({ replay, onOpen }) {
       <span className="caption">
         <small>{t('Game of the day')}</small>
         <strong>{replay.black} vs {replay.white}</strong>
-        <small>{replay.date} · {t('Move {n}', { n: shown })}</small>
+        <small>{yearOf(replay.date)} · {t('Move {n}', { n: shown })}</small>
       </span>
     </button>
   )

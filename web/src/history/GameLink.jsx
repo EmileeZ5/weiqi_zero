@@ -17,7 +17,7 @@ export function GameLink({ featured, onOpen }) {
   return (
     <div className="story-games">
       <button onClick={() => onOpen({ record: featured.record, at: featured.at, game })}>
-        <span className="story-about"><strong>{game.title}</strong><em>{featured.hook}</em><span className="go">{featured.action} ›</span></span>
+        <span className="story-about"><strong>{game.title}</strong><em>{featured.hook}</em><span className="go">Replay the game ›</span></span>
         <span className="story-final"><FinalBoard record={featured.record} /><small>Final position</small></span>
       </button>
     </div>
@@ -35,7 +35,6 @@ function Opening({ entry, onOpen }) {
         <small>{entry.year} · after {entry.at} moves</small>
         <strong>{entry.title}</strong>
         <span className="note">{entry.note}</span>
-        <span className="go">Replay from the start ›</span>
       </button>
     </li>
   )

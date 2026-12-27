@@ -102,29 +102,39 @@ export default function ReplayViewer({ replay, onClose, closeLabel = '← All ga
           <section className="mistakes">
             <h3>{t('Key mistakes')}</h3>
             <ul>
-              {mistakes.map(({ move: at, loss }) => (
-                <li key={at}>
-                  <button
-                    className="secondary"
-                    aria-current={asked === at && move === at - 1}
-                    onClick={() => {
-                      go(() => at - 1)
-                      ask(at)
-                    }}
-                  >
-                    {t(replay.moves[at - 1].color === 'black' ? 'Move {move}: Black lost about {points}' : 'Move {move}: White lost about {points}', { move: at, points: Math.round(loss) })}
-                  </button>
-                </li>
-              ))}
+              {mistakes.map(({ move: at, loss }) => {
+                const black = replay.moves[at - 1].color === 'black'
+                const words = t(black ? 'Move {move}: Black lost about {points}' : 'Move {move}: White lost about {points}', { move: at, points: Math.round(loss) })
+                return (
+                  <li key={at}>
+                    <button
+                      className="secondary"
+                      aria-label={words}
+                      title={words}
+                      aria-current={asked === at && move === at - 1}
+                      onClick={() => {
+                        go(() => at - 1)
+                        ask(at)
+                      }}
+                    >
+                      <span className={black ? 'dot black' : 'dot white'} />
+                      {at}
+                      <small>−{Math.round(loss)}</small>
+                    </button>
+                  </li>
+                )
+              })}
+              {checking && <li className="hint">{t('Checking for mistakes…')}</li>}
+              {!checking && !error && mistakes.length === 0 && <li className="hint">{t('No big mistakes found.')}</li>}
             </ul>
-            {checking && <p className="hint">{t('Checking for mistakes…')}</p>}
-            {!checking && !error && mistakes.length === 0 && <p className="hint">{t('No big mistakes found.')}</p>}
-            {move < total && !review && (
-              <button className="link" onClick={() => ask(move + 1)} disabled={asking === move + 1}>
-                {t(asking === move + 1 ? 'Looking…' : 'Show a better move')}
-              </button>
-            )}
-            {review && <p className="better" role="status">{verdict(replay, asked, review)}</p>}
+            {/* One slot of a set height, so that nothing below or above it moves. */}
+            <div className="better">
+              {review ? <p role="status">{verdict(replay, asked, review)}</p> : (
+                <button className="link" onClick={() => ask(move + 1)} disabled={move >= total || asking === move + 1}>
+                  {t(asking === move + 1 ? 'Looking…' : 'Show a better move')}
+                </button>
+              )}
+            </div>
           </section>
         )}
         {finished && <SaveGame replay={replay} linkId={replay.id} />}

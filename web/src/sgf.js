@@ -57,3 +57,6 @@ export function downloadSgf(replay) {
   link.click()
   URL.revokeObjectURL(link.href)
 }
+
+// Records write dates in several ways; a list only needs the year.
+export const yearOf = (date) => /^\d{4}/.exec(date ?? '')?.[0] ?? ''

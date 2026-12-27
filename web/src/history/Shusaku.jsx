@@ -39,29 +39,11 @@ function Portrait() {
 }
 
 // Dates checked against the CWI collection of his games; the story itself follows Power’s book.
-const FACTS = [
-  ['1829', 'Born Kuwahara Torajiro on Innoshima'],
-  ['1846', 'Plays the “ear-reddening” game against Gennan'],
-  ['1848', 'Takes the name Honinbo Shusaku'],
-  ['1862', 'Dies on 3 September, aged 33'],
-]
-
 function Life({ games, onOpen, onFilter }) {
-  const body = useRef(null)
   return (
     <div className="card sheet">
       <div className="entry-body">
-        <aside className="rail">
-          <h4>Key facts</h4>
-          <dl>{FACTS.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
-          <h4>In this article</h4>
-          <ul>
-            {LIFE.map((part, at) => (
-              <li key={part.title}><button type="button" onClick={() => body.current.children[at].scrollIntoView({ behavior: 'smooth', block: 'start' })}>{part.title}</button></li>
-            ))}
-          </ul>
-        </aside>
-        <div className="prose" ref={body}>
+        <div className="prose">
           {LIFE.map((part) => {
             const total = games?.filter((game) => game.year >= part.from && game.year <= part.to).length
             return (

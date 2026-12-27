@@ -2247,7 +2247,6 @@ img.kitten { object-fit: cover; display: block; flex: none; }
 .about-hero > div { display: grid; gap: 18px; justify-items: start; }
 .about-hero figure { margin: 0; }
 .app main .history .about .about-hero img { display: block; width: 100%; max-width: 100%; height: auto; max-height: 340px; object-fit: contain; }
-.app main .about-hero .start-reading { width: auto; }
 .chapter-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .app main .chapter-cards button { display: grid; align-content: start; gap: 4px; width: 100%; height: 100%; margin: 0; padding: 18px; border: 0; border-radius: 14px; background: var(--well); box-shadow: none; color: var(--text); text-align: left; }
 .app main .chapter-cards button:hover { box-shadow: inset 0 0 0 1px var(--accent); }
@@ -2272,13 +2271,58 @@ img.kitten { object-fit: cover; display: block; flex: none; }
 .lead-graph .side-label { display: block; font-size: 0.72rem; color: var(--muted); }
 .lead-graph figcaption { display: grid; margin-top: 4px; }
 .lead-graph figcaption strong { color: var(--text); font-weight: 600; }
-.side .lead-graph svg { height: 96px; }
-.mistakes h3 { margin: 4px 0 8px; font-size: 0.9rem; }
-.mistakes ul { display: grid; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
-.side .mistakes li button { width: 100%; margin: 0; padding: 8px 12px; font-size: 0.85rem; text-align: left; }
-.side .mistakes li button[aria-current='true'] { outline: 2px solid var(--accent); }
-.mistakes .better { margin: 8px 0 0; font-size: 0.9rem; line-height: 1.5; }
+.side .lead-graph svg { height: 68px; }
+.mistakes h3 { margin: 0 0 6px; font-size: 0.9rem; }
+.mistakes ul { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; min-height: 34px; margin: 0; padding: 0; list-style: none; }
+.mistakes li.hint { align-self: center; margin: 0; font-size: 0.85rem; }
+.app main .side .mistakes li button { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 34px; margin: 0; padding: 4px 11px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.app main .side .mistakes li button[aria-current='true'] { outline: 2px solid var(--accent); }
+.mistakes li small { color: var(--muted); }
+.mistakes .dot { width: 10px; height: 10px; border: 1px solid var(--muted); border-radius: 50%; }
+.mistakes .dot.black { border-color: #111; background: #111; }
+.mistakes .dot.white { background: #fff; }
+.mistakes .better { display: grid; align-content: center; justify-items: start; min-height: 4.6em; font-size: 0.86rem; line-height: 1.5; }
+.mistakes .better p { margin: 0; }
 .story-controls .play-moves { flex: none; min-width: 76px; margin: 0; }
 .story-controls .play-speed { flex: none; min-width: 48px; margin: 0; font-variant-numeric: tabular-nums; }
-.side .replay-controls { flex-wrap: wrap; justify-content: center; }
-.app main .side .replay-controls button.play-speed { order: 1; flex: 0 0 100%; min-height: 30px; margin: 0; padding: 4px 10px; font-size: 0.85rem; }
+.side .replay-controls { display: grid; grid-template-columns: 1fr 1fr 1.6fr 1fr 1fr 1fr; gap: 4px; }
+.app main .side .replay-controls button { min-width: 0; margin: 0; padding-inline: 0; }
+.side .replay-controls .play-speed { order: 1; font-size: 0.85rem; }
+/* In review the side panel should fit a laptop screen without scrolling. */
+.app main .side .jump { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.side .lead-graph { position: relative; }
+.side .lead-graph figcaption { margin-top: 0; }
+.side .lead-graph figcaption > span { position: absolute; top: 0; right: 0; font-size: 0.72rem; }
+.app main .side:has(.mistakes) { gap: 8px; }
+
+/* Labels are written as ordinary words, not spaced capitals. */
+.eyebrow, .site-footer h2, .leaderboard th, .players th, .headline dt, .badge .state, .side-total small, .finale-side small, .count tbody th, .coach small {
+  text-transform: none; letter-spacing: normal;
+}
+.eyebrow { font-size: 0.84rem; font-weight: 500; color: var(--muted); }
+.site-footer h2 { font-size: 0.86rem; }
+.hero .eyebrow, .tag { text-transform: none; letter-spacing: normal; } .hero .eyebrow { font-size: 0.95rem; }
+
+/* An empty move list says so quietly, without a grey box or arrows with nowhere to go. */
+.app .playing .history:not(:has(li)) { background: none; }
+.playing .history:not(:has(li)) .stepper { display: none; }
+.playing .move-list:not(:has(li)) { display: grid; place-content: center; }
+.app .playing .stepper button { font-size: 1.1rem; }
+
+/* The notice sits to the side, clear of the sun in the painting. */
+.app[data-view='home'] main .card.resume { margin-inline: 0 auto; }
+
+/* Games are rows in one list, ruled apart. */
+.app main .library .game-row { background: none; border-radius: 0; border-bottom: 1px solid var(--hairline); }
+.app main .library .game-row:hover { background: var(--well); }
+.library .rows { gap: 0; }
+
+.mini-board .mark { fill: #c8472f; }
+
+/* Next stays quiet until the lesson is done. */
+.app main .learn-move button:not(.secondary):disabled { background: var(--well); color: var(--muted); opacity: 0.7; box-shadow: none; }
+
+.game-screen .game-board > .hint { text-wrap: balance; }
+
+/* The other two ways to play stay easy to read over the painting. */
+.app[data-view='home'] .hero .starts button.secondary { background: var(--glass-solid); color: var(--text); border: 1px solid var(--hairline); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }

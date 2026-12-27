@@ -1,3 +1,4 @@
+import { yearOf } from './sgf.js'
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
 import Library from './Library.jsx'
@@ -196,7 +197,7 @@ export default function Games({ initialId = null, initialSearch = null }) {
               >
                 <strong>{game.black} vs {game.white}</strong>
                 <span>
-                  {[game.event, game.date, game.result, t('{n} moves', { n: game.moves }), game.name && `${game.name}.sgf`].filter(Boolean).join(' · ')}
+                  {[game.event, yearOf(game.date), game.result, t('{n} moves', { n: game.moves }), game.name && `${game.name}.sgf`].filter(Boolean).join(' · ')}
                 </span>
               </button>
               {game.sgf && (

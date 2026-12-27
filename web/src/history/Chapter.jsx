@@ -1,4 +1,4 @@
-// One chapter laid out as an encyclopedia article: the text with its references, key facts beside it,
+// One chapter laid out as an encyclopedia article: the text with its references,
 // words explained on request and games where they belong.
 import { useId, useRef } from 'react'
 import { TERMS } from './terms.js'
@@ -48,7 +48,6 @@ const show = (element, block) => element?.scrollIntoView?.({ behavior: 'smooth',
 
 export default function Chapter({ chapter, onOpen, onSearch, previous, next, onChapter }) {
   const references = useRef(null)
-  const body = useRef(null)
   const cite = (n) => {
     const entry = references.current.children[n - 1]
     show(entry, 'center')
@@ -58,23 +57,12 @@ export default function Chapter({ chapter, onOpen, onSearch, previous, next, onC
     <article className="about chapter entry" lang="en">
       <div className="card sheet">
         <header className="opening">
-          <p className="eyebrow">{[chapter.group, chapter.years].filter(Boolean).join(' · ') || 'For newcomers and everyone else'}</p>
+          {(chapter.group || chapter.years) && <p className="eyebrow">{[chapter.group, chapter.years].filter(Boolean).join(' · ')}</p>}
           <h2>{chapter.title}</h2>
           <p className="lead">{chapter.lede}</p>
         </header>
         <div className="entry-body">
-          <aside className="rail">
-            <h4>Key facts</h4>
-            <dl>{chapter.facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
-            <h4>In this article</h4>
-            <ul>
-              {chapter.sections.map((section, at) => (
-                <li key={section.heading}><button type="button" onClick={() => show(body.current.querySelectorAll('section.part')[at], 'start')}>{section.heading}</button></li>
-              ))}
-              <li><button type="button" onClick={() => show(references.current, 'center')}>References</button></li>
-            </ul>
-          </aside>
-          <div className="prose" ref={body}>
+          <div className="prose">
             {chapter.sections.map((section) => (
               <section key={section.heading} className="part">
                 <h3>{section.heading}</h3>

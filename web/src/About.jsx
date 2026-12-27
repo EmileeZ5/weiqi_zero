@@ -148,7 +148,7 @@ export default function About({ onSearch }) {
       <section className="about-hero">
         <div>
           <h2>{t('About Go')}</h2>
-          <p className="lead">{t('The Chinese name means “the surrounding game”, which is the whole idea: surround more of the board than your opponent.')}</p>
+          <p className="lead">{t('The Chinese name means “the surrounding game”.')}</p>
           <ul className="about-names">
             {NAMES.map(([lang, script, name, country]) => (
               <li key={name}>
@@ -158,7 +158,6 @@ export default function About({ onSearch }) {
               </li>
             ))}
           </ul>
-          <button className="start-reading" lang="en" onClick={() => read(CHAPTERS[0])}>Start reading</button>
         </div>
         <figure className="one-picture">
           <a href="https://clevelandart.org/art/1991.125.k" target="_blank" rel="noreferrer">
@@ -168,21 +167,6 @@ export default function About({ onSearch }) {
             <strong>Farting Upsets a Game of Go</strong>, 1800s. {t('Images: Cleveland Museum of Art, public domain.')}
           </figcaption>
         </figure>
-      </section>
-
-      <section lang="en">
-        <h3>The story</h3>
-        <ol className="chapter-cards">
-          {CHAPTERS.map((each) => (
-            <li key={each.id}>
-              <button aria-label={`Read: ${each.title}`} onClick={() => read(each)}>
-                <small>{each.years}</small>
-                <strong>{each.title}</strong>
-                <span>{each.lede}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
       </section>
 
       <section>

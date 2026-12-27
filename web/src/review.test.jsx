@@ -78,3 +78,12 @@ test('asks what would have been better at any position', async () => {
   expect(reviewMove).toHaveBeenCalledWith(longer, 1)
   expect(await screen.findByText('Black played E5, which was as good as any move.')).toBeTruthy()
 })
+
+test('the mistakes panel keeps the same parts at every move, so nothing jumps', async () => {
+  vi.mocked(analyseGame).mockResolvedValue({ leads: [0, 0, 0, 0, 0] })
+  render(<ReplayViewer replay={longer} onClose={() => {}} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Analyse game' }))
+  await screen.findByText('No big mistakes found.')
+  await userEvent.click(screen.getByRole('button', { name: 'Last move' }))
+  expect(screen.getByRole('button', { name: 'Show a better move' }).disabled).toBe(true)
+})

@@ -45,7 +45,6 @@ const WORDS = [
   ['Slate', '石板', 'スレート', '슬레이트'],
   ['Jade', '翡翠', '翡翠', '비취'],
   // home and starting a game
-  ['Replay classic games and explore the history of Go.', '复盘经典名局，探索围棋的历史。', '古典の名局を並べて、囲碁の歴史をたどろう。', '고전 명국을 복기하고 바둑의 역사를 만나 보세요.'],
   ['Play Go with anyone.', '与任何人下围棋。', '誰とでも囲碁を。', '누구와도 바둑을.'],
   ['Two players, one computer', '两人一台电脑', '一台で二人対局', '한 컴퓨터로 둘이서'],
   ['Play a friend online', '与朋友在线对弈', '友達とオンライン対局', '친구와 온라인 대국'],
@@ -379,7 +378,7 @@ const WORDS = [
   ['That’s it!', '学完啦！', 'これで終わりです！', '끝났어요!'],
   ['The rules are pretty easy. Getting good comes with experience.', '规则很简单，想下得好要靠经验积累。', 'ルールはとても簡単。上達は経験から生まれます。', '규칙은 꽤 쉽습니다. 실력은 경험에서 나옵니다.'],
   ['Learn more about Go', '进一步了解围棋', '囲碁についてもっと知る', '바둑 더 알아보기'],
-  ['The Chinese name means “the surrounding game”, which is the whole idea: surround more of the board than your opponent.', '“围棋”这个名字道出了要义：比对手围住更多的地方。', '中国語の名は「囲むゲーム」という意味で、相手より広く盤を囲むのが目的です。', '중국어 이름은 ‘둘러싸는 놀이’라는 뜻으로, 상대보다 판을 더 넓게 둘러싸는 것이 핵심입니다.'],
+  ['The Chinese name means “the surrounding game”.', '中文名“围棋”意为“包围的游戏”。', '中国語の名「围棋」は「囲むゲーム」という意味です。', '중국어 이름 ‘웨이치’는 ‘둘러싸는 놀이’라는 뜻입니다.'],
   ['China', '中国', '中国', '중국'],
   ['Japan', '日本', '日本', '일본'],
   ['Korea', '韩国', '韓国', '한국'],

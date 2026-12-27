@@ -29,7 +29,7 @@ afterEach(cleanup)
 
 test('the front page leads into each chapter', async () => {
   render(<About />)
-  await userEvent.click(screen.getByRole('button', { name: 'Read: Go as a profession' }))
+  await userEvent.click(screen.getByRole('button', { name: 'The four houses' }))
   expect(screen.getByRole('heading', { level: 2, name: 'Go as a profession' })).toBeTruthy()
 })
 
@@ -39,7 +39,7 @@ test('every chapter has its heading, its sources, and only words that are explai
     await read(chapter.nav)
     expect(screen.getByRole('heading', { level: 2, name: chapter.title })).toBeTruthy()
     expect(chapter.sources.length).toBeGreaterThan(0)
-    expect(chapter.facts.length, chapter.id).toBeGreaterThan(2)
+    expect(screen.queryByText('Key facts'), chapter.id).toBeNull()
     // Every paragraph says which sources it rests on, and every source is used.
     const cited = new Set()
     for (const paragraph of chapter.sections.flatMap((section) => [...section.paras, ...(section.pros ? [section.pros] : [])])) {
@@ -75,7 +75,7 @@ test('a game in a chapter opens with its commentary, can be downloaded, and lead
   const game = STORIES.flatMap((each) => each.games ?? []).find((each) => each.record === 'blood-vomiting')
   render(<About />)
   await read('Schemes and ghosts')
-  await userEvent.click(screen.getByRole('button', { name: /Find the ghost moves/ }))
+  await userEvent.click(screen.getByRole('button', { name: /Akaboshi Intetsu/ }))
   expect(await screen.findByText(game.sections[0].text[0])).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Download SGF' })).toBeTruthy()
   await userEvent.click(screen.getByRole('button', { name: '← Back to the chapter' }))
@@ -137,7 +137,7 @@ test('the games woven into the story are all saved with the site and can be repl
   }
   render(<About />)
   await read('How play changed')
-  expect(screen.getAllByText('Replay from the start ›').length).toBeGreaterThan(15)
+  expect(document.querySelectorAll('.openings button').length).toBeGreaterThan(15)
   await userEvent.click(screen.getByRole('button', { name: /Shin Jinseo against Xie Ke/ }))
   expect(screen.getByText(/Move 0 of/)).toBeTruthy()
 })
@@ -155,4 +155,12 @@ test('a game opened from the history can be played through without clicking each
   await userEvent.click(screen.getByRole('button', { name: /Shin Jinseo against Xie Ke/ }))
   await userEvent.click(screen.getByRole('button', { name: 'Play' }))
   expect(await screen.findByText(/Move 1 of/, {}, { timeout: 3000 })).toBeTruthy()
+})
+
+test('game cards state what the game is, without teaser questions', () => {
+  for (const chapter of CHAPTERS) {
+    for (const section of chapter.sections ?? []) {
+      if (section.game) expect(section.game.hook, section.game.record).not.toContain('?')
+    }
+  }
 })
