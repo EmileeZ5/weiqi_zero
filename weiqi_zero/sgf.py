@@ -31,6 +31,7 @@ class SgfGame:
     black_setup: list[Point] = field(default_factory=list)  # handicap stones
     white_setup: list[Point] = field(default_factory=list)
     moves: list[Move] = field(default_factory=list)
+    komi: float | None = None
 
 
 @dataclass
@@ -101,6 +102,7 @@ def parse_sgf(text: str) -> SgfGame:
         result=first("RE"),
         date=first("DT"),
         event=first("EV") or first("GN"),
+        komi=_komi(first("KM")),
     )
     for node in nodes:
         game.black_setup += [p for v in node.get("AB", []) if (p := _point(v, game.size))]
@@ -132,3 +134,13 @@ def replay_moves(game: SgfGame) -> list[Step]:
         ]
         steps.append(Step(color, point, captured))
     return steps
+
+
+def _komi(value: str) -> float | None:
+    try:
+        komi = float(value)
+    except ValueError:
+        return None
+    if not -30 <= komi <= 30:
+        return None
+    return komi * 2 if komi % 1 in (0.25, 0.75) else komi

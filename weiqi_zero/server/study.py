@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from weiqi_zero.puzzles import Puzzle
 from weiqi_zero.sgf import parse_sgf, replay_moves
@@ -18,6 +19,47 @@ Point = tuple[int, int]
 
 class SgfUpload(BaseModel):
     sgf: str = Field(min_length=1, max_length=100_000)
+
+
+class AnalysisMove(BaseModel):
+    color: Literal["black", "white"]
+    point: Point | None
+
+
+class Analysis(BaseModel):
+    """A game to be judged move by move."""
+
+    size: Literal[9, 13, 19]
+    black_setup: list[Point] = Field(default=[], max_length=361)
+    white_setup: list[Point] = Field(default=[], max_length=361)
+    moves: list[AnalysisMove] = Field(min_length=1, max_length=500)
+    komi: float | None = Field(default=None, ge=-100, le=100)
+
+    @model_validator(mode="after")
+    def on_the_board(self) -> Analysis:
+        points = [*self.black_setup, *self.white_setup, *(m.point for m in self.moves if m.point)]
+        if any(not 0 <= n < self.size for point in points for n in point):
+            raise ValueError("a stone is off the board")
+        return self
+
+
+class Leads(BaseModel):
+    leads: list[float]  # Black's lead in points after each move
+
+
+class MoveToReview(Analysis):
+    move: int = Field(ge=1)  # counting from 1
+
+    @model_validator(mode="after")
+    def in_the_game(self) -> MoveToReview:
+        if self.move > len(self.moves):
+            raise ValueError("the game has no such move")
+        return self
+
+
+class Review(BaseModel):
+    best: Point | None  # None is a pass
+    loss: float  # points given away compared with the best move
 
 
 class RecordSummary(BaseModel):
@@ -47,7 +89,7 @@ class Replay(BaseModel):
     black_setup: list[Point]
     white_setup: list[Point]
     moves: list[ReplayMove]
-    rules: str = "chinese"  # how the game is counted
+    rules: str = ""  # how the game was counted, where the server knows
     komi: float | None = None
     id: str = ""  # set for games the server holds, so they can be linked to
 
@@ -95,6 +137,7 @@ def replay_view(text: str) -> Replay:
         result=game.result,
         date=game.date,
         event=game.event,
+        komi=game.komi,
         black_setup=game.black_setup,
         white_setup=game.white_setup,
         moves=[

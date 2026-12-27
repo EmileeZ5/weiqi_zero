@@ -19,6 +19,7 @@ from weiqi_zero.engine.board import BLACK, EMPTY, PASS, WHITE, Board
 
 COLUMNS = "ABCDEFGHJKLMNOPQRST"  # no I, as on a real board
 HARD_VISITS = 200
+REVIEW_VISITS = 100  # searched before and after a move being judged
 # How each easier level picks: the higher the temperature the looser the choice,
 # and `slips` is how often it just plays somewhere near the other stones.
 EASIER = {"easy": (1.8, 0.35), "medium": (1.0, 0.08)}
@@ -137,6 +138,84 @@ class KataGo:
             return self.rng.choice(legal)
         return self.rng.choices(legal, weights=loosened)[0]
 
+    def leads(
+        self,
+        size: int,
+        black_setup: list[tuple[int, int]],
+        white_setup: list[tuple[int, int]],
+        moves: list[tuple[str, Move]],
+        komi: float,
+    ) -> list[float]:
+        """How far ahead Black was after each move, in points. This is the
+        network's first glance at each position, so it is quick but rough.
+        """
+        with self.lock:
+            self._begin(size, black_setup, white_setup, komi)
+            found = []
+            for colour, point in moves:
+                self._play(colour, point, size)
+                lines = self.send("kata-raw-nn 0").splitlines()
+                white = next(line.split()[1] for line in lines if line.startswith("whiteLead "))
+                found.append(0.0 - float(white))
+        return found
+
+    def review_move(
+        self,
+        size: int,
+        black_setup: list[tuple[int, int]],
+        white_setup: list[tuple[int, int]],
+        moves: list[tuple[str, Move]],
+        komi: float,
+    ) -> tuple[Move, float]:
+        """Judge the last of these moves: what KataGo would have played
+        instead, and how many points the move gave away compared with that.
+        """
+        colour, played = moves[-1]
+        mine, theirs = ("B", "W") if colour == "black" else ("W", "B")
+        with self.lock:
+            self._begin(size, black_setup, white_setup, komi)
+            self.send(f"kata-set-param maxVisits {REVIEW_VISITS}")
+            for earlier in moves[:-1]:
+                self._play(*earlier, size)
+            best, hoped = self._search(mine, size)
+            if best == played:
+                return best, 0.0
+            self._play(colour, played, size)
+            _, got = self._search(theirs, size)
+        lost = hoped - got if colour == "black" else got - hoped
+        return best, round(max(0.0, lost), 1)
+
+    def _begin(self, size: int, black_setup: list, white_setup: list, komi: float) -> None:
+        self.send(f"boardsize {size}")
+        self.send("clear_board")
+        self.send("kata-set-rules chinese")
+        self.send(f"komi {komi:g}")
+        stones = [
+            f"{colour} {gtp_point(point, size)}"
+            for colour, points in (("B", black_setup), ("W", white_setup))
+            for point in points
+        ]
+        if stones:
+            self.send("set_position " + " ".join(stones))
+
+    def _play(self, colour: str, point: Move, size: int) -> None:
+        where = "pass" if point is PASS else gtp_point(point, size)
+        self.send(f"play {'B' if colour == 'black' else 'W'} {where}")
+
+    def _search(self, colour: str, size: int) -> tuple[Move, float]:
+        """KataGo's choice for this colour, and Black's lead if it is played."""
+        answer = self.send(f"kata-search_analyze {colour}")
+        for report in answer.split("info ")[1:]:
+            words = report.split()
+            facts = dict(zip(words[0::2], words[1::2], strict=False))
+            if facts.get("order") == "0":
+                where = facts["move"].upper()
+                if where == "PASS":
+                    return PASS, float(facts["scoreLead"])
+                point = (size - int(where[1:]), COLUMNS.index(where[0]))
+                return point, float(facts["scoreLead"])
+        raise RuntimeError("KataGo gave no move")
+
     def _set_up(self, board: Board) -> None:
         """Show KataGo the position. The last move is replayed rather than
         drawn, so that it knows about a ko.
@@ -195,7 +274,7 @@ def from_env() -> KataGo | None:
     visits = int(os.environ.get("WEIQI_KATAGO_VISITS") or HARD_VISITS)
     settings = (
         f"maxVisits={visits},ponderingEnabled=false,allowResignation=false,"
-        f"logToStderr=false,logAllGTPCommunication=false,logDir={tempfile.gettempdir()}/katago"
+        f"reportAnalysisWinratesAs=BLACK,logToStderr=false,logAllGTPCommunication=false,logDir={tempfile.gettempdir()}/katago"
     )
     program = os.environ.get("WEIQI_KATAGO", "katago")
     command = [program, "gtp", "-model", model, "-config", config, "-override-config", settings]

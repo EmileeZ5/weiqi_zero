@@ -91,7 +91,10 @@ class GameRecord(Base):
     komi: Mapped[float | None]  # None: the usual komi for the counting rules
     score_check: Mapped[bool] = mapped_column(default=True)  # may the score be seen mid-game?
     level: Mapped[str] = mapped_column(String(6), default="medium")  # the computer's strength
-    increment: Mapped[int] = mapped_column(default=0)  # seconds given back per move
+    # Unused since byo-yomi replaced it. Kept because older databases require a value.
+    increment: Mapped[int] = mapped_column(default=0)
+    byo_periods: Mapped[int] = mapped_column(default=0)  # byo-yomi periods after main time
+    byo_seconds: Mapped[int] = mapped_column(default=0)  # length of each period
     black_left: Mapped[float | None]  # seconds left; None: a game without a clock
     white_left: Mapped[float | None]
     turn_since: Mapped[float | None]  # epoch seconds when the running clock started
@@ -117,6 +120,8 @@ _NEW_COLUMNS = {
         "score_check": "BOOLEAN NOT NULL DEFAULT 1",
         "level": "VARCHAR(6) NOT NULL DEFAULT 'medium'",
         "increment": "INTEGER NOT NULL DEFAULT 0",
+        "byo_periods": "INTEGER NOT NULL DEFAULT 0",
+        "byo_seconds": "INTEGER NOT NULL DEFAULT 0",
         "black_left": "FLOAT",
         "white_left": "FLOAT",
         "turn_since": "FLOAT",
