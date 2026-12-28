@@ -95,7 +95,7 @@ export const CHAPTERS = [
       {
         heading: 'After the machines',
         games: games('move-37', 'ke-jie-2017', 'alphago-self', 'shin-2023'),
-        paras: ['AlphaGo played moves that professionals had long avoided, and an early invasion of the 3-3 point soon became ordinary. China’s old habit of early contact does not look so strange beside it. {1,5}'],
+        paras: ['AlphaGo played moves that professionals had long avoided, and an early invasion of the 3-3 point soon became ordinary. {1,5}'],
       },
     ],
     sources: [
@@ -124,7 +124,7 @@ export const CHAPTERS = [
         heading: 'The first written references',
         paras: [
           'The earliest reference usually accepted is in the Zuo Zhuan, a commentary on the annals of the state of Lu. Describing events of 548–547 BC, it has a minister complain that a colleague treats his ruler more carelessly than a move in Go: a player who does not make his groups safe will not beat his opponent. The remark is about politics, and it assumes that listeners knew the game. {3}',
-          'Philosophers were less impressed. Confucius allows only that playing is better than doing nothing with a full stomach. Mencius calls Go a minor art, then uses it to make a serious point: of two pupils of the best player in the land, one concentrates and the other daydreams about shooting a swan, and only the first learns. {3}',
+          'Early philosophers thought little of the game. Confucius allows only that playing is better than doing nothing with a full stomach. Mencius calls Go a minor art, then draws a lesson from it: of two pupils of the best player in the land, one concentrates and the other daydreams about shooting a swan, and only the first learns. {3}',
         ],
       },
       {
@@ -165,7 +165,7 @@ export const CHAPTERS = [
         heading: 'The legend of Wang Jixin',
         paras: [
           'The best-known player of the Tang is Wang Jixin. In a collection of strange tales, he lodges for a night with an old woman in the mountains and hears her and her daughter-in-law playing in the dark, calling their moves aloud without a board. The next day she gives him a lesson. When he later tries to return, the house has vanished. {1}',
-          'The story travelled. The Japanese poet Sugawara no Michizane, who died in 903, already mentions Wang by name. {1}',
+          'The Japanese poet Sugawara no Michizane, who died in 903, already mentions Wang by name. {1}',
         ],
       },
       {
@@ -210,7 +210,7 @@ export const CHAPTERS = [
       {
         heading: 'The games at Danghu',
         paras: [
-          'In 1739 Fan Xiping and Shi Xiangxia, both from Haining, were invited to Danghu to play each other. The series is known as the Ten Games of Danghu, although one account says that thirteen were played and eleven survive. This site’s library holds ten of them. They are remembered as the high point of the old style, with relentless fighting from the first move to the last. {1,2}',
+          'In 1739 Fan Xiping and Shi Xiangxia, both from Haining, were invited to Danghu to play each other. The series is known as the Ten Games of Danghu, although one account says that thirteen were played and eleven survive. This site’s library holds ten of them. They are regarded as the best games of the old style, and the fighting in them starts early. {1,2}',
         ],
         pros: 'With stones fixed on the diagonals there is little opening in the modern sense, and Japanese corner [[joseki]] rarely arise. The skill on display is in contact fighting and reading. {1}',
         game: {
@@ -238,7 +238,7 @@ export const CHAPTERS = [
       {
         heading: 'Korea',
         paras: [
-          'The oldest Korean story about the game is one of espionage. To-lim, a Buddhist priest of the northern kingdom of Koguryo and a champion player, fled south posing as a fugitive and won the confidence of the king of Paekche, who loved Go. He was an agent. In 475 Koguryo invaded and the Paekche king was killed. {1}',
+          'The oldest Korean story about the game is one of espionage. To-lim, a Buddhist priest of the northern kingdom of Koguryo and a champion player, fled south posing as a fugitive. He was in fact a spy, and won the confidence of the king of Paekche, who loved Go. In 475 Koguryo invaded and the Paekche king was killed. {1}',
           'Koreans developed their own form, sunjang [[baduk]], which opens with stones already in place. It remained the usual way of playing until modern times. {2}',
         ],
       },
@@ -288,7 +288,7 @@ export const CHAPTERS = [
         picture: { file: '1964.260_web.jpg', alt: 'A square porcelain dish painted with two men over a game board', caption: 'Two men playing Go on a Japanese porcelain dish of the Edo period, made in the 1700s for export.', credit: 'Cleveland Museum of Art, CC0', from: 'https://clevelandart.org/art/1964.260' },
         paras: [
           'Tokugawa Ieyasu, the first Tokugawa shogun, made Sansa [[godokoro]], minister of Go, in 1603. In 1612 stipends were awarded to the strongest players, and later extended to their heirs. From this grew four schools: Honinbo, Inoue, Yasui and Hayashi. {1,2}',
-          'Each house trained gifted children and named one of them its heir. Their rivalry over the next 250 years raised the standard of play enormously. {1}',
+          'Each house trained gifted children and named one of them its heir. The four houses competed for rank for the next 250 years. {1}',
         ],
       },
       {
@@ -296,7 +296,7 @@ export const CHAPTERS = [
         games: games('castle-1626'),
         paras: [
           'Players were ranked in nine grades, or [[dan]]. The highest, [[Meijin]], could be held by only one person at a time, and went only to a player who clearly outclassed all others. Under the shoguns only eight people held the office of Meijin godokoro. {1,2}',
-          'Each year representatives of the houses played before the shogun. These [[castle games|castle game]] were held regularly at Edo Castle from about 1667, after the houses were required to move there from Kyoto, and a house’s standing rode on the results. {3}',
+          'Each year representatives of the houses played before the shogun. These [[castle games|castle game]] were held regularly at Edo Castle from about 1667, after the houses were required to move there from Kyoto, and the results affected each house’s standing. {3}',
         ],
         pros: 'Grades fixed the handicap. A difference of one grade meant the weaker player usually took Black; wider gaps meant Black in every game, and then stones. Promotion was a matter of results against graded opponents, and the houses fought over it. {2}',
         find: [['Castle games in the library', { event: 'Castle' }]],
@@ -338,7 +338,7 @@ export const CHAPTERS = [
         heading: 'Jowa takes the office',
         games: games('jowa-1820'),
         paras: [
-          'Honinbo Jowa and Inoue Gennan Inseki both sought the post of Meijin godokoro. Jowa obtained it in 1831 by manoeuvring, without a deciding match against Gennan, and the Inoue house did not accept the result. Later storytellers painted the intrigue in lurid colours, and the Nihon Ki-in cautions that some of those accounts are literary inventions. {1,2}',
+          'Honinbo Jowa and Inoue Gennan Inseki both sought the post of Meijin godokoro. Jowa obtained it in 1831 by manoeuvring, without a deciding match against Gennan, and the Inoue house did not accept the result. Later storytellers embellished the intrigue, and the Nihon Ki-in cautions that some of those accounts are literary inventions. {1,2}',
         ],
       },
       {
@@ -544,7 +544,7 @@ export const CHAPTERS = [
         heading: 'Sakata, Fujisawa and Rin',
         games: games('sakata-rin-1965'),
         paras: [
-          'Fujisawa Shuko won the first Meijin tournament in 1962. The next year the title passed to Sakata Eio, famed for his razor-sharp [[tesuji]], who already held the Honinbo. In 1965 Rin Kaiho, born in Shanghai and a pupil of Go Seigen, took the Meijin from Sakata at the age of 23. {1,2,3}',
+          'Fujisawa Shuko won the first Meijin tournament in 1962. The next year the title passed to Sakata Eio, known for his sharp [[tesuji]], who already held the Honinbo. In 1965 Rin Kaiho, born in Shanghai and a pupil of Go Seigen, took the Meijin from Sakata at the age of 23. {1,2,3}',
         ],
         find: [['Sakata’s games', { player: 'Sakata Eio' }]],
       },
@@ -552,7 +552,7 @@ export const CHAPTERS = [
         heading: 'The great comeback',
         games: games('fujisawa-cho-1983'),
         paras: [
-          'Fujisawa later made the Kisei title his own, winning it six years running from 1977. In 1983 he needed one more win for a seventh, leading Cho Chikun by three games to none. Cho won four in a row, the last by a point and a half, and became the first player to hold the Kisei, Meijin and Honinbo at once. {4,5,6}',
+          'Fujisawa won the Kisei six years running from 1977. In 1983 he needed one more win for a seventh, leading Cho Chikun by three games to none. Cho won four in a row, the last by a point and a half, and became the first player to hold the Kisei, Meijin and Honinbo at once. {4,5,6}',
         ],
       },
       {
@@ -616,9 +616,9 @@ export const CHAPTERS = [
         heading: 'A new generation',
         games: games('lee-changho-1993', 'rui-cho-2000', 'gu-lee-2014'),
         paras: [
-          'In 1984 Cho had taken in a boy, Lee Changho, as his pupil. Calm and uncannily exact, Lee went on to win 17 major world titles, a record. {7}',
+          'In 1984 Cho had taken in a boy, Lee Changho, as his pupil. A calm and exact player, Lee went on to win 17 major world titles, a record. {7}',
           'Rui Naiwei of Shanghai became the first woman to reach 9 [[dan]] in 1988. Playing in Korea in 2000, she beat Lee Changho and then Cho Hunhyun to win the Guksu, becoming the first woman to take a title open to men and women. {8,9}',
-          'Lee Sedol, a ferocious and inventive fighter, led the next generation, and in 2014 beat China’s Gu Li 6–2 in a ten-game match. At the end of 2026 the top of the world ratings belonged to Shin Jinseo of South Korea. {10,11}',
+          'Lee Sedol, known for aggressive and inventive fighting, led the next generation. In 2014 he beat China’s Gu Li 6–2 in a ten-game match. At the end of 2026 the top of the world ratings belonged to Shin Jinseo of South Korea. {10,11}',
         ],
         find: [
           ['Lee Changho’s games', { player: 'Lee Changho' }],
@@ -683,12 +683,12 @@ export const CHAPTERS = [
     nav: 'People and machines',
     years: '1968 to today',
     title: 'Computers and Go',
-    lede: 'Go resisted computers long after chess. That changed in 2016, when a program beat one of the world’s best players.',
+    lede: 'Computers mastered Go much later than chess. A program first beat one of the world’s best players in 2016.',
     sections: [
       {
         heading: 'Why Go was hard',
         paras: [
-          'The board is too large to search every line, and it is difficult to judge who is ahead. In 1998, eight years before the breakthrough in method and a year after IBM’s Deep Blue had beaten the world chess champion, very strong players could still give Go programs 25 stones or more. Monte Carlo tree search, which judges moves by playing many games out, was the first great leap. {1,2}',
+          'The board is too large to search every line, and it is difficult to judge who is ahead. In 1998, eight years before the breakthrough in method and a year after IBM’s Deep Blue had beaten the world chess champion, very strong players could still give Go programs 25 stones or more. Monte Carlo tree search, which judges moves by playing many games out, was the first big improvement. {1,2}',
         ],
       },
       {

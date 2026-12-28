@@ -165,7 +165,8 @@ export default function About({ onSearch }) {
             <img src={`${import.meta.env.BASE_URL}art/1991.125.k_web.jpg`} alt="Farting Upsets a Game of Go" />
           </a>
           <figcaption>
-            <strong>Farting Upsets a Game of Go</strong>, 1800s. {t('Images: Cleveland Museum of Art, public domain.')}
+            <strong>Farting Upsets a Game of Go</strong>, 1800s
+            <span className="credit-line">{t('Cleveland Museum of Art, public domain')}</span>
           </figcaption>
         </figure>
       </section>
@@ -186,8 +187,8 @@ export default function About({ onSearch }) {
             </li>
           ))}
         </ul>
-        <p className="hint" lang="en">Card photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>. They are not from the works themselves.</p>
-        <h4 className="cameo-head">{t('Blink and you’ll miss it')}</h4>
+        <p className="hint photo-credit" lang="en">Photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>, not stills from the works</p>
+        <h4 className="cameo-head">{t('Brief appearances')}</h4>
         <ul className="about-cameos">
           {CAMEOS.map(([title, year, line]) => (
             <li key={title}>

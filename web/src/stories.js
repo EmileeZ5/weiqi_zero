@@ -52,13 +52,13 @@ export const CHAPTERS = [
         record: 'blood-vomiting',
         title: 'The blood-vomiting game',
         line: 'Akaboshi Intetsu against the Meijin, Honinbo Jowa, in four sessions in 1835.',
-        hook: 'Gennan sent his best pupil to ruin a Meijin. It nearly worked.',
+        hook: 'Gennan sent his best pupil to beat the Meijin.',
         length: '246 moves · White wins by resignation',
         sections: [
           {
             move: 0,
             title: 'A trap at a party',
-            text: ['Four years earlier Jowa had been made Meijin, head of the Go world, without playing Gennan Inseki for it, and Gennan had not forgiven him. In 1835, at a Go party, came the chance to test the new Meijin. Gennan sent his pupil, Akaboshi Intetsu. If Jowa could not beat a 7 dan, what sort of Meijin was he?', 'So in 1835 a friend of Gennan’s, a councillor to the shogun, threw a Go party. A Meijin was not supposed to play, but Jowa could hardly refuse the host. Gennan meant to take him on himself, then had a better idea: send his pupil, Akaboshi Intetsu. If Jowa couldn’t beat a 7 dan, what sort of Meijin was he?'],
+            text: ['Four years earlier Jowa had been made Meijin, head of the Go world, without playing Gennan Inseki for it, and Gennan had not forgiven him.', 'In 1835 a friend of Gennan’s, a councillor to the shogun, held a Go party. A Meijin was not expected to play, but Jowa could hardly refuse the host. Gennan sent his pupil, Akaboshi Intetsu, a 7 dan, to play him.'],
           },
           {
             move: 33,
@@ -80,7 +80,7 @@ export const CHAPTERS = [
           {
             move: 71,
             title: 'The wrong answer',
-            text: ['Jowa follows with E12, and Intetsu answers at F10. That answer costs 2½ points, more than Jowa had risked. A move does not have to be best to be hard to meet.'],
+            text: ['Jowa follows with E12, and Intetsu answers at F10. That answer costs 2½ points, more than Jowa had risked.'],
             line: ['F14', 'R13', 'Q9', 'B7', 'B8'],
           },
           {
@@ -91,18 +91,18 @@ export const CHAPTERS = [
           {
             move: 89,
             title: 'Gone',
-            text: ['S4 loses about 3½ points and the game is level. All that work, and they are starting again.', 'Black needed Q5. Jowa played there on the very next move.'],
+            text: ['S4 loses about 3½ points and the game is level. Black’s earlier lead has gone.', 'Black needed Q5. Jowa played there on the very next move.'],
             line: ['Q5', 'P5', 'S4', 'Q4', 'S5'],
           },
           {
             move: 99,
             title: 'Holding on',
-            text: ['Intetsu ends the session on M5, KataGo’s own choice. He is only about a point behind. He is also not a well man.'],
+            text: ['Intetsu ends the session on M5, KataGo’s own choice. He is only about a point behind, but he is ill.'],
           },
           {
             move: 103,
             title: 'The Meijin',
-            text: ['From 104 to 118, all eight of Jowa’s moves are KataGo’s first choice. The man had schemed his way to the title. This is what he could do without scheming. Try guessing each move before you step forward.'],
+            text: ['From 104 to 118, all eight of Jowa’s moves are KataGo’s first choice. Try guessing each move before you step forward.'],
           },
           {
             move: 149,
@@ -112,8 +112,8 @@ export const CHAPTERS = [
           },
           {
             move: 246,
-            title: 'Blood on the board',
-            text: ['The game had taken about a week. Akaboshi had a chest illness, and at the end of it he collapsed beside the board, coughing blood. He died not long afterwards. Gennan’s plan had handed Jowa the most famous win of his career. It did not save him: a former ally revealed how he had schemed for the office, and in 1839 he was made to retire.', 'Gennan’s trap had handed Jowa the greatest win of his career. It didn’t save him: an old ally he had also cheated told all, and in 1839 he was forced to retire.'],
+            title: 'The end',
+            text: ['The game had taken about a week. Akaboshi had a chest illness, and at the end of it he collapsed beside the board, coughing blood. He died not long afterwards.', 'The win did not save Jowa. A former ally revealed how he had schemed for the office, and in 1839 he was made to retire.'],
           },
         ],
         source: 'Move values are KataGo’s estimates (800 playouts a move, Japanese rules, no komi). The history draws on the pages below.',
@@ -121,9 +121,9 @@ export const CHAPTERS = [
       },
       {
         record: 'dosaku-1684',
-        title: 'The best game Dosaku lost',
+        title: 'Dosaku’s famous loss',
         line: 'Honinbo Dosaku gives Yasui Shunchi two stones in the castle game of 1684.',
-        hook: 'He gave two stones, lost by a single point, and was proud of it.',
+        hook: 'He gave two stones and lost by one point.',
         length: '277 moves · Black wins by 1',
         sections: [
           {
@@ -134,7 +134,7 @@ export const CHAPTERS = [
           {
             move: 26,
             title: 'Nothing to seize on',
-            text: ['Black 26 gives up a little over 2 points, and that is about as bad as it gets. In 220 moves neither man loses 3½ with a single stone. There will be no lucky break.'],
+            text: ['Black 26 gives up a little over 2 points, and that is about as bad as it gets. In 220 moves neither man loses 3½ with a single stone. Neither side gets an easy chance.'],
             line: ['O4', 'N16', 'N17', 'M17', 'O18'],
           },
           {
@@ -151,19 +151,19 @@ export const CHAPTERS = [
           {
             move: 102,
             title: 'Under seven',
-            text: ['After Black 102 the lead is down to about 7. No single blow did it. Black has simply been given a slightly harder question, over and over.'],
+            text: ['After Black 102 the lead is down to about 7. It has gone a little at a time.'],
             line: ['R8', 'S7', 'O7', 'O6', 'D13'],
           },
           {
             move: 214,
             title: 'Running out of board',
-            text: ['Black 214 lets 3 more points go. There is almost nothing left to spare, and not much board left to lose it on.'],
+            text: ['Black 214 lets 3 more points go. There is little left to spare and not much of the board still open.'],
             line: ['A17', 'A15', 'B15', 'B16', 'A14'],
           },
           {
             move: 277,
             title: 'Black by 1',
-            text: ['Shunchi survives by one point. Dosaku lost, and counted it the masterpiece of his life. Follow the graph from left to right to see why.'],
+            text: ['Shunchi survives by one point. Dosaku lost, and counted it the masterpiece of his life.'],
           },
         ],
         source: 'Move values are KataGo’s estimates (400 playouts a move; Japanese rules, no komi).',
@@ -185,7 +185,7 @@ export const CHAPTERS = [
         diagram: { black: [], white: [] },
         title: 'The child in the cupboard',
         text: [
-          'The stories start before he can talk. His mother, who played a little, is said to have played Go all through her pregnancy. When the baby cried, a handful of stones would quiet him. Once his father shut him in a cupboard as a punishment, and was puzzled when the crying stopped. He opened the door and found the boy happily playing with a Go set stored inside.',
+          'His mother, who played a little, is said to have played Go all through her pregnancy. When the baby cried, a handful of stones would quiet him. Once his father shut him in a cupboard as a punishment, and was puzzled when the crying stopped. He opened the door and found the boy happily playing with a Go set stored inside.',
           'His name then was Torajiro. He was the second son of a merchant on Innoshima, a small island in the Inland Sea, born in 1829.',
         ],
       },
@@ -195,9 +195,9 @@ export const CHAPTERS = [
         diagram: { black: ['D16', 'K16', 'Q16', 'D10', 'K10', 'Q10', 'D4', 'K4', 'Q4'], white: [] },
         title: 'He would not come to the festival',
         text: [
-          'In the autumn of 1834 his father took him across to the town of Onomichi to see the sumo at a shrine festival, and stopped at a shop on the way. While the grown-ups talked, the five-year-old vanished.',
-          'He turned up inside the house, watching two men play. One was Hashimoto Yoshibei, a merchant and poet. The boy would not be moved, so his father went to the festival alone, and Hashimoto gave the child nine stones and a game. Then another, and another. He seemed to be better each time.',
-          'Hashimoto became his patron. Within a few years the local lord, Asano, had taken him up too, and by 1840 was paying a ten-year-old a stipend. Kindness of that sort is also a claim.',
+          'In the autumn of 1834 his father took him across to the town of Onomichi to see the sumo at a shrine festival, and stopped at a shop on the way. While the grown-ups talked, the five-year-old disappeared.',
+          'He turned up inside the house, watching two men play. One was Hashimoto Yoshibei, a merchant and poet. The boy would not be moved, so his father went to the festival alone, and Hashimoto gave the child nine stones and a game. Then another, and another. He seemed to improve with each one.',
+          'Hashimoto became his patron. Within a few years the local lord, Asano, had taken him up too, and by 1840 was paying a ten-year-old a stipend.',
         ],
       },
       {
@@ -219,7 +219,7 @@ export const CHAPTERS = [
         text: [
           'Gennan Inseki, head of the Inoue house, had spent his best years being kept out. He was strong enough to be Meijin, head of the whole Go world, and even his rivals said so. The Honinbo had schemed and then fought to stop him, and by 1842 he had given up.',
           'In the summer of 1846 he was in Osaka when a Honinbo boy passed through on the way back to Edo. Shusaku was 17 and only 4 dan.',
-          'They started with Shusaku taking two stones. After a hundred moves Gennan stopped. Two stones was plainly too many, he said, and they would begin again tomorrow with the boy simply taking Black. From a man of his rank to a boy of that one, it was an extraordinary favour.',
+          'They started with Shusaku taking two stones. After a hundred moves Gennan stopped. Two stones was plainly too many, he said, and they would begin again tomorrow with the boy simply taking Black. This was a large favour from a man of his rank.',
         ],
       },
       {
@@ -250,7 +250,7 @@ export const CHAPTERS = [
         title: 'No',
         text: [
           'He came home to Edo to the greatest offer a young player could get: to be heir to the next head of the Honinbo. No one in the history of the house had refused it. Shusaku did.',
-          'He was living on Lord Asano’s money. The clan, his patrons and his parents all expected him to come home when his training was done. A boy of 17 told the most powerful house in Go that he had promises to keep.',
+          'He was living on Lord Asano’s money. The clan, his patrons and his parents all expected him to come home when his training was done. So at 17 he turned the house down.',
           'It took a government official, going to one branch of the Asano and through it to another, to get him released. Only then did he say yes. He was made heir, was received by the shogun, and married Hana, the daughter of Jowa, the former head.',
         ],
         search: { player: 'Shusaku', opponent: 'Shuwa', since: '1846', until: '1847' },
@@ -260,7 +260,7 @@ export const CHAPTERS = [
         title: 'Locked in for the shogun',
         text: [
           'Once a year the four houses played before the shogun. The games were in fact played over the days beforehand and then replayed at the castle, and so that no result would leak, the players were shut away until it was over. They were not let out for any reason. A saying grew from it, about the Go player who arrives too late at a parent’s deathbed.',
-          'Until now Shusaku had been one brilliant pupil among many. From 1849 he sat down as the Honinbo heir, and a loss belonged to the whole house. His first opponent was the head of a rival one, Yasui Sanchi, a ferocious fighter with little patience for openings. Shusaku got ahead early and never let go.',
+          'Until now Shusaku had been one brilliant pupil among many. From 1849 he sat down as the Honinbo heir, and a loss belonged to the whole house. His first opponent was the head of a rival one, Yasui Sanchi, a ferocious fighter with little patience for openings. Shusaku got ahead early and stayed there.',
         ],
         record: 'shusaku-245',
         at: 60,
@@ -328,7 +328,7 @@ export const CHAPTERS = [
         name: 'Against Shuho, 1861',
         title: 'The black ships',
         text: [
-          'The world around the board was coming apart. American warships had appeared off the coast in 1853, the shogun’s government had worse things to think about than Go, and Shusaku wrote home to his parents worrying about the castle games. In 1855 an earthquake cancelled them altogether.',
+          'American warships had appeared off the coast in 1853, the shogun’s government had worse things to think about than Go, and Shusaku wrote home to his parents worrying about the castle games. In 1855 an earthquake cancelled them altogether.',
           'He was the heir now, and much of his time went to teaching. His best pupil, Murase Shuho, was a poor carpenter’s son who had the luck to live next door to the Honinbo. In 1861 Shuho, taking Black, beat him over ten games. Shuho would be the great player of the next age.',
         ],
         search: { player: 'Shusaku', opponent: 'Shuho', since: '1861', until: '1861' },
@@ -361,13 +361,13 @@ export const CHAPTERS = [
         record: 'shusaku-126',
         title: 'The ear-reddening game',
         line: 'Osaka, 1846. A 17-year-old takes on the strongest player of the day.',
-        hook: 'Two stones was too many. So Gennan let the boy take Black.',
+        hook: 'Gennan stopped the two-stone game and let Shusaku take Black instead.',
         length: '325 moves over three days',
         sections: [
           {
             move: 0,
-            title: 'An extraordinary favour',
-            text: ['They had started a game with Shusaku taking two stones. After a hundred moves Gennan broke it off and said that was plainly too many. Begin again tomorrow, with Black.', 'From the senior man in Go to a 4 dan of 17, that was generous. He had nothing riding on it, and no idea what was coming.'],
+            title: 'A new game',
+            text: ['They had started a game with Shusaku taking two stones. After a hundred moves Gennan broke it off and said that was plainly too many. Begin again tomorrow, with Black.', 'From the senior man in Go to a 4 dan of 17, that was generous. He had nothing at stake.'],
           },
           {
             move: 10,
@@ -406,12 +406,12 @@ export const CHAPTERS = [
           {
             move: 136,
             title: 'A great reply',
-            text: ['Gennan does not fold. White 136 presses the stones below and to the left while holding down the top. Put it beside 127 and see two very strong players at work.'],
+            text: ['Gennan does not fold. White 136 presses the stones below and to the left while holding down the top. It answers 127 well.'],
           },
           {
             move: 325,
             title: 'Black by 2',
-            text: ['It took three days. Shusaku edged in front and stayed there. The game is counted a masterpiece for both of them, which is not often said of the loser.'],
+            text: ['It took three days. Shusaku edged in front and stayed there. The game is counted a masterpiece for both players.'],
           },
         ],
         source: 'Move values are KataGo’s estimates (400 playouts a move, Japanese rules, no komi). The history follows John Power, “Invincible: The Games of Shusaku” (Kiseido).',
@@ -432,13 +432,13 @@ export const CHAPTERS = [
           {
             move: 125,
             title: 'One loose move',
-            text: ['Black 125 loses about 5 points, his biggest slip of the game. It hardly matters. KataGo never has him behind from the first move to the last.'],
+            text: ['Black 125 loses about 5 points, his biggest slip of the game. KataGo never has him behind at any point.'],
             line: ['H6', 'H8', 'K9', 'J8', 'K8'],
           },
           {
             move: 267,
             title: 'Black by 11',
-            text: ['A quiet, one-sided debut. He played a second game the same day and won that too.'],
+            text: ['A one-sided debut. He played a second game the same day and won that too.'],
           },
         ],
         source: 'Background from John Power, “Invincible: The Games of Shusaku” (Kiseido). Move values are KataGo’s estimates (400 playouts a move; Japanese rules, no komi).',
@@ -459,19 +459,19 @@ export const CHAPTERS = [
           {
             move: 140,
             title: 'The chance goes',
-            text: ['KataGo sees it differently: Black is clinging on, about a point ahead at move 138. Then White 140 gives away 8 points at a stroke. G8 was the move.'],
+            text: ['KataGo sees it differently: Black is clinging on, about a point ahead at move 138. Then White 140 gives away 8 points. G8 was the move.'],
             line: ['G8', 'L13', 'L10', 'G14', 'E14'],
           },
           {
             move: 215,
-            title: 'A wobble',
-            text: ['Black 215 loses about 10, the biggest slip of the game, with the finish in sight. There is still just enough.'],
+            title: 'A mistake late on',
+            text: ['Black 215 loses about 10, the biggest slip of the game, near the end. He is still ahead.'],
             line: ['O13', 'O12', 'T10', 'N8', 'N7'],
           },
           {
             move: 342,
             title: 'Black by 3',
-            text: ['342 moves. It could not be finished at the castle and went on the next day at an official’s house. Showa never came this close again.'],
+            text: ['The game ran to 342 moves. It could not be finished at the castle and went on the next day at an official’s house. Showa never came this close again.'],
           },
         ],
         source: 'Background from John Power, “Invincible: The Games of Shusaku” (Kiseido). Move values are KataGo’s estimates (400 playouts a move; Japanese rules, no komi).',
@@ -510,7 +510,7 @@ export const CHAPTERS = [
           {
             move: 224,
             title: 'White by 1',
-            text: ['One point. Sanchi had the game that would have broken the run, and let it go a piece at a time.'],
+            text: ['Sanchi was well ahead and lost the lead in several stages.'],
           },
         ],
         source: 'Background from John Power, “Invincible: The Games of Shusaku” (Kiseido). Move values are KataGo’s estimates (400 playouts a move; Japanese rules, no komi).',
@@ -569,7 +569,7 @@ export const CHAPTERS = [
         record: 'danghu-1739',
         title: 'The fight at Danghu',
         line: 'Fan Xiping and Shi Dingan, game 1, 1739. Old Chinese rules, two stones each in the corners.',
-        hook: 'White led for 156 moves. One stone in the corner ended that.',
+        hook: 'White led until move 157, at C1.',
         length: '260 moves · Black wins by 14',
         sections: [
           {
@@ -585,13 +585,13 @@ export const CHAPTERS = [
           {
             move: 157,
             title: 'C1',
-            text: ['Then White 157 goes to C1. About 19 points vanish: the whole lead, in one stone.', 'B1, the point right beside it, kept White about 11 ahead. A longer search finds nothing else that comes close.'],
+            text: ['White 157 goes to C1 and loses about 19 points, which is the whole lead.', 'B1, the point right beside it, kept White about 11 ahead. A longer search finds nothing else that comes close.'],
             line: ['B1', 'E1', 'C1', 'G4', 'K3'],
           },
           {
             move: 165,
-            title: 'And again',
-            text: ['White 165, at D1, loses about 18 more. A hundred moves of good work has become a 20 point deficit.'],
+            title: 'A second mistake',
+            text: ['White 165, at D1, loses about 18 more. White is now about 20 points behind.'],
             line: ['J4', 'E1', 'A2', 'A4', 'G13'],
           },
           {
@@ -602,13 +602,13 @@ export const CHAPTERS = [
           },
           {
             move: 195,
-            title: 'The point no one saw',
+            title: 'E10',
             text: ['From about move 180 KataGo keeps asking for E10. For fifty moves neither player takes it, while the lead lurches back and forth.', 'A9 is worth about the same, but E10 is the one left sitting on the board.'],
             line: ['E10', 'H16', 'A9', 'A8', 'H17'],
           },
           {
             move: 232,
-            title: 'At last',
+            title: 'E10 is played',
             text: ['Fan plays E10 at move 232.'],
           },
           {
@@ -648,7 +648,7 @@ export const CHAPTERS = [
     games: [
       {
         record: 'go-seigen-shusai-1933',
-        title: 'Three stones that shocked Japan',
+        title: 'Go Seigen against Shusai',
         line: 'A 19-year-old Go Seigen takes Black against the Meijin, Honinbo Shusai, in 1933.',
         hook: 'A teenager from China opens in the centre of the board against the Meijin.',
         length: '252 moves over 14 sessions · White wins by 2',
@@ -667,18 +667,18 @@ export const CHAPTERS = [
           {
             move: 60,
             title: 'It works',
-            text: ['By move 60 Black is nearly 7 points up. The boy is not surviving. He is winning.'],
+            text: ['By move 60 Black is nearly 7 points up. He is well placed.'],
           },
           {
             move: 79,
             title: 'The point they ignored',
-            text: ['At moves 79, 95 and 109 KataGo wants H3, and neither man goes there. Go Seigen finally takes it at move 113. Work out why it is so big and you will understand the middle of this game.'],
+            text: ['At moves 79, 95 and 109 KataGo wants H3, and neither man goes there. Go Seigen finally takes it at move 113. It is the biggest point through the middle of the game.'],
             line: ['H3', 'H2', 'G2', 'G3', 'H4'],
           },
           {
             move: 109,
             title: 'Level',
-            text: ['Black 109 loses about 3½ points and the lead is gone. It did not collapse. It leaked.'],
+            text: ['Black 109 loses about 3½ points and the lead is gone. It went gradually.'],
             line: ['H3', 'H2', 'H4', 'E7', 'E9'],
           },
           {
@@ -689,18 +689,18 @@ export const CHAPTERS = [
           {
             move: 160,
             title: 'Move 160',
-            text: ['After one of those breaks comes H8, deep in the ground Black was counting on. White goes from a little ahead to about 9 ahead. A quick KataGo search ranks it only twelfth. A long one makes it first choice by about 8 points. Years later Go’s teacher, Segoe Kensaku, let slip that the move was really found by Maeda Nobuaki, one of Shusai’s pupils. The uproar was enormous.', 'A quick KataGo search ranks it only twelfth. A long one makes it first choice by about 8 points.', 'People said it was found by Maeda Nobuaki, one of Shusai’s pupils. Maeda once hinted at it, and afterwards would neither say yes nor no.'],
+            text: ['After one of those breaks comes H8, deep in the area Black was counting on. White goes from a little ahead to about 9 ahead.', 'A quick KataGo search ranks the move only twelfth. A long one makes it first choice by about 8 points.', 'Years later Go’s teacher, Segoe Kensaku, let slip that it was found by Maeda Nobuaki, one of Shusai’s pupils, and there was an uproar.'],
             line: ['H8', 'T7', 'G8', 'S9', 'J7', 'J11'],
           },
           {
             move: 165,
-            title: 'He will not lie down',
-            text: ['Nine points behind the Meijin, Go Seigen starts taking them back, one endgame move after another. Watch the graph.'],
+            title: 'Fighting back',
+            text: ['Nine points behind the Meijin, Go Seigen starts taking them back, one endgame move after another.'],
           },
           {
             move: 252,
             title: 'White by 2',
-            text: ['Shusai wins. What people remembered was how the loser had opened.', 'In 1938, for Shusai’s farewell game, Kitani Minoru insisted that moves be sealed. That game became Kawabata’s novel The Master of Go.'],
+            text: ['Shusai wins by two points.', 'In 1938, for Shusai’s farewell game, Kitani Minoru insisted that moves be sealed. That game became Kawabata’s novel The Master of Go.'],
           },
         ],
         source: 'Move values are KataGo’s estimates (400 playouts a move, move 160 rechecked at 6,000; Japanese rules, no komi). Further reading: Go Seigen, “A Way of Play for the 21st Century”; Yasunari Kawabata, “The Master of Go” (on the 1938 game); John Fairbairn, “The Meijin’s Retirement Game”.',
@@ -723,15 +723,15 @@ export const CHAPTERS = [
     games: [
       {
         record: 'ing-cup-1989',
-        title: 'The game that changed Korean Go',
+        title: 'The first Ing Cup, game 5',
         line: 'Cho Hunhyun against Nie Weiping, game 5 of the first Ing Cup final.',
-        hook: 'Korea sent one man. He was two games each with China’s best.',
+        hook: 'Cho Hunhyun and Nie Weiping were level at two games each.',
         length: '145 moves · Black wins by resignation',
         sections: [
           {
             move: 0,
             title: 'The only Korean',
-            text: ['The Ing Cup was new, and Cho Hunhyun was the only player from Korea invited to it. He reached the final against Nie Weiping, the hero of Chinese Go.', 'Cho won the first game, lost two, and pulled level with a point and a half. Everything rests on the fifth. He has Black, and the komi is 8.'],
+            text: ['The Ing Cup was new, and Cho Hunhyun was the only player from Korea invited to it. He reached the final against Nie Weiping, the hero of Chinese Go.', 'Cho won the first game, lost the next two, then won the fourth by a point and a half, so the fifth decides it. He has Black, and the komi is 8.'],
           },
           {
             move: 60,
@@ -741,7 +741,7 @@ export const CHAPTERS = [
           {
             move: 72,
             title: 'Nie slips',
-            text: ['Between 64 and 72 White lets a few points go, a little at a time. By 72 Black is about 5 ahead.', 'White 72 is the worst of them. E13 was the move.'],
+            text: ['Between 64 and 72 White lets a few points go, a few at a time. By 72 Black is about 5 ahead.', 'White 72 is the worst of them. E13 was the move.'],
             line: ['E13', 'F12', 'E12', 'E11', 'F14'],
           },
           {
@@ -758,7 +758,7 @@ export const CHAPTERS = [
           {
             move: 145,
             title: 'The parade',
-            text: ['Nie resigns. Cho came home to be driven in an open car from Gimpo airport to the Baduk Association, the first parade a Go player in Korea had ever had.', 'Interviewed at the airport that day was his young pupil, Lee Chang-ho, who decided he wanted to be the strongest in the world. He became it.'],
+            text: ['Nie resigns. Cho came home to be driven in an open car from Gimpo airport to the Baduk Association, the first parade a Go player in Korea had ever had.', 'Interviewed at the airport that day was his young pupil, Lee Chang-ho, who decided he wanted to be the strongest in the world, and later was.'],
           },
         ],
         source: 'Move values are KataGo’s estimates (400 playouts a move; Chinese rules, komi 8).',
@@ -783,17 +783,17 @@ export const CHAPTERS = [
         record: 'alphago-lee-4',
         title: 'The one Lee Sedol won',
         line: 'Seoul, 2016. Three games down, Lee Sedol sits down against AlphaGo once more.',
-        hook: 'Three games down, one man against the machine.',
+        hook: 'Lee Sedol’s one win against AlphaGo.',
         length: '180 moves · White wins by resignation',
         sections: [
           {
             move: 0,
-            title: 'Nothing left to play for',
+            title: 'Game 4',
             text: ['AlphaGo has already won the match, three games to none. Lee Sedol, one of the finest players alive, takes White and sits down again.'],
           },
           {
             move: 72,
-            title: 'It looks hopeless',
+            title: 'Black’s centre',
             text: ['AlphaGo has built an enormous centre. By move 76 it is about 14 points ahead. This is how the other games went.'],
             line: ['N7', 'N8', 'O8', 'M8', 'O6', 'D14'],
           },
@@ -804,20 +804,20 @@ export const CHAPTERS = [
           },
           {
             move: 89,
-            title: 'The machine cracks',
+            title: 'AlphaGo goes wrong',
             text: ['The program goes wrong at move 79, and KataGo puts the worst damage ten moves later: 89 throws away almost 6 points. L10 would have kept the lead.'],
             line: ['L10', 'J11', 'H14', 'J10', 'H8', 'J8'],
           },
           {
             move: 97,
-            title: 'Unravelled',
+            title: 'The lead is gone',
             text: ['93 and 97 are nearly as bad. Black has gone from 14 ahead to 7 behind.'],
             line: ['H13', 'E8', 'E9', 'J10', 'J12', 'G11'],
           },
           {
             move: 180,
             title: 'AlphaGo resigns',
-            text: ['It was the only game Lee won. It is the one people remember.'],
+            text: ['It was the only game Lee won.'],
           },
         ],
         source: 'Move values are KataGo’s estimates (400 playouts a move, Chinese rules, komi 7.5).',

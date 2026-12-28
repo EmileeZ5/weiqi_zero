@@ -9,11 +9,11 @@ const told = (...titles) => titles.flatMap((title) => {
   return [...telling[at].text, ...carried]
 })
 
-const SHUSAKU_126 = { record: 'shusaku-126', at: 127, hook: 'The professionals watching thought Gennan was still ahead. A doctor who barely knew the game said Black would win. How could he tell? Gennan’s ears had turned bright red.', action: 'See the move' }
-const SHUSAKU_245 = { record: 'shusaku-245', at: 125, hook: 'His first game with the house’s name on it, against a famously fierce opponent. How often was he behind? By KataGo’s count, not once.', action: 'Watch the debut' }
-const SHUSAKU_270 = { record: 'shusaku-270', at: 140, hook: 'Players of the day thought Showa was winning this one through the middle. Then, with a single stone, White gave away 8 points.', action: 'Find the slip' }
-const SHUSAKU_358 = { record: 'shusaku-358', at: 95, hook: 'Close to 19 points behind, and the perfect castle record looked finished. So how did he win by one?', action: 'See the comeback' }
-const SHUSAKU_469 = { record: 'shusaku-469', at: 71, hook: 'Eighteen castle wins behind him and White to play, with no points for going second. Watch where the nineteenth turns his way.', action: 'Watch the last one' }
+const SHUSAKU_126 = { record: 'shusaku-126', at: 127, hook: 'The professionals watching thought Gennan was ahead. A doctor who barely knew the game said Black would win, because Gennan’s ears had turned red.', action: 'See the move' }
+const SHUSAKU_245 = { record: 'shusaku-245', at: 125, hook: 'His first castle game, against Yasui Sanchi. By KataGo’s count he was never behind.', action: 'Watch the debut' }
+const SHUSAKU_270 = { record: 'shusaku-270', at: 140, hook: 'Players of the day thought Showa led through the middle game. KataGo finds that White 140 lost 8 points.', action: 'Find the slip' }
+const SHUSAKU_358 = { record: 'shusaku-358', at: 95, hook: 'Shusaku was close to 19 points behind and still won this castle game by one.', action: 'See the comeback' }
+const SHUSAKU_469 = { record: 'shusaku-469', at: 71, hook: 'His nineteenth castle game, playing White with no komi.', action: 'Watch the last one' }
 
 // A chapter is a run of paragraphs, with a game placed where the story reaches it.
 export const LIFE = [
