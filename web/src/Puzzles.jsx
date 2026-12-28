@@ -62,7 +62,7 @@ export default function Puzzles({ initialId = null }) {
 
   const tile = (p, label) => (
     <button key={p.id} className="puzzle-tile" onClick={() => open(p.id)}>
-      <MiniBoard board={p.board} />
+      <MiniBoard board={p.board} target={p.kind === 'kill' ? undefined : p.target} />
       <strong>{label ?? puzzleName(p.title)}</strong>
       <span className={solved.includes(p.id) ? 'done' : ''}>
         {solved.includes(p.id) ? t('Solved ✓') : goalOf(p).title}
@@ -95,7 +95,7 @@ export default function Puzzles({ initialId = null }) {
             <h2>{goalOf(today).title}</h2>
             <button onClick={() => open(today.id)}>{t('Solve it')}</button>
           </div>
-          <MiniBoard board={today.board} />
+          <MiniBoard board={today.board} target={today.kind === 'kill' ? undefined : today.target} />
         </section>
         <section className="card" aria-label={t('Puzzle library')}>
           <div className="toolbar">

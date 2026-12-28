@@ -19,6 +19,12 @@ def test_lists_and_serves_records_from_a_folder(tmp_path):
     assert client.get("/records/nope").status_code == 404
 
 
+def test_a_game_record_claims_no_counting_rules():
+    # Saving an 1846 game must not label it as counted by modern Chinese rules.
+    client = TestClient(create_app())
+    assert client.get("/records/shusaku-126").json()["rules"] == ""
+
+
 def test_replays_an_uploaded_file_and_rejects_junk():
     client = TestClient(create_app())
     assert client.post("/records/replay", json={"sgf": GAME}).status_code == 200

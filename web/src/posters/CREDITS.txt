@@ -1,0 +1,12 @@
+Card photos from Unsplash, under the Unsplash License (https://unsplash.com/license).
+They illustrate each card and are not stills from the works.
+
+a-beautiful-mind.jpg    https://unsplash.com/photos/blackboard-with-complex-mathematical-formulas-and-symbols-aTpgq-1PdrU
+hikaru-no-go.jpg        https://unsplash.com/photos/go-stones-on-a-go-board-with-containers-LcfVtKRnKT8
+knives-out.jpg          https://unsplash.com/photos/assorted-color-pocket-knives-rMmjBiJx1oc
+love-o2o.jpg            https://unsplash.com/photos/a-tree-with-pink-flowers-2qA6qBjPXM4
+pi.jpg                  https://unsplash.com/photos/hand-writing-mathematical-formulas-on-a-blackboard-with-chalk-0uKaXrG9zaQ
+reply-1988.jpg          https://unsplash.com/photos/narrow-alleyway-in-seoul-at-night-zgVmzWjemTA
+the-glory.jpg           https://unsplash.com/photos/a-single-blue-morning-glory-flower-blooms-7CymVFNj6P8
+the-master-of-go.jpg    https://unsplash.com/photos/bookstore-storefront-with-stacks-of-books-OxYw9XTV1yY
+the-match.jpg           https://unsplash.com/photos/people-playing-go-with-black-and-white-stones-on-board-zuXk1BpgCCM

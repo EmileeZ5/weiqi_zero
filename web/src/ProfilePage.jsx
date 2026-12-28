@@ -76,7 +76,6 @@ function GuestProfile({ onSignUp, onLogIn }) {
           <Seal name="客" />
           <div className="who">
             <h2>{t('Guest')}</h2>
-            <p className="hint">{t('You are playing without an account.')}</p>
           </div>
           <div className="row">
             <button onClick={onSignUp}>{t('Create an account')}</button>

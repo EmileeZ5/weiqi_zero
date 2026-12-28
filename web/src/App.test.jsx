@@ -305,16 +305,24 @@ const account = (overrides = {}) => ({
   ...overrides,
 })
 
+// Signing in starts from the guest's profile page.
+async function openAuth() {
+  await userEvent.click(screen.getByRole('button', { name: 'Profile' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'I already have an account' }))
+}
+
 async function logIn(name = 'alice', password = 'long enough pw') {
-  await userEvent.click(screen.getByRole('button', { name: /log in \/ register/i }))
+  await openAuth()
   await userEvent.type(screen.getByLabelText(/username/i), name)
   await userEvent.type(screen.getByLabelText('Password'), password)
   await userEvent.click(screen.getByRole('button', { name: /^log in$/i }))
 }
 
-test('guests see a log in link', () => {
+test('guests sign in through the profile button, with no separate log in button', async () => {
   render(<App />)
-  expect(screen.getByRole('button', { name: /log in \/ register/i })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /log in/i })).toBeNull()
+  await openAuth()
+  expect(screen.getByLabelText('Password')).toBeTruthy()
 })
 
 test('logging in shows the name and rating and keeps the token', async () => {
@@ -339,7 +347,7 @@ test('registering calls the register endpoint', async () => {
   api.register.mockResolvedValue({ ...account({ username: 'newbie' }), token: 'tok9' })
   showsProfile()
   render(<App />)
-  await userEvent.click(screen.getByRole('button', { name: /log in \/ register/i }))
+  await openAuth()
   await userEvent.click(screen.getByRole('button', { name: /create an account/i }))
   await userEvent.type(screen.getByLabelText(/username/i), 'newbie')
   await userEvent.type(screen.getByLabelText('Password'), 'long enough pw')
@@ -364,7 +372,7 @@ test('an expired saved token is forgotten', async () => {
   api.getMe.mockRejectedValue(error)
   render(<App />)
   await waitFor(() => expect(getToken()).toBeNull())
-  expect(screen.getByRole('button', { name: /log in \/ register/i })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Profile' })).toBeTruthy()
 })
 
 test('a server that is down does not throw away the saved token', async () => {
@@ -385,7 +393,7 @@ test('logging out forgets the token and returns to guest', async () => {
   await userEvent.click(await screen.findByRole('button', { name: /log out/i }))
   expect(api.logout).toHaveBeenCalled()
   expect(getToken()).toBeNull()
-  expect(await screen.findByRole('button', { name: /log in \/ register/i })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Profile' })).toBeTruthy()
 })
 
 test('ranked play is shown as coming soon, and search finds players', async () => {
@@ -453,7 +461,7 @@ test('the account page changes the password and can delete the account', async (
   await userEvent.click(screen.getByRole('button', { name: 'Delete for good' }))
   expect(api.deleteAccount).toHaveBeenCalledWith('new password!')
   expect(getToken()).toBeNull()
-  expect(screen.getByRole('button', { name: /log in \/ register/i })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Profile' })).toBeTruthy()
 })
 
 test('the Play screen starts a game from its panel', async () => {
@@ -511,7 +519,7 @@ test('an unfinished game can be resumed after leaving, and the score shown', asy
 test('a guest can open a profile page that invites them to sign up', async () => {
   render(<App />)
   await userEvent.click(screen.getAllByRole('button', { name: 'Profile' })[0])
-  expect(await screen.findByText('You are playing without an account.')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Guest' })).toBeTruthy()
   await userEvent.click(screen.getByRole('button', { name: 'Create an account' }))
   expect(screen.getByRole('button', { name: 'Register' })).toBeTruthy()
 })

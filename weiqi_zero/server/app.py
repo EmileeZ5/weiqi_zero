@@ -9,6 +9,7 @@ Set WEIQI_DATABASE_URL to use a database other than ./weiqi_zero.db.
 
 from __future__ import annotations
 
+import math
 import os
 import threading
 import time
@@ -44,6 +45,7 @@ from weiqi_zero.server.db import (
     make_sessions,
     utcnow,
 )
+from weiqi_zero.server.library import LIBRARY_PATH, LibraryPage, library_game, search_library
 from weiqi_zero.server.news import Headline, News, fetch_url
 from weiqi_zero.server.ratings import AI_RATING, new_rating, parse_ai_ratings
 from weiqi_zero.server.security import (
@@ -56,6 +58,9 @@ from weiqi_zero.server.security import (
     verify_password,
 )
 from weiqi_zero.server.study import (
+    Analysis,
+    Leads,
+    MoveToReview,
     PuzzleHint,
     PuzzleList,
     PuzzleResult,
@@ -63,6 +68,7 @@ from weiqi_zero.server.study import (
     RecordSummary,
     Replay,
     ReplayMove,
+    Review,
     SgfUpload,
     load_records,
     puzzle_state,
@@ -137,8 +143,9 @@ class NewGame(BaseModel):
     komi: Literal[0.5, 5.5, 6.5, 7.5] | None = None
     score_check: bool = True  # may players look at the score before the game ends?
     level: Literal["easy", "medium", "hard"] = "medium"  # the computer's strength (9x9)
-    minutes: Literal[1, 3, 5, 10, 20, 30] | None = None  # thinking time each; None: no clock
-    increment: Literal[0, 2, 5, 10] = 0  # seconds handed back after every move
+    minutes: Literal[1, 5, 10, 20, 30, 60] | None = None  # main time each; None: no clock
+    periods: Literal[0, 1, 3, 5] = 0  # Japanese byo-yomi periods after the main time
+    period_seconds: Literal[30, 60] = 30
 
 
 class MoveRequest(BaseModel):
@@ -177,10 +184,11 @@ class CountDetail(BaseModel):
 
 
 class ClockState(BaseModel):
-    black: float  # seconds left
+    black: float  # seconds left, byo-yomi periods included
     white: float
     running: str | None  # whose time is going down now
-    increment: int
+    periods: int
+    period_seconds: int
 
 
 class GameState(BaseModel):
@@ -333,7 +341,8 @@ class Game:
     komi: float | None = None
     score_check: bool = True
     level: str = "medium"
-    increment: int = 0
+    byo_periods: int = 0
+    byo_seconds: int = 0
     left: dict[int, float] | None = None  # seconds left by colour; None: no clock
     turn_since: float | None = None  # when the running clock started; clocks wait for move one
     timed_out: bool = False
@@ -363,7 +372,8 @@ def _clock(game: Game) -> ClockState | None:
         black=round(time_left(game, BLACK), 1),
         white=round(time_left(game, WHITE), 1),
         running=None if game.turn_since is None else _NAMES[game.board.to_play],
-        increment=game.increment,
+        periods=game.byo_periods,
+        period_seconds=game.byo_seconds,
     )
 
 
@@ -379,7 +389,7 @@ def replay(size: int, moves: list) -> Board:
 
 MAX_BODY = 500_000  # bytes: comfortably more than the largest .sgf we accept
 MAX_CACHED_GAMES = 500
-_LIMITED_POSTS = {"/auth/register": "register", "/games": "game", "/records/replay": "upload", "/auth/login": "login"}
+_LIMITED_POSTS = {"/auth/register": "register", "/games": "game", "/records/replay": "upload", "/auth/login": "login", "/analysis/leads": "analyse", "/analysis/move": "review"}
 
 
 def _client(request: Request) -> str:
@@ -559,6 +569,7 @@ def create_app(
     token_lifetime: timedelta = TOKEN_LIFETIME,
     login_limiter: LoginLimiter | None = None,
     records_dir: Path | None = None,
+    library_path: Path | None = None,
     news_fetch: Callable[[str], bytes] | None = None,
     limits: Limits | None = None,
     docs: bool = False,
@@ -568,6 +579,8 @@ def create_app(
     opponent: str = OWN_AI,
     ai_at_once: int = AI_AT_ONCE,
     ai_queue: int = AI_QUEUE,
+    analyst: Callable[..., list[float]] | None = None,
+    reviewer: Callable[..., tuple[tuple[int, int] | None, float]] | None = None,
 ) -> FastAPI:
     """Build the app.
 
@@ -587,6 +600,10 @@ def create_app(
     sessions = make_sessions(engine)
     cache: dict[str, Game] = {}  # games in memory; the database is the source of truth
     cache_lock = threading.Lock()
+    analyses: dict[str, list[float]] = {}  # games already judged
+    reviews: dict[str, tuple] = {}
+    analysing = threading.Lock()  # one at a time: each takes a while
+    waiting = threading.BoundedSemaphore(4)
     thinking = threading.BoundedSemaphore(ai_at_once)
     queue = threading.BoundedSemaphore(ai_at_once + ai_queue)
     # Two games of one player may end together; rate them one at a time.
@@ -713,7 +730,8 @@ def create_app(
                 komi=record.komi,
                 score_check=record.score_check,
                 level=record.level,
-                increment=record.increment,
+                byo_periods=record.byo_periods,
+                byo_seconds=record.byo_seconds,
                 left=None
                 if record.black_left is None
                 else {BLACK: record.black_left, WHITE: record.white_left},
@@ -764,7 +782,11 @@ def create_app(
             return
         if game.turn_since is not None:
             spent = game.timer() - game.turn_since
-            game.left[mover] = max(0.0, game.left[mover] - spent) + game.increment
+            left = max(0.0, game.left[mover] - spent)
+            # Japanese byo-yomi: a period you move within is given back whole.
+            if game.byo_periods and left <= game.byo_periods * game.byo_seconds:
+                left = math.ceil(left / game.byo_seconds) * game.byo_seconds
+            game.left[mover] = float(left)
 
     def apply_ai_turn(game: Game) -> Move | str:
         """Let the AI move if the game is running and it is its turn."""
@@ -852,6 +874,7 @@ def create_app(
     # ------------------------------------------- game records and puzzles
 
     records = load_records(records_dir)
+    library = library_path or LIBRARY_PATH
     news = News(news_fetch)  # no fetcher (as in tests) means no headlines
 
     @app.get("/games/{game_id}/replay", response_model=Replay)
@@ -882,6 +905,65 @@ def create_app(
         if record_id not in records:
             raise HTTPException(status_code=404, detail="no such record")
         return records[record_id][1]
+
+    @app.get("/library", response_model=LibraryPage)
+    def browse_library(
+        player: str = Query("", max_length=60),
+        opponent: str = Query("", max_length=60),
+        event: str = Query("", max_length=80),
+        since: int | None = Query(None, ge=0, le=3000),
+        until: int | None = Query(None, ge=0, le=3000),
+        page: int = Query(1, ge=1, le=100_000),
+        newest: bool = False,
+    ) -> LibraryPage:
+        return search_library(library, player, opponent, event, since, until, page, newest)
+
+    @app.get("/library/{game_id}", response_model=Replay)
+    def get_library_game(game_id: int) -> Replay:
+        if not 0 < game_id < 2**62:
+            raise HTTPException(status_code=404, detail="no such record")
+        try:
+            game = library_game(library, game_id)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        if game is None:
+            raise HTTPException(status_code=404, detail="no such record")
+        return game
+
+    def judge(run: Callable[..., object] | None, game: Analysis, moves: int, known: dict):
+        """Ask KataGo about a game, or give the answer it gave before."""
+        if run is None:
+            raise HTTPException(status_code=501, detail="analysis is not available on this server")
+        key = game.model_dump_json()
+        if key in known:
+            return known[key]
+        if not waiting.acquire(blocking=False):
+            raise HTTPException(status_code=429, detail="the computer is busy, try again soon")
+        try:
+            # KataGo takes whole and half points only.
+            komi = round((6.5 if game.komi is None else game.komi) * 2) / 2
+            played = [(move.color, move.point) for move in game.moves[:moves]]
+            with analysing:
+                found = run(game.size, game.black_setup, game.white_setup, played, komi)
+        except RuntimeError:
+            raise HTTPException(status_code=422, detail="this game could not be analysed") from None
+        finally:
+            waiting.release()
+        if len(known) >= MAX_CACHED_GAMES:
+            known.pop(next(iter(known)))
+        known[key] = found
+        return found
+
+    @app.post("/analysis/leads", response_model=Leads)
+    def analyse(game: Analysis) -> Leads:
+        """Who was ahead after every move, as KataGo sees it."""
+        return Leads(leads=judge(analyst, game, len(game.moves), analyses))
+
+    @app.post("/analysis/move", response_model=Review)
+    def review_one_move(game: MoveToReview) -> Review:
+        """What would have been better than one move, and by how much."""
+        best, loss = judge(reviewer, game, game.move, reviews)
+        return Review(best=best, loss=loss)
 
     @app.post("/records/replay", response_model=Replay)
     def replay_upload(upload: SgfUpload) -> Replay:
@@ -1238,8 +1320,12 @@ def create_app(
             komi=request.komi,
             score_check=request.score_check,
             level=request.level if request.size in EASY_SIMULATIONS else "medium",
-            increment=request.increment if request.minutes else 0,
-            left={BLACK: request.minutes * 60.0, WHITE: request.minutes * 60.0}
+            byo_periods=request.periods if request.minutes else 0,
+            byo_seconds=request.period_seconds if request.minutes and request.periods else 0,
+            left=dict.fromkeys(
+                (BLACK, WHITE),
+                float(request.minutes * 60 + request.periods * request.period_seconds),
+            )
             if request.minutes
             else None,
             timer=timer,
@@ -1266,7 +1352,8 @@ def create_app(
                 komi=game.komi,
                 score_check=game.score_check,
                 level=game.level,
-                increment=game.increment,
+                byo_periods=game.byo_periods,
+                byo_seconds=game.byo_seconds,
                 black_left=game.left and game.left[BLACK],
                 white_left=game.left and game.left[WHITE],
             )
@@ -1510,7 +1597,12 @@ def default_levels() -> dict[str, AI]:
             (("easy", easy), ("medium", medium), ("hard", hard))}
 
 
+# A KataGo of its own, so that judging a game never holds up one being played.
+_analyst = katago.from_env()
+
 app = create_app(
+    analyst=_analyst.leads if _analyst else None,
+    reviewer=_analyst.review_move if _analyst else None,
     database_url=os.environ.get("WEIQI_DATABASE_URL", "sqlite:///weiqi_zero.db"),
     opponent="KataGo" if os.environ.get("WEIQI_KATAGO_MODEL") else OWN_AI,
     ai_ratings=parse_ai_ratings(os.environ.get("WEIQI_AI_RATING", "")),

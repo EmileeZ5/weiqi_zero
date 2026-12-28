@@ -126,6 +126,8 @@ class Limits:
             "login-failed": LoginLimiter(20, 900, clock),  # across all usernames
             "login": LoginLimiter(30, 300, clock),  # each try costs a password hash
             "puzzle": LoginLimiter(120, 60, clock),
+            "analyse": LoginLimiter(20, 600, clock),  # whole games judged by KataGo
+            "review": LoginLimiter(120, 600, clock),  # single moves searched
         }
 
     def wait(self, rule: str, client: str) -> int:

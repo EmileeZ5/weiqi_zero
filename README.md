@@ -3,24 +3,22 @@
 [![CI](https://github.com/EmileeZ5/weiqi_zero/actions/workflows/ci.yml/badge.svg)](https://github.com/EmileeZ5/weiqi_zero/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A full-stack web platform for Go (weiqi), built from the rules up: a game engine, an
-AlphaZero-style network trained by self-play, a life-and-death solver, and a React and FastAPI
-site to play on.
+A website for playing Go (weiqi), with its own rules engine, an AlphaZero-style network trained
+by self-play and a life-and-death solver. The front end is React and the server is FastAPI.
 
 ![Home page](docs/screenshots/home.jpg)
 
 ## Highlights
 
-- **Self-play learning.** A policy and value network, trained only on its own games, guides a
-  Monte Carlo tree search. After 200 training rounds it beat the unguided search 29 to 11 on 9x9,
-  a gap of roughly 170 Elo.
-- **Exhaustive solver.** A life-and-death search on bitboards, using Benson's algorithm, checks
-  the answers to the site's problems, including adaptations from the *Gokyo Shumyo* (1822).
-- **Load tested.** Simulating 200 players exposed database pool exhaustion while the computer was
+- A policy and value network, trained only on its own games, guides a Monte Carlo tree search.
+  After 200 training rounds it beat the unguided search 29 to 11 on 9x9, a gap of roughly 170 Elo.
+- A life-and-death solver on bitboards, using Benson's algorithm, checks the answers to the site's
+  problems, including adaptations from the *Gokyo Shumyo* (1822).
+- A load test with 200 simulated players exhausted the database pool while the computer was
   thinking. Connections are now released first, and a bounded queue turns away excess load.
-- **Secure by default.** Argon2 password hashing, hashed session tokens, rate and size limits, and
-  security headers.
-- **Tested.** More than 500 backend and frontend tests, run with linting in CI.
+- Passwords are hashed with Argon2 and session tokens are stored hashed. Requests are limited in
+  rate and size.
+- More than 500 backend and frontend tests run with linting in CI.
 
 ## Features
 
@@ -84,6 +82,18 @@ npm run dev
 Open http://localhost:5173. Run tests with `pytest` and `npm test`.
 
 See the [server reference](docs/server.md) for the API and configuration.
+
+## Game library
+
+The Games tab can search a large library of game records. The records are not
+in this repository: build the index from any folder of `.sgf` files, for example
+[Andries Brouwer's archive](https://homepages.cwi.nl/~aeb/go/games/index.html).
+
+```bash
+python -m weiqi_zero.server.library path/to/games
+```
+
+It writes `data/library.db`; set `WEIQI_LIBRARY` to keep it somewhere else.
 
 ## Engine usage
 
@@ -162,7 +172,7 @@ Background piano music recorded by Kevin MacLeod ([incompetech.com](https://inco
 [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 The MIT license of this project does not cover these recordings.
 
-Paintings on the About page: Cleveland Museum of Art, public domain (CC0); see
+Paintings in the History tab: Cleveland Museum of Art, public domain (CC0); see
 [CREDITS.txt](web/public/art/CREDITS.txt).
 
 Game records: 20 games of Honinbo Shusaku from

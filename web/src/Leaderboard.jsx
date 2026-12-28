@@ -7,7 +7,6 @@ export default function Leaderboard() {
       <section className="card soon">
         <p className="eyebrow">{t('Coming soon')}</p>
         <h2>{t('Ranked play')}</h2>
-        <p>{t('Ratings and the leaderboard are not open yet. Play as much as you like in the meantime.')}</p>
       </section>
     </div>
   )

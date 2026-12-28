@@ -1,5 +1,7 @@
+import { yearOf } from './sgf.js'
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
+import Library from './Library.jsx'
 import ReplayViewer from './ReplayViewer.jsx'
 import { getRecord, getRecords, replayRecord } from './api.js'
 import { loadLibrary, matches, saveLibrary } from './library.js'
@@ -7,12 +9,14 @@ import { t } from './i18n.js'
 
 const CLASSICS = 'classics' // the games that come with the site
 const ALL = 'all' // everything you imported
+const RECORDS = 'records' // every game on record, to search
 
-// Past games to study: the site's classics, and your own, in folders.
-export default function Games({ initialId = null }) {
+// Past games to study: the site's classics, the searchable library, and your own,
+// in folders. A search handed in opens the library with it.
+export default function Games({ initialId = null, initialSearch = null }) {
   const [classics, setClassics] = useState([])
   const [library, setLibrary] = useState(loadLibrary)
-  const [folder, setFolder] = useState(CLASSICS)
+  const [folder, setFolder] = useState(initialSearch ? RECORDS : CLASSICS)
   const [query, setQuery] = useState('')
   const [newFolder, setNewFolder] = useState('')
   const [replay, setReplay] = useState(null)
@@ -70,7 +74,7 @@ export default function Games({ initialId = null }) {
   function addFolder(event) {
     event.preventDefault()
     const name = newFolder.trim()
-    if (!name || library.folders.includes(name) || name === CLASSICS || name === ALL) return
+    if (!name || library.folders.includes(name) || [CLASSICS, ALL, RECORDS].includes(name)) return
     keep({ ...library, folders: [...library.folders, name] })
     setFolder(name)
     setNewFolder('')
@@ -122,6 +126,7 @@ export default function Games({ initialId = null }) {
     <div className="library">
       <nav className="card folders" aria-label={t('Folders')}>
         {entry(CLASSICS, t('Classic games'), classics.length)}
+        {entry(RECORDS, t('Game library'), '')}
         {entry(ALL, t('My games'), library.games.length)}
         {library.folders.map((name) =>
           entry(name, name, library.games.filter((g) => g.folder === name).length),
@@ -152,7 +157,7 @@ export default function Games({ initialId = null }) {
         <p className="import-target">{t('Imports go into')} <strong>{destination}</strong></p>
       </nav>
 
-      <section className="card" aria-label={title}>
+      {folder === RECORDS ? <Library initial={initialSearch ?? {}} /> : <section className="card" aria-label={title}>
         <div className="toolbar">
           <h2>{title}</h2>
           {library.folders.includes(folder) && (
@@ -171,8 +176,8 @@ export default function Games({ initialId = null }) {
         </label>
         {folder === CLASSICS && classics.length > 0 && (
           <p className="hint">
-            {t('Games of Honinbo Shusaku (1829–1862), from')}{' '}
-            <a href="https://homepages.cwi.nl/~aeb/go/games/games/Shusaku/" target="_blank" rel="noreferrer">
+            {t('Famous old games, from')}{' '}
+            <a href="https://homepages.cwi.nl/~aeb/go/games/index.html" target="_blank" rel="noreferrer">
               {t('Andries Brouwer’s archive')}
             </a>
           </p>
@@ -192,7 +197,7 @@ export default function Games({ initialId = null }) {
               >
                 <strong>{game.black} vs {game.white}</strong>
                 <span>
-                  {[game.event, game.date, game.result, t('{n} moves', { n: game.moves }), game.name && `${game.name}.sgf`].filter(Boolean).join(' · ')}
+                  {[game.event, yearOf(game.date), game.result, t('{n} moves', { n: game.moves }), game.name && `${game.name}.sgf`].filter(Boolean).join(' · ')}
                 </span>
               </button>
               {game.sgf && (
@@ -215,7 +220,7 @@ export default function Games({ initialId = null }) {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </div>
   )
 }

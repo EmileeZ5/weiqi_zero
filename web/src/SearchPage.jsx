@@ -77,7 +77,6 @@ export default function SearchPage({ onPlayer }) {
             <div className="no-match" role="status">
               <Icon name="search" />
               <p>{t('No player called “{name}”', { name: query.trim() })}</p>
-              <small>{t('Try the first few letters of their name.')}</small>
             </div>
           )}
           <ul className="rows">
