@@ -70,6 +70,7 @@ export default function AuthPanel({ onSubmit, initialMode = 'login', onLegal }) 
       {registering && (
         <p className="hint">{t('3 to 32 letters, numbers or underscores. Password: at least 8 characters.')}</p>
       )}
+      {registering && <p className="hint">{t('There is no password reset, so keep your password somewhere safe.')}</p>}
       {registering && (
         <p className="hint agree">
           {t('By creating an account you confirm you are 13 or older and accept these:')}{' '}

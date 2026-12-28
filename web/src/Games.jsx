@@ -2,6 +2,7 @@ import { yearOf } from './sgf.js'
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
 import Library from './Library.jsx'
+import { useHasLibrary } from './useHasLibrary.js'
 import ReplayViewer from './ReplayViewer.jsx'
 import { getRecord, getRecords, replayRecord } from './api.js'
 import { loadLibrary, matches, saveLibrary } from './library.js'
@@ -16,6 +17,7 @@ const RECORDS = 'records' // every game on record, to search
 export default function Games({ initialId = null, initialSearch = null }) {
   const [classics, setClassics] = useState([])
   const [library, setLibrary] = useState(loadLibrary)
+  const searchable = useHasLibrary()
   const [folder, setFolder] = useState(initialSearch ? RECORDS : CLASSICS)
   const [query, setQuery] = useState('')
   const [newFolder, setNewFolder] = useState('')
@@ -126,7 +128,7 @@ export default function Games({ initialId = null, initialSearch = null }) {
     <div className="library">
       <nav className="card folders" aria-label={t('Folders')}>
         {entry(CLASSICS, t('Classic games'), classics.length)}
-        {entry(RECORDS, t('Game library'), '')}
+        {searchable && entry(RECORDS, t('Game library'), '')}
         {entry(ALL, t('My games'), library.games.length)}
         {library.folders.map((name) =>
           entry(name, name, library.games.filter((g) => g.folder === name).length),

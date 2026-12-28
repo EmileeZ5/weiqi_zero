@@ -210,7 +210,7 @@ export const CHAPTERS = [
       {
         heading: 'The games at Danghu',
         paras: [
-          'In 1739 Fan Xiping and Shi Xiangxia, both from Haining, were invited to Danghu to play each other. The series is known as the Ten Games of Danghu, although one account says that thirteen were played and eleven survive. This site’s library holds ten of them. They are regarded as the best games of the old style, and the fighting in them starts early. {1,2}',
+          'In 1739 Fan Xiping and Shi Xiangxia, both from Haining, were invited to Danghu to play each other. The series is known as the Ten Games of Danghu, although one account says that thirteen were played and eleven survive. They are regarded as the best games of the old style, and the fighting in them starts early. {1,2}',
         ],
         pros: 'With stones fixed on the diagonals there is little opening in the modern sense, and Japanese corner [[joseki]] rarely arise. The skill on display is in contact fighting and reading. {1}',
         game: {

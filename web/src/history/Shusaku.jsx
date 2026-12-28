@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { GameLink } from './GameLink.jsx'
 import { allGames, matches, opponents, tally } from './record.js'
 import { LIFE } from './life.js'
+import { useHasLibrary } from '../useHasLibrary.js'
 import { CHAPTERS } from '../stories.js'
 
 const chapter = CHAPTERS.find((each) => each.id === 'shusaku')
@@ -168,6 +169,8 @@ function Games({ games, filter, setFilter, onOpen }) {
 
 export default function Shusaku({ data, view, setView, filter, setFilter, onOpen }) {
   const { games, failed } = data
+  const library = useHasLibrary()
+  const shown = library ? view : 'life'
   const all = games && tally(games.filter((game) => !game.team))
   const castle = games && tally(games.filter((game) => game.castle))
   const filtered = (next) => { setFilter(next); setView('games'); window.scrollTo(0, 0) }
@@ -178,21 +181,21 @@ export default function Shusaku({ data, view, setView, filter, setFilter, onOpen
         <p className="eyebrow">Japan under the shoguns · 1829 to 1862</p>
         <h2>Honinbo Shusaku <span lang="ja">本因坊秀策</span></h2>
         <p className="lead">Still counted among the greatest players who ever lived.</p>
-        <div className="figures-slot">{all && (
+        {library && <div className="figures-slot">{all && (
           <dl className="figures-row">
             {[[all.total, 'games'], [<><span data-outcome="won">{all.won}</span>–<span data-outcome="lost">{all.lost}</span></>, 'won and lost'], [`${castle.won}–${castle.lost}`, 'in castle games']].map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
-        )}</div>
-        <nav className="views" aria-label="Sections">
+        )}</div>}
+        {library && <nav className="views" aria-label="Sections">
           {VIEWS.map(([id, label]) => <button key={id} aria-current={view === id ? 'true' : undefined} onClick={() => setView(id)}>{label}</button>)}
-        </nav>
+        </nav>}
       </header>
-      {view === 'life' && <Life games={games} onOpen={onOpen} onFilter={filtered} />}
-      {view !== 'life' && !games && <section className="card block"><p>{failed ? 'The game library is not available.' : 'Loading the games…'}</p></section>}
-      {games && view === 'matches' && <Matches games={games} onOpen={openGame} onFilter={filtered} />}
-      {games && view === 'opponents' && <Opponents games={games} onFilter={filtered} />}
-      {games && view === 'games' && <Games games={games} filter={filter} setFilter={setFilter} onOpen={openGame} />}
-      {all && <p className="hint footnote">{chapter.source}. Counted from this site’s records, including {all.drawn} jigo and {all.open} games with no result; the book gives 228 won, 109 lost and 11 drawn.</p>}
+      {shown === 'life' && <Life games={games} onOpen={onOpen} onFilter={filtered} />}
+      {shown !== 'life' && !games && <section className="card block"><p>{failed ? 'The game library is not available.' : 'Loading the games…'}</p></section>}
+      {games && shown === 'matches' && <Matches games={games} onOpen={openGame} onFilter={filtered} />}
+      {games && shown === 'opponents' && <Opponents games={games} onFilter={filtered} />}
+      {games && shown === 'games' && <Games games={games} filter={filter} setFilter={setFilter} onOpen={openGame} />}
+      {library && all && <p className="hint footnote">{chapter.source}. Counted from this site’s records, including {all.drawn} jigo and {all.open} games with no result; the book gives 228 won, 109 lost and 11 drawn.</p>}
     </article>
   )
 }

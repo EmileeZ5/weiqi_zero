@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up the weiqi_zero database
+
+[Service]
+Type=oneshot
+User=weiqi
+ExecStart=/usr/bin/python3 /opt/weiqi/deploy/backup.py /var/lib/weiqi/weiqi.db /var/lib/weiqi/backups
