@@ -318,3 +318,7 @@
 .history-page .picture figcaption a:hover, .history-page .photo-credit a:hover { text-decoration: underline; }
 .app main .history-page .photo-credit { margin: -6px 0 0; font-size: 0.72rem; text-align: right; opacity: 0.8; }
 .history-page .photo-credit a { color: inherit; text-decoration: none; }
+/* The words stay together at the top; any spare height falls below them, not between. */
+@media (min-width: 901px) and (max-width: 1399px) {
+  .app main .history.history-page .about .about-hero { grid-template-rows: auto auto 1fr auto auto; }
+}
