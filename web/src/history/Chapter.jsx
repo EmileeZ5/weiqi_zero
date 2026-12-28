@@ -7,10 +7,12 @@ import { GameLink, Openings } from './GameLink.jsx'
 function Term({ shown, term }) {
   const id = useId()
   if (!TERMS[term]) return shown
+  // Ties the meaning to its word, so it opens next to it.
+  const anchor = `--term${id.replace(/[^\w-]/g, '')}`
   return (
     <>
-      <button type="button" className="term" popoverTarget={id}>{shown}</button>
-      <span popover="auto" id={id} className="definition"><strong>{term}</strong>{TERMS[term]}</span>
+      <button type="button" className="term" popoverTarget={id} style={{ anchorName: anchor }}>{shown}</button>
+      <span popover="auto" id={id} className="definition" style={{ positionAnchor: anchor }}><strong>{term}</strong>{TERMS[term]}</span>
     </>
   )
 }

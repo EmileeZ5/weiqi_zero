@@ -104,8 +104,8 @@
 
 /* On a phone the whole list would fill the screen, so the chapter is picked from a menu. */
 .app main .history-page .history-nav select { display: none; }
-@media (max-width: 700px) {
-  .app main .history.history-page > .history-nav { display: block; padding: 10px; }
+@media (max-width: 900px) {
+  .app main .history.history-page > .history-nav { display: block; position: static; max-height: none; overflow: visible; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .history-page .history-nav div { display: none; }
   .app main .history-page .history-nav select { display: block; width: 100%; }
 }
@@ -199,9 +199,7 @@
 .history-page .players { padding: 0 0 0 20px; border-left: 1px solid var(--hairline); border-radius: 0; background: none; }
 .history-page .players strong { font-size: 0.86rem; letter-spacing: normal; text-transform: none; color: var(--muted); }
 
-/* Set like a printed reference article: a slim contents column, a book face at a
-   comfortable width, and rules between parts where there were boxes. */
-.history-page { --reading: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; }
+/* A slim contents column, text at a comfortable width, and rules between parts where there were boxes. */
 
 @media (min-width: 901px) {
   .app main .history.history-page { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
@@ -211,7 +209,6 @@
 .app main .history-page .history-nav button { min-height: 28px; padding: 4px 12px; font-size: 0.83rem; font-weight: 400; }
 .app main .history-page .history-nav button[aria-current] { font-weight: 600; }
 
-.history-page .sheet :is(.opening h2, .opening .lead, .part h3, .part > p, .players p) { font-family: var(--reading); }
 /* The sheet is only as wide as its text needs, and the text fills it. */
 .app main .history.history-page > .about.chapter { max-width: 900px; }
 .history-page .sheet .lead { max-width: none; }
@@ -219,7 +216,7 @@
 .app main .history-page .chapter .opening h2 { font-size: 2.6rem; letter-spacing: -0.01em; }
 .history-page .sheet .opening .lead { font-size: 1.2rem; line-height: 1.55; color: var(--muted); }
 .history-page .sheet .entry-body { display: block; }
-.history-page .prose .part p:not(.eyebrow) { font-size: 1.2rem; line-height: 1.7; }
+.history-page .prose .part p:not(.eyebrow) { font-size: 1.08rem; line-height: 1.7; }
 
 .history-page .prose .part + .part { margin-top: 40px; padding-top: 36px; border-top: 1px solid var(--hairline); }
 .app main .history-page .chapter .prose .part h3 { font-size: 1.55rem; }
@@ -232,8 +229,7 @@
 .app main .history-page .story-games button { padding: 20px 0; border: 0; border-block: 1px solid var(--hairline); border-radius: 0; background: none; box-shadow: none; }
 .app .page:has(.history-page) { max-width: 1140px; }
 
-/* One face for every heading in the section, and one sheet for every article. */
-.history-page :is(.opening h2, .opening .lead, .about.intro h2, .about.intro h3, .game-screen h2) { font-family: var(--reading); }
+/* One sheet for every article. */
 .app main .history-page .chapter:has(> header.opening + .sheet) { gap: 0; }
 .app main .history-page .chapter > header.opening:has(+ .sheet) { border-radius: 20px 20px 0 0; box-shadow: none; padding: 40px 36px 0; }
 .app main .history-page .chapter > header.opening + .sheet { border-radius: 0 0 20px 20px; padding-top: 8px; }
@@ -258,3 +254,62 @@
 .app main .history-page .history-nav button { min-height: 26px; padding-block: 3px; }
 .app main .history-page > .history-nav { gap: 12px; }
 .app main .history-page .chapter:has(> header.opening + .sheet) > :is(header.opening, .sheet) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; border-block: 0; }
+
+/* The introduction: the name and its three forms beside the picture, sharing its top and bottom edges. */
+.app main .history.history-page .about .about-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 10px 44px; align-items: stretch; padding: 40px 44px 32px; }
+.history-page .about-hero > div { display: flex; flex-direction: column; align-items: stretch; gap: 12px; grid-area: 1 / 1; }
+.history-page .about-hero figure { display: contents; }
+.history-page .about-hero figure > a { grid-area: 1 / 2; align-self: start; }
+.history-page .about-hero figcaption { grid-area: 2 / 2; font-size: 0.8rem; color: var(--muted); }
+.app main .history.history-page .about .about-hero img { max-height: none; border: 0; border-radius: 12px; box-shadow: none; }
+.app main .history-page .about-hero h2 { font-size: 2.6rem; line-height: 1; letter-spacing: -0.02em; margin: 0; }
+.app main .history-page .about-hero .lead { margin: 0; }
+.app main .history-page .about-hero .about-names { display: grid; margin: auto 0 0; padding: 0; border: 0; }
+.app main .history-page .about-hero .about-names li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 12px; margin: 0; padding: 14px 0; border-top: 1px solid var(--hairline); }
+.app main .history-page .about-hero .about-names li:last-child { padding-bottom: 0; }
+@media (max-width: 900px) {
+  .app main .history.history-page .about .about-hero { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 20px; }
+  .history-page .about-hero > div, .history-page .about-hero figure > a, .history-page .about-hero figcaption { grid-area: auto; }
+}
+
+/* A word's meaning opens beside the word, which stays lit while it is open. */
+.history-page .term:has(+ .definition:popover-open) { background: color-mix(in srgb, var(--accent) 18%, transparent); border-radius: 4px; }
+.history-page .definition:popover-open { gap: 4px; width: min(320px, calc(100vw - 32px)); padding: 14px 16px 16px; border-radius: 14px; font-family: var(--sans); font-size: 0.92rem; font-weight: 400; line-height: 1.55; text-align: left; }
+.history-page .definition strong { font-size: 1rem; color: var(--accent); text-transform: none; }
+.history-page .definition strong::first-letter { text-transform: uppercase; }
+@supports (position-area: bottom) {
+  .history-page .definition:popover-open { position: absolute; inset: auto; margin: 8px; position-area: bottom; position-try-fallbacks: flip-block; }
+}
+
+/* With room to spare, the picture takes exactly the height of the words beside it. */
+@media (min-width: 1201px) {
+  .history-page .about-hero figure > a { position: relative; align-self: stretch; aspect-ratio: 1.28; }
+  .app main .history.history-page .about .about-hero figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+}
+/* In between, the words and the whole picture share a row and the three names run beneath. */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .app main .history.history-page .about .about-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; align-items: start; padding: 32px 32px 24px; }
+  .history-page .about-hero > div { display: contents; }
+  .history-page .about-hero > div > :is(h2, .lead, .about-more) { grid-column: 1; }
+  .history-page .about-hero h2 { grid-row: 1; }
+  .history-page .about-hero .lead { grid-row: 2; }
+  .history-page .about-hero .about-more { grid-row: 3; }
+  .history-page .about-hero figure > a { grid-area: 1 / 2 / span 3; }
+  .history-page .about-hero figcaption { grid-area: 4 / 2; }
+  .app main .history-page .about-hero .about-names { grid-area: 5 / 1 / auto / -1; margin-top: 14px; }
+}
+@media (max-width: 1200px) {
+  .app main .history-page .about-hero .about-names { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; border-block: 1px solid var(--hairline); }
+  .app main .history-page .about-hero .about-names li { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 2px; padding: 14px 4px; border: 0; }
+  .app main .history-page .about-hero .about-names li + li { border-left: 1px solid var(--hairline); }
+}
+
+.app main .history-page .about-hero .about-more { margin: 0; max-width: 46ch; line-height: 1.65; color: var(--muted); }
+@media (max-width: 900px) {
+  .app main .history.history-page .about .about-hero > div { width: 100%; justify-self: stretch; }
+  .app main .history-page .about-hero .about-more { max-width: none; }
+  .history-page .about-hero figure > a { justify-self: center; }
+  .app main .history.history-page .about .about-hero figure img { width: auto; max-width: 100%; max-height: 300px; }
+  .history-page .about-hero figcaption { text-align: center; }
+  .app main .history-page .history-nav select { min-height: 46px; border-radius: 14px; background-color: var(--glass-solid); }
+}

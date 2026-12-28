@@ -383,6 +383,7 @@ const WORDS = [
   ['Japan', '日本', '日本', '일본'],
   ['Korea', '韩国', '韓国', '한국'],
   ['2016', '2016 年', '2016年', '2016년'],
+  ['Two players take turns placing stones on a grid, usually 19 lines by 19, and whoever holds more of the board at the end wins. A Chinese chronicle already mentions the game when describing events of 548 BC.', '两人轮流在棋盘（通常为19路）上落子，终局时占地多者胜。中国史籍在记述公元前548年的事时就已提到围棋。', '二人が交互に盤（ふつうは19路）に石を打ち、終局時に多くを占めた方が勝ちです。中国の史書には、紀元前548年の出来事を記すくだりにすでに囲碁が登場します。', '두 사람이 번갈아 판(보통 19줄)에 돌을 놓고, 끝났을 때 더 많이 차지한 쪽이 이깁니다. 중국의 사서는 기원전 548년의 일을 기록하면서 이미 바둑을 언급합니다.'],
   ['Go in popular culture', '流行文化中的围棋', 'ポップカルチャーの中の囲碁', '대중문화 속의 바둑'],
   ['A boy finds an old Go board haunted by a master from long ago. It set off a wave of young players.', '少年发现一张旧棋盘，里面附着一位古代棋士。这部作品带起了一股少年学棋热潮。', '少年が古い碁盤を見つけると、昔の名手の霊が宿っていた。多くの子どもが碁を始めるきっかけになりました。', '소년이 옛 명인의 혼이 깃든 낡은 바둑판을 발견합니다. 많은 아이들이 바둑을 시작하게 만든 작품입니다.'],
   ['Images: Cleveland Museum of Art, public domain.', '图片：克利夫兰艺术博物馆，公有领域。', '画像：クリーブランド美術館、パブリックドメイン。', '이미지: 클리블랜드 미술관, 퍼블릭 도메인.'],

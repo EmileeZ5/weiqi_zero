@@ -149,6 +149,7 @@ export default function About({ onSearch }) {
         <div>
           <h2>{t('About Go')}</h2>
           <p className="lead">{t('The Chinese name means “the surrounding game”.')}</p>
+          <p className="about-more">{t('Two players take turns placing stones on a grid, usually 19 lines by 19, and whoever holds more of the board at the end wins. A Chinese chronicle already mentions the game when describing events of 548 BC.')}</p>
           <ul className="about-names">
             {NAMES.map(([lang, script, name, country]) => (
               <li key={name}>
