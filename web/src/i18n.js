@@ -207,6 +207,7 @@ const WORDS = [
   ['Username', '用户名', 'ユーザー名', '사용자 이름'],
   ['Password', '密码', 'パスワード', '비밀번호'],
   ['Repeat password', '再次输入密码', 'パスワード（確認）', '비밀번호 확인'],
+  ['There is no password reset, so keep your password somewhere safe.', '无法重置密码，请妥善保管。', 'パスワードの再設定はできません。大切に保管してください。', '비밀번호는 재설정할 수 없으니 안전하게 보관하세요.'],
   ['Show password', '显示密码', 'パスワードを表示', '비밀번호 표시'],
   ['3 to 32 letters, numbers or underscores. Password: at least 8 characters.', '用户名 3–32 位字母、数字或下划线；密码至少 8 位。', 'ユーザー名は3〜32文字の英数字か_。パスワードは8文字以上。', '이름은 3–32자의 영문, 숫자, 밑줄. 비밀번호는 8자 이상.'],
   ['Please wait…', '请稍候…', 'お待ちください…', '잠시만요…'],

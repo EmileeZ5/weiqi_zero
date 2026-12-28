@@ -1,0 +1,21 @@
+[Unit]
+Description=weiqi_zero server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=weiqi
+WorkingDirectory=/var/lib/weiqi
+EnvironmentFile=/etc/weiqi.env
+# One process only: rate limits and games in progress live in memory.
+ExecStart=/opt/weiqi/.venv/bin/uvicorn weiqi_zero.server.app:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/weiqi
+
+[Install]
+WantedBy=multi-user.target

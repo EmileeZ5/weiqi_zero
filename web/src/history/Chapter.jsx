@@ -2,6 +2,7 @@
 // words explained on request and games where they belong.
 import { useId, useRef } from 'react'
 import { TERMS } from './terms.js'
+import { useHasLibrary } from '../useHasLibrary.js'
 import { GameLink, Openings } from './GameLink.jsx'
 
 function Term({ shown, term }) {
@@ -50,6 +51,7 @@ const show = (element, block) => element?.scrollIntoView?.({ behavior: 'smooth',
 
 export default function Chapter({ chapter, onOpen, onSearch, previous, next, onChapter }) {
   const references = useRef(null)
+  const library = useHasLibrary()
   const cite = (n) => {
     const entry = references.current.children[n - 1]
     show(entry, 'center')
@@ -73,7 +75,7 @@ export default function Chapter({ chapter, onOpen, onSearch, previous, next, onC
                 {section.pros && <aside className="players"><strong>In depth</strong><Cited text={section.pros} onCite={cite} /></aside>}
                 {section.games && <Openings games={section.games} onOpen={onOpen} />}
                 {section.game && <GameLink featured={section.game} onOpen={onOpen} />}
-                {section.find && (
+                {library && section.find && (
                   <p className="find">{section.find.map(([label, search]) => <button key={label} className="link" onClick={() => onSearch(search)}>{label} ›</button>)}</p>
                 )}
               </section>
